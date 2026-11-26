@@ -29,7 +29,7 @@ function New-App([string]$name, [string]$product) {
     Write-FixtureFile $root 'AGENTS.md' "- Product: $product"
     Write-FixtureFile $root 'src/Backend/Api/PP.Api/Properties/launchSettings.json' '{ "profiles": { "http": { "applicationUrl": "http://localhost:5257" }, "https": { "applicationUrl": "https://localhost:7229;http://localhost:5257" } } }'
     Write-FixtureFile $root 'src/Frontend/Web/PP.UI.Blazor/Properties/launchSettings.json' '{ "profiles": { "http": { "applicationUrl": "http://localhost:5206" }, "https": { "applicationUrl": "https://localhost:7149;http://localhost:5206" } } }'
-    Write-FixtureFile $root 'src/Backend/Api/PP.Api/appsettings.json' '{ "AllowedOrigins": [ "https://localhost:7149", "http://localhost:5206" ], "CentralFrontendOrigins": [ "http://localhost:8181", "http://alder.localhost:8181" ], "Other": "localhost:72290" }'
+    Write-FixtureFile $root 'src/Backend/Api/PP.Api/appsettings.json' '{ "AllowedOrigins": [ "https://localhost:7149", "http://localhost:5206" ], "CentralFrontendOrigins": [ "http://localhost:8181", "http://alder.localhost:8181" ], "Other": "localhost:72290", "Seq": "http://localhost:5344" }'
     Write-FixtureFile $root 'src/Frontend/Web/PP.UI.Blazor/appsettings.json' '{ "BackendApi": { "BaseUrl": "https://localhost:7229/" } }'
     Write-FixtureFile $root 'scripts/Get-LocalQaLogin.ps1' "`$signIn = 'http://localhost:8181/iam/sign-in'"
     Write-FixtureFile $root 'ops/local/.env' "RABBITMQ_USER=probe`nREDIS_HOST_PORT=6382`n"
@@ -48,17 +48,20 @@ function Read-EnvPort([string]$root, [string]$key) {
 
 function Read-Registry { Get-Content -Raw -LiteralPath $env:ST_PORT_REGISTRY | ConvertFrom-Json }
 
+# The template's product name, split so rename-template.ps1 leaves it intact in clones.
+$templateProduct = 'Starter' + 'Template'
+
 try {
     [IO.Directory]::CreateDirectory($workRoot) | Out-Null
     $env:ST_PORT_REGISTRY = Join-Path $workRoot 'registry/port-allocations.json'
     $env:ST_PORT_SKIP_MACHINE = '1'
 
     # 1. The template registers its defaults and changes nothing.
-    $template = New-App 'Template' 'LlanEd'
+    $template = New-App 'Template' $templateProduct
     $templateApi = Read-Fixture $template 'src/Backend/Api/PP.Api/appsettings.json'
     Invoke-Allocate $template
     Assert-Condition ((Read-Fixture $template 'src/Backend/Api/PP.Api/appsettings.json') -ceq $templateApi) 'Template files changed.'
-    $entry = (Read-Registry).allocations | Where-Object product -eq 'LlanEd'
+    $entry = (Read-Registry).allocations | Where-Object product -eq $templateProduct
     Assert-Condition ($entry.slot -eq 0 -and $entry.ports.API_HTTPS -eq 7229 -and $entry.ports.APP_BLAZOR_HOST_PORT -eq 8181) 'Template defaults were not registered as slot 0.'
 
     # 2. A clone with the defaults gets slot 1, written everywhere.
@@ -71,6 +74,7 @@ try {
     Assert-Condition ((Read-Fixture $first 'src/Frontend/Web/PP.UI.Blazor/Properties/launchSettings.json').Contains('https://localhost:7159;http://localhost:5216')) 'Web launch ports were not updated.'
     $api = Read-Fixture $first 'src/Backend/Api/PP.Api/appsettings.json'
     Assert-Condition ($api.Contains('"https://localhost:7159", "http://localhost:5216"') -and $api.Contains('"http://localhost:8191"')) 'API settings URLs were not updated.'
+    Assert-Condition ($api.Contains('"http://localhost:5354"')) 'Seq URL was not updated.'
     Assert-Condition ($api.Contains('alder.localhost:8181') -and $api.Contains('localhost:72290')) 'Unrelated localhost values were changed.'
     Assert-Condition ((Read-Fixture $first 'src/Frontend/Web/PP.UI.Blazor/appsettings.json').Contains('https://localhost:7239/')) 'Blazor API base URL was not updated.'
     Assert-Condition ((Read-Fixture $first 'scripts/Get-LocalQaLogin.ps1').Contains('http://localhost:8191/iam/sign-in')) 'Script URL was not updated.'
@@ -103,7 +107,22 @@ try {
     Invoke-Allocate $second -Force
     Assert-Condition ((Read-Fixture $second 'src/Frontend/Web/PP.UI.Blazor/appsettings.json').Contains('https://localhost:7249/')) 'Force re-allocation did not rewrite URLs from the previous ports.'
 
-    Write-Host 'PASS: template registration, clone allocation and file updates, registry-based avoidance, idempotent rerun, WhatIf, release of deleted clones, and forced re-allocation.'
+    # 8. A renamed clone (product name rewritten in its scripts) is still not treated as the template
+    #    and still uses the shared registry.
+    $renamed = New-App 'Renamed' 'RenamedApp'
+    foreach ($relative in 'scripts/allocate-local-ports.ps1', 'scripts/lib/LocalPorts.ps1') {
+        $path = Join-Path $renamed $relative
+        [IO.File]::WriteAllText($path, [IO.File]::ReadAllText($path).Replace($templateProduct, 'RenamedApp'), [Text.UTF8Encoding]::new($false))
+    }
+    Invoke-Allocate $renamed
+    Assert-Condition ((Read-EnvPort $renamed 'APP_API_HOST_PORT') -ne 0 -and (Read-EnvPort $renamed 'APP_API_HOST_PORT') -ne 8180) 'A renamed clone kept the template default ports.'
+    $registryOverride = $env:ST_PORT_REGISTRY
+    $env:ST_PORT_REGISTRY = $null
+    $renamedRegistry = & { . (Join-Path $renamed 'scripts/lib/LocalPorts.ps1'); Get-StPortRegistryPath }
+    $env:ST_PORT_REGISTRY = $registryOverride
+    Assert-Condition ((Split-Path -Leaf (Split-Path -Parent $renamedRegistry)) -ceq ('Starter' + 'Template') -and (Split-Path -Leaf $renamedRegistry) -eq 'port-allocations.json') 'A renamed clone does not use the shared port registry.'
+
+    Write-Host 'PASS: template registration, clone allocation and file updates, registry-based avoidance, idempotent rerun, WhatIf, release of deleted clones, forced re-allocation, and rename survival.'
 }
 finally {
     foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }

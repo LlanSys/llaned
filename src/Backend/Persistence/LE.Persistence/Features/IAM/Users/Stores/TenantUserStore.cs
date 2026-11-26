@@ -9,6 +9,7 @@ using Npgsql;
 using LE.Domain.Features.IAM.Contracts;
 using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Features.IAM.Users.Enums;
+using LE.Domain.Shared;
 using LE.Persistence.Features.IAM.DataContext;
 
 namespace LE.Persistence.Features.IAM.Users.Stores;
@@ -128,7 +129,7 @@ public sealed class TenantUserStore(
 
     private async Task LockTenantAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        var resource = $"LE:IAM:AccountAdmission:{tenantId:N}";
+        var resource = $"{ProductIdentity.Prefix}:IAM:AccountAdmission:{tenantId:N}";
 
         if (context.Database.IsNpgsql())
         {
