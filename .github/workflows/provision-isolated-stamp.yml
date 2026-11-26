@@ -1,0 +1,197 @@
+name: Provision Isolated Stamp
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenant_id:
+        description: Approved workspace ID
+        required: true
+        type: string
+      operation_id:
+        description: Current provisioning attempt ID
+        required: true
+        type: string
+      stamp_id:
+        description: Registered deployment stamp ID
+        required: true
+        type: string
+      resource_group:
+        description: Target resource group
+        required: true
+        type: string
+      database_provider:
+        description: Database provider
+        required: true
+        type: choice
+        # The first option is the default.
+        options:
+          - PostgreSql
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provision-stamp-${{ inputs.stamp_id }}
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    if: vars.AZURE_DEPLOYMENT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: starter-azure-prod
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      PROVISIONING_TENANT_ID: ${{ inputs.tenant_id }}
+      PROVISIONING_OPERATION_ID: ${{ inputs.operation_id }}
+      PROVISIONING_STAMP_ID: ${{ inputs.stamp_id }}
+      PROVISIONING_RESOURCE_GROUP: ${{ inputs.resource_group }}
+      PROVISIONING_DATABASE_PROVIDER: ${{ inputs.database_provider }}
+      # Normalised by the 'Resolve control-plane database provider' step.
+      PROVISIONING_CONTROLPLANE_PROVIDER: ${{ vars.DATABASE_PROVIDER }}
+      PROVISIONING_REGION: ${{ vars.AZURE_REGION }}
+      PROVISIONING_CALLBACK_ORIGIN: ${{ vars.PROVISIONING_CALLBACK_ORIGIN }}
+      PROVISIONING_CALLBACK_AUDIENCE: ${{ vars.PROVISIONING_CALLBACK_AUDIENCE || 'urn:llaned:provisioning' }}
+      PROVISIONING_TRUSTED_PROXY_CIDR: ${{ vars.PROVISIONING_TRUSTED_PROXY_CIDR }}
+
+    steps:
+      - name: Resolve control-plane database provider
+        shell: bash
+        env:
+          CONFIGURED_PROVIDER: ${{ vars.DATABASE_PROVIDER }}
+        run: |
+          set -euo pipefail
+          supported=()
+          supported+=(PostgreSql)
+          provider="${CONFIGURED_PROVIDER:-${supported[0]}}"
+          if [ "${#supported[@]}" -eq 1 ]; then
+            # Single-provider forks ignore the DATABASE_PROVIDER variable.
+            provider="${supported[0]}"
+          fi
+          if [[ ! " ${supported[*]} " =~ " ${provider} " ]]; then
+            echo "ERROR: DATABASE_PROVIDER '$provider' is not supported. Supported: ${supported[*]}."
+            exit 1
+          fi
+          echo "PROVISIONING_CONTROLPLANE_PROVIDER=$provider" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - name: Validate provisioning identity and configuration
+        shell: pwsh
+        run: |
+          [void][Guid]::Parse($env:PROVISIONING_TENANT_ID)
+          [void][Guid]::Parse($env:PROVISIONING_OPERATION_ID)
+          [void][Guid]::Parse($env:PROVISIONING_STAMP_ID)
+          $origin = [Uri]$env:PROVISIONING_CALLBACK_ORIGIN
+          if ($origin.Scheme -ne 'https' -or $origin.AbsolutePath -ne '/' -or $origin.UserInfo -or $origin.Query -or $origin.Fragment) {
+            throw 'Configure an HTTPS control-plane callback origin.'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:PROVISIONING_REGION) -or [string]::IsNullOrWhiteSpace($env:PROVISIONING_TRUSTED_PROXY_CIDR)) {
+            throw 'Configure the stamp region and trusted ingress network.'
+          }
+          $owner = "${{ github.repository_owner }}".ToLowerInvariant()
+          "namespace=$owner" | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+        id: validate
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build migration host
+        run: |
+          dotnet tool restore
+          dotnet build src/Backend/Api/LE.Api/LE.Api.csproj --configuration Release -p:UseSharedCompilation=false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ops/docker/api.Dockerfile
+          push: true
+          tags: ghcr.io/${{ steps.validate.outputs.namespace }}/llan-ed-api:sha-${{ github.sha }}
+
+      - name: Publish Blazor image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ops/docker/blazor.Dockerfile
+          push: true
+          tags: ghcr.io/${{ steps.validate.outputs.namespace }}/llan-ed-blazor:sha-${{ github.sha }}
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Provision resources and workspace schemas
+        id: stamp
+        shell: pwsh
+        env:
+          PROVISIONING_SQL_PASSWORD: ${{ secrets.AZURE_SQL_ADMIN_PASSWORD }}
+          PROVISIONING_CONTROLPLANE_CONNECTION: ${{ secrets.PROVISIONING_CONTROLPLANE_CONNECTION }}
+          PROVISIONING_OBSERVABILITY_MODE: ${{ vars.AZURE_OBSERVABILITY_MODE }}
+          PROVISIONING_OTLP_ENDPOINT: ${{ secrets.GRAFANA_OTLP_ENDPOINT }}
+          PROVISIONING_OTLP_HEADERS: ${{ secrets.GRAFANA_OTLP_HEADERS }}
+        run: ./scripts/provision-isolated-stamp.ps1
+
+      - name: Deploy API
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          resourceGroup: ${{ inputs.resource_group }}
+          containerAppName: ${{ steps.stamp.outputs.api_app_name }}
+          registryUrl: ghcr.io
+          registryUsername: ${{ github.actor }}
+          registryPassword: ${{ secrets.GHCR_PAT }}
+          imageToDeploy: ghcr.io/${{ steps.validate.outputs.namespace }}/llan-ed-api:sha-${{ github.sha }}
+
+      - name: Deploy Blazor
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          resourceGroup: ${{ inputs.resource_group }}
+          containerAppName: ${{ steps.stamp.outputs.ui_app_name }}
+          registryUrl: ghcr.io
+          registryUsername: ${{ github.actor }}
+          registryPassword: ${{ secrets.GHCR_PAT }}
+          imageToDeploy: ghcr.io/${{ steps.validate.outputs.namespace }}/llan-ed-blazor:sha-${{ github.sha }}
+
+      - name: Verify deployed hosts
+        shell: pwsh
+        env:
+          STAMP_API_HOST: ${{ steps.stamp.outputs.api_host }}
+          STAMP_UI_HOST: ${{ steps.stamp.outputs.ui_host }}
+        run: |
+          $healthy = $false
+          for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            try {
+              $api = Invoke-RestMethod -Uri ("https://" + $env:STAMP_API_HOST + "/health") -TimeoutSec 15
+              $ui = Invoke-WebRequest -Uri ("https://" + $env:STAMP_UI_HOST + "/iam/sign-in") -TimeoutSec 15
+              if ($api.status -eq 'Healthy' -and $ui.StatusCode -eq 200) { $healthy = $true; break }
+            } catch { Write-Host 'Waiting for deployed hosts.' }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $healthy) { throw 'The deployed hosts did not pass readiness checks.' }
+
+      - name: Complete current provisioning attempt
+        shell: pwsh
+        env:
+          PROVISIONING_KEY_VAULT_NAME: ${{ steps.stamp.outputs.key_vault_name }}
+          PROVISIONING_UI_HOST: ${{ steps.stamp.outputs.ui_host }}
+        run: ./scripts/report-stamp-provisioning.ps1 -Succeeded
+
+      - name: Report failed provisioning attempt
+        if: failure()
+        shell: pwsh
+        run: ./scripts/report-stamp-provisioning.ps1

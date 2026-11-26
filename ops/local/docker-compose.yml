@@ -1,0 +1,122 @@
+name: cg-llaned
+
+services:
+  clamav:
+    image: clamav/clamav:1.5.4
+    environment:
+      TZ: UTC
+      CLAMAV_NO_FRESHCLAMD: "false"
+    ports:
+      - "127.0.0.1:${CLAMAV_HOST_PORT:-13315}:3310"
+    volumes:
+      - clamav-definitions:/var/lib/clamav
+      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 120s
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in ops/local/.env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in ops/local/.env}
+    ports:
+      - "${RABBITMQ_HOST_PORT:-5675}:5672"
+      - "${RABBITMQ_MANAGEMENT_HOST_PORT:-15675}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in ops/local/.env}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in ops/local/.env}
+    ports:
+      - "${REDIS_HOST_PORT:-6382}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "${MAILPIT_SMTP_HOST_PORT:-1030}:1025"
+      - "${MAILPIT_UI_HOST_PORT:-8030}:8025"
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:2025.2
+    profiles: ["observability"]
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_PASSWORD:?Set SEQ_PASSWORD in ops/local/.env}
+    ports:
+      - "${SEQ_HOST_PORT:-5344}:80"
+    volumes:
+      - seq-data:/data
+    restart: unless-stopped
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
+    environment:
+      AZURITE_ACCOUNTS: ${AZURITE_ACCOUNT_NAME:?Set AZURITE_ACCOUNT_NAME in ops/local/.env}:${AZURITE_ACCOUNT_KEY:?Set AZURITE_ACCOUNT_KEY in ops/local/.env}
+    ports:
+      - "${AZURITE_BLOB_HOST_PORT:-10020}:10000"
+      - "${AZURITE_QUEUE_HOST_PORT:-10021}:10001"
+      - "${AZURITE_TABLE_HOST_PORT:-10022}:10002"
+    volumes:
+      - azurite-data:/data
+    restart: unless-stopped
+
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in ops/local/.env}
+    ports:
+      - "${POSTGRES_HOST_PORT:-15435}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  clamav-definitions:
+  rabbitmq-data:
+    name: llaned_rabbitmq-data
+    external: true
+  redis-data:
+    name: llaned_redis-data
+    external: true
+  seq-data:
+    name: llaned_seq-data
+    external: true
+  azurite-data:
+    name: llaned_azurite-data
+    external: true
+  postgres-data:
+    name: llaned_postgres-data
+    external: true

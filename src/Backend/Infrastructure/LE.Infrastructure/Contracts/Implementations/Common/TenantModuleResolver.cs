@@ -1,0 +1,40 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LE.Domain.Features.ControlPlane.Contracts;
+using LE.Domain.Shared.Contracts.Common;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using LE.Infrastructure.Configuration;
+using Microsoft.Extensions.Options;
+using LE.Application.Features.ControlPlane.Modules;
+
+namespace LE.Infrastructure.Contracts.Implementations.Common;
+
+internal sealed class TenantModuleResolver : ITenantModuleResolver
+{
+    private readonly ICurrentTenantProvider _tenantProvider;
+    private readonly IServiceProvider _serviceProvider;
+
+    public TenantModuleResolver(
+        ICurrentTenantProvider tenantProvider,
+        IMemoryCache cache,
+        IServiceProvider serviceProvider,
+        IOptions<ShowcaseSettings> showcaseSettings)
+    {
+        _tenantProvider = tenantProvider;
+        _serviceProvider = serviceProvider;
+    }
+
+    public async Task<IReadOnlyList<string>> GetEnabledModulesAsync(CancellationToken cancellationToken = default)
+    {
+        using var scope = _serviceProvider.CreateScope();
+        // The current tenant is request scoped; do not resolve the effective policy in the child scope.
+        var policy = _serviceProvider.GetRequiredService<IEffectiveModulePolicy>();
+        var access = await policy.GetAsync(cancellationToken).ConfigureAwait(false);
+        return access.Modules.ToArray();
+    }
+}

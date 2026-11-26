@@ -1,0 +1,5 @@
+.account-menu { color: var(--mud-palette-text-primary); }
+.account-menu ::deep .account-trigger { padding: .35rem .5rem; border-radius: .4rem; }
+.account-menu ::deep .mud-button-label { gap: .6rem; }
+.account-name { font-size: .875rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
+@media (max-width: 400px) { .account-name { max-width: 8rem; } }

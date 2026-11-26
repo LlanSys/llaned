@@ -1,0 +1,7 @@
+using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.IAM.Users.Dtos;
+using MediatR;
+
+namespace LE.Application.Features.IAM.Users.Commands;
+
+public sealed record ExchangeSsoCodeCommand(string Code) : IRequest<AppResponse<LoginResponse>>;

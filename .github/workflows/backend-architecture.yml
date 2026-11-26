@@ -1,0 +1,39 @@
+name: Backend Architecture Guardrails
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  architecture:
+    name: Build and architecture tests
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check package policy
+        shell: pwsh
+        run: ./scripts/check-package-policy.ps1
+
+      - name: Restore API
+        run: dotnet restore src/Backend/Api/LE.Api/LE.Api.csproj
+
+      - name: Restore architecture tests
+        run: dotnet restore tests/LE.Tests.Architecture/LE.Tests.Architecture.csproj
+
+      - name: Build API
+        run: dotnet build src/Backend/Api/LE.Api/LE.Api.csproj --configuration Release --no-restore
+
+      - name: Run architecture tests
+        run: dotnet test tests/LE.Tests.Architecture/LE.Tests.Architecture.csproj --configuration Release --no-restore --logger trx

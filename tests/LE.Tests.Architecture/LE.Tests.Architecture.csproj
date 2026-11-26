@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+	  <IsTestProject>true</IsTestProject>
+	  <RootNamespace>LE.Tests.Architecture</RootNamespace>
+	  <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <!-- This test graph retains Fido2's standalone CBOR dependency. -->
+    <PackageReference Include="System.Formats.Cbor" />
+    <PackageReference Include="System.Security.Cryptography.Xml" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Backend\Api\LE.Api\LE.Api.csproj" />
+    <ProjectReference Include="..\..\src\Backend\Application\LE.Application\LE.Application.csproj" />
+    <ProjectReference Include="..\..\src\Frontend\Web\LE.UI.Blazor\LE.UI.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Backend\Domain\LE.Domain\LE.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Backend\Persistence\LE.Persistence\LE.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Shared\LE.SharedKernel.Validation\LE.SharedKernel.Validation.csproj" />
+    <ProjectReference Include="..\..\src\Shared\LE.SharedKernel\LE.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

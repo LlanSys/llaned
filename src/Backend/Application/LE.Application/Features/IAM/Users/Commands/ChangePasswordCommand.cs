@@ -1,0 +1,8 @@
+using LE.Application.Contracts.Interfaces.Common;
+using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.IAM.Users.Dtos;
+using MediatR;
+
+namespace LE.Application.Features.IAM.Users.Commands;
+
+public sealed record ChangePasswordCommand(ChangePasswordRequest Request) : IRequest<AppResponse<bool>>;

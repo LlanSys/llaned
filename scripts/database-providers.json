@@ -1,0 +1,87 @@
+{
+  "$comment": "Database provider manifest for scripts/select-database-provider.ps1. Every provider-specific file must match one of the provider's 'paths'; provider-specific lines in shared files must sit inside <db:Provider> markers. See docs/architecture/database-provider-selection.md.",
+  "selectedProvider": "PostgreSql",
+  "providers": {
+    "SqlServer": {
+      "paths": [
+        "src/Backend/Persistence/LE.Persistence/Features/*/DataContext/*SqlServerDBContext.cs",
+        "src/Backend/Persistence/LE.Persistence/Features/*/DataContext/*SqlServerDBContextFactory.cs",
+        "src/Backend/Persistence/LE.Persistence/Features/*/Migrations/SqlServer/",
+        "src/Backend/Persistence/LE.Persistence/Features/*/EntityConfigurations/SqlServer/",
+        "src/Backend/Persistence/LE.Persistence/Features/Shared/Migrations/Generators/IdempotentSqlServerMigrationsSqlGenerator.cs",
+        "src/Backend/Api/LE.Api/Health/SqlServerHealthCheck.cs",
+        "tests/LE.Tests.Integration/**/*SqlServer*.cs",
+        "tests/LE.Tests.Integration/**/*_SqlServer.cs",
+        "tests/LE.Tests.Integration/TestFixtures/MsSqlDbFixture.cs",
+        "ops/azure/modules/sql.bicep",
+        "ops/digitalocean/app.sqlserver.yaml"
+      ],
+      "packages": [
+        "Microsoft.EntityFrameworkCore.SqlServer",
+        "Testcontainers.MsSql",
+        "OpenTelemetry.Instrumentation.SqlClient"
+      ],
+      "leftoverPattern": "SqlServer|SQL Server|MsSql|mssql|SqlClient|sqlcmd",
+      "keepReplacements": []
+    },
+    "PostgreSql": {
+      "paths": [
+        "src/Backend/Persistence/LE.Persistence/Features/*/DataContext/*PostgreSqlDBContext.cs",
+        "src/Backend/Persistence/LE.Persistence/Features/*/DataContext/*PostgreSqlDBContextFactory.cs",
+        "src/Backend/Persistence/LE.Persistence/Features/*/Migrations/PostgreSql/",
+        "src/Backend/Persistence/LE.Persistence/Features/*/EntityConfigurations/PostgreSql/",
+        "src/Backend/Persistence/LE.Persistence/Features/Shared/Migrations/Generators/IdempotentNpgsqlMigrationsSqlGenerator.cs",
+        "src/Backend/Api/LE.Api/Health/PostgreSqlHealthCheck.cs",
+        "tests/LE.Tests.Integration/**/*PostgreSql*.cs",
+        "tests/LE.Tests.Integration/**/*_Postgres.cs",
+        "tests/LE.Tests.Integration/TestFixtures/PostgreSqlDbFixture.cs",
+        "ops/azure/modules/postgres.bicep",
+        "ops/digitalocean/app.yaml"
+      ],
+      "packages": [
+        "Npgsql.EntityFrameworkCore.PostgreSQL",
+        "Testcontainers.PostgreSql"
+      ],
+      "leftoverPattern": "PostgreSql|Postgres|Npgsql|psql|pgadmin",
+      "keepReplacements": [
+        {
+          "path": "src/Backend/Api/LE.Api/appsettings*.json",
+          "pattern": "(\"DatabaseSettings\"\\s*:\\s*\\{\\s*\"Provider\"\\s*:\\s*)\"SqlServer\"",
+          "replacement": "$1\"PostgreSql\""
+        },
+        {
+          "path": "src/Backend/Persistence/LE.Persistence/Common/Configuration/DatabaseSettings.cs",
+          "pattern": "DefaultProvider = \"SqlServer\"",
+          "replacement": "DefaultProvider = \"PostgreSql\""
+        }
+      ]
+    }
+  },
+  "templateOnly": [
+    ".github/workflows/template-fork-check.yml",
+    "scripts/test-database-provider-selection.ps1",
+    "ops/azure/main.json",
+    "docs/development/downstream-release-acceptance-2026-11-20.md",
+    "docs/development/enterprise-gap-closure-2026-11-14.md",
+    "docs/development/frontend-host-routing-verification-2026-11-15.md",
+    "docs/development/local-browser-and-clone-acceptance-2026-11-10.md",
+    "docs/development/operator-acceptance-defects-2026-11-14.md",
+    "docs/development/operator-acceptance-results-2026-11-15.md",
+    "docs/development/organization-settings-verification-2026-11-15.md"
+  ],
+  "markerTooling": [
+    "tests/LE.Tests.Architecture/Template/"
+  ],
+  "leftoverScanExclusions": [
+    "**/*.md",
+    "scripts/database-providers.json",
+    "scripts/select-database-provider.ps1",
+    "scripts/rename-template.ps1",
+    "scripts/test-rename-template.ps1",
+    "scripts/lib/TemplateFiles.ps1"
+  ],
+  "markerProcessingExclusions": [
+    "scripts/test-rename-template.ps1",
+    "docs/architecture/database-provider-selection.md"
+  ]
+}

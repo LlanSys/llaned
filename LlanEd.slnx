@@ -1,0 +1,62 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Backend/">
+    <Project Path="src/Backend/Api/LE.Api/LE.Api.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="src/Backend/Application/LE.Application/LE.Application.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="src/Backend/Domain/LE.Domain/LE.Domain.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="src/Backend/Infrastructure/LE.Infrastructure/LE.Infrastructure.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/Frontend/">
+    <Project Path="src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj" Id="00663238-a0f3-4c06-bd1e-b0bf695cfbfc">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/LE.SharedKernel.Validation/LE.SharedKernel.Validation.csproj" Id="08b042a8-2325-4e41-a642-74934c83a421">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="src/Shared/LE.SharedKernel/LE.SharedKernel.csproj" Id="b64c5e5b-24f7-425a-bc18-5211e0f47141">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LE.SourceFormatting/LE.SourceFormatting.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="tools/LE.DatabaseTools/LE.DatabaseTools.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LE.Tests.Architecture/LE.Tests.Architecture.csproj" Id="afbfcfb9-8957-4dd9-aa96-2c10799e8e61">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="tests/LE.Tests.Integration/LE.Tests.Integration.csproj" Id="bad2c475-9b7c-4e03-9ae4-3d63ebf9c412">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="tests/LE.Tests.Unit/LE.Tests.Unit.csproj" Id="a30b295a-0844-4960-a11c-438974c76c54">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+</Solution>
