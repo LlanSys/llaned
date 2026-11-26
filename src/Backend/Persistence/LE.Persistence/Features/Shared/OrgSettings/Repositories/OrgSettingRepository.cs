@@ -14,7 +14,7 @@ public class OrgSettingRepository(SharedDBContext dbContext)
 {
     public async Task LockSettingAsync(string key, CancellationToken cancellationToken)
     {
-        var resource = $"ST:OrgSetting:{dbContext.CurrentTenantId:D}:{key}";
+        var resource = $"LE:OrgSetting:{dbContext.CurrentTenantId:D}:{key}";
 
         if (dbContext.Database.IsNpgsql())
         {

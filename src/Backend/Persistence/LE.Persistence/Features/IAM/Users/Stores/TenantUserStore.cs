@@ -128,7 +128,7 @@ public sealed class TenantUserStore(
 
     private async Task LockTenantAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        var resource = $"ST:IAM:AccountAdmission:{tenantId:N}";
+        var resource = $"LE:IAM:AccountAdmission:{tenantId:N}";
 
         if (context.Database.IsNpgsql())
         {

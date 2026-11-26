@@ -410,7 +410,7 @@ try
     app.MapApiGraphQL();
     app.MapHub<NotificationHub>("/hubs/notifications", options => options.CloseOnAuthenticationExpiration = true);
 
-    Log.Information("ST API started successfully");
+    Log.Information("LE API started successfully");
 
     await app.RunAsync().ConfigureAwait(false);
 }

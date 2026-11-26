@@ -33,7 +33,7 @@ public partial class UserProfileMenu
             }
 
             var email = AuthSession.CurrentUser?.Email;
-            return string.IsNullOrWhiteSpace(email) ? "ST" : email[..1].ToUpperInvariant();
+            return string.IsNullOrWhiteSpace(email) ? "LE" : email[..1].ToUpperInvariant();
         }
     }
 
