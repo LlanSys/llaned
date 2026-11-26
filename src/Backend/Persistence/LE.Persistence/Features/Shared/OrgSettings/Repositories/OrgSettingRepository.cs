@@ -1,5 +1,6 @@
 using LE.Domain.Features.Shared.OrgSettings.Contracts.Repositories;
 using LE.Domain.Features.Shared.OrgSettings.Entities;
+using LE.Domain.Shared;
 using LE.Persistence.Common.Repositories;
 using LE.Persistence.Features.Shared.DataContext;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ public class OrgSettingRepository(SharedDBContext dbContext)
 {
     public async Task LockSettingAsync(string key, CancellationToken cancellationToken)
     {
-        var resource = $"LE:OrgSetting:{dbContext.CurrentTenantId:D}:{key}";
+        var resource = $"{ProductIdentity.Prefix}:OrgSetting:{dbContext.CurrentTenantId:D}:{key}";
 
         if (dbContext.Database.IsNpgsql())
         {

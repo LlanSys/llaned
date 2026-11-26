@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
     [switch]$IncludePostgreSql,
-    [switch]$IncludeSeq
+    # Seq stops with the platform by default; -SkipSeq leaves it running. -IncludeSeq is accepted for older commands.
+    [switch]$IncludeSeq,
+    [switch]$SkipSeq
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +18,7 @@ if (-not (Test-Path -LiteralPath $envFile)) {
 
 $profiles = @()
 if ($IncludePostgreSql) { $profiles += @('--profile', 'postgres') }
-if ($IncludeSeq) { $profiles += @('--profile', 'observability') }
+if (-not $SkipSeq) { $profiles += @('--profile', 'observability') }
 
 $composeArguments = @('compose', '--env-file', $envFile, '-f', $composeFile)
 $composeArguments += $profiles

@@ -2,6 +2,7 @@ using LE.Application.Features.Shared.Payments.Contracts.Interfaces;
 using LE.Domain.Features.Shared.Contracts;
 using LE.Domain.Features.Shared.Payments.Entities;
 using LE.Domain.Features.Shared.Payments.Enums;
+using LE.Domain.Shared;
 using LE.Domain.Shared.ValueObjects;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Shared.Payments.Dtos;
@@ -61,7 +62,7 @@ internal sealed class InitiatePaymentHandler(
         // Format example: LE-STR-USD-260709-A1B2C3
         var timestamp = timeProvider.GetUtcNow().ToString("yyMMdd", CultureInfo.InvariantCulture);
         var uniqueSuffix = paymentId.ToString("N")[^6..].ToUpperInvariant();
-        var customerReference = $"LE-{providerPrefix}-{req.Currency}-{timestamp}-{uniqueSuffix}";
+        var customerReference = $"{ProductIdentity.Prefix}-{providerPrefix}-{req.Currency}-{timestamp}-{uniqueSuffix}";
 
         var money = new Money(request.Request.Amount, request.Request.Currency);
         var paymentRecord = new PaymentRecord(
