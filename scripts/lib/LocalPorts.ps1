@@ -44,7 +44,7 @@ function Get-StPortPlan([int]$Slot) {
 function Get-StPortRegistryPath {
     if ($env:ST_PORT_REGISTRY) { return $env:ST_PORT_REGISTRY }
     $base = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
-    return Join-Path (Join-Path $base 'LlanEd') 'port-allocations.json'
+    return Join-Path (Join-Path $base 'StarterTemplate') 'port-allocations.json'
 }
 
 function ConvertTo-StRepositoryKey([string]$Path) {
