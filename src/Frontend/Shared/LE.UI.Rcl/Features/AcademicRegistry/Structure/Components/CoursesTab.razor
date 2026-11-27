@@ -1,4 +1,12 @@
 <div class="list-toolbar">
+    @if (CanManage)
+    {
+        <MudButton Variant="Variant.Filled"
+                   Size="Size.Small"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="BeginCreateAsync">Add Course</MudButton>
+    }
     <MudTextField T="string"
                   Value="_query.Search"
                   ValueChanged="SearchAsync"
@@ -36,6 +44,8 @@
                 <MudItem xs="12"
                          sm="4">
                     <MudSelect @bind-Value="_model.DepartmentId"
+                               Placeholder="Select department"
+                               ToStringFunc="@DepartmentLabel"
                                For="@(() => _model.DepartmentId)"
                                Label="Department"
                                Margin="Margin.Dense"

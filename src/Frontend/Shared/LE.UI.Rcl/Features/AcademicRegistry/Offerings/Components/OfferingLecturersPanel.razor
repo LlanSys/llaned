@@ -31,7 +31,7 @@
                     Class="mt-2">
         <thead>
             <tr>
-                <th>Lecturer User ID</th>
+                <th>Lecturer</th>
                 <th>Role</th>
                 <th class="st-actions-column">Actions</th>
             </tr>
@@ -40,7 +40,7 @@
             @foreach (var lecturer in Detail.Lecturers)
             {
                 <tr>
-                    <td>@lecturer.UserId</td>
+                    <td>@UserName(lecturer.UserId)</td>
                     <td>@lecturer.Role</td>
                     <td class="st-actions-column">
                         <MudIconButton Icon="@Icons.Material.Filled.Delete"
@@ -66,11 +66,9 @@
                  Class="mt-2">
             <MudItem xs="12"
                      sm="6">
-                <MudTextField @bind-Value="_assign.UserId"
-                              Label="Lecturer User ID"
-                              HelperText="The lecturer's account ID from Identity & Access."
-                              Margin="Margin.Dense"
-                              Variant="Variant.Outlined" />
+                <AcademicUserPicker UserId="@_assign.UserId"
+                                    UserIdChanged="@(id => _assign.UserId = id ?? string.Empty)"
+                                    Label="Lecturer" />
             </MudItem>
             <MudItem xs="8"
                      sm="3">

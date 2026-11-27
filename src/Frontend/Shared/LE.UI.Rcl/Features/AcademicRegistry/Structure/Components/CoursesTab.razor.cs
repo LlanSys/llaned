@@ -34,13 +34,12 @@ public partial class CoursesTab
 
     private bool CanManage => Access.Can(AcademicRegistryAccess.ManageStructure);
 
-    public async Task BeginCreateAsync()
+    private async Task BeginCreateAsync()
     {
         await LoadDepartmentsAsync();
         _editId = null;
         _model = new CourseRequest { DepartmentId = _query.ParentId ?? Guid.Empty };
         _editing = true;
-        StateHasChanged();
     }
 
     protected override async Task OnInitializedAsync()
@@ -142,5 +141,11 @@ public partial class CoursesTab
         {
             await LoadAsync();
         }
+    }
+
+    private string DepartmentLabel(Guid id)
+    {
+        var item = _departments.FirstOrDefault(entry => entry.Id == id);
+        return id == Guid.Empty || item is null ? string.Empty : $"{item.Code} · {item.Name}";
     }
 }

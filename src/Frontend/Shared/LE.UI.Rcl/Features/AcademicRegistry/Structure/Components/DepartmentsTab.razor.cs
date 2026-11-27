@@ -15,6 +15,7 @@ public partial class DepartmentsTab
     private readonly DepartmentRequestValidator _validator = new();
     private IReadOnlyList<DepartmentResponse> _items = [];
     private IReadOnlyList<FacultyResponse> _faculties = [];
+    private IReadOnlyDictionary<string, AcademicUser> _users = new Dictionary<string, AcademicUser>();
     private DepartmentRequest _model = new();
     private MudForm? _form;
     private Guid? _editId;
@@ -30,17 +31,19 @@ public partial class DepartmentsTab
     private IAcademicAccess Access { get; set; } = default!;
 
     [Inject]
+    private IAcademicUserDirectory Users { get; set; } = default!;
+
+    [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
 
     private bool CanManage => Access.Can(AcademicRegistryAccess.ManageStructure);
 
-    public async Task BeginCreateAsync()
+    private async Task BeginCreateAsync()
     {
         await LoadFacultiesAsync();
         _editId = null;
         _model = new DepartmentRequest { FacultyId = _query.ParentId ?? Guid.Empty };
         _editing = true;
-        StateHasChanged();
     }
 
     protected override async Task OnInitializedAsync()
@@ -65,6 +68,8 @@ public partial class DepartmentsTab
         {
             _items = response.Data.Items;
             _total = response.Data.TotalRecords;
+            var ids = _items.Select(item => item.HeadOfDepartmentUserId).OfType<string>().Distinct().ToList();
+            _users = await Users.ResolveAsync(ids, CancellationToken.None);
         }
         else
         {
@@ -146,5 +151,21 @@ public partial class DepartmentsTab
         {
             await LoadAsync();
         }
+    }
+
+    private string FacultyLabel(Guid id)
+    {
+        var item = _faculties.FirstOrDefault(entry => entry.Id == id);
+        return id == Guid.Empty || item is null ? string.Empty : $"{item.Code} · {item.Name}";
+    }
+
+    private string UserName(string? userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return string.Empty;
+        }
+
+        return _users.TryGetValue(userId, out var user) ? user.Label : "Unknown user";
     }
 }

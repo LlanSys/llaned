@@ -7,29 +7,20 @@
               Elevation="0">
         <div class="panel-heading">
             <h2>Academic Structure</h2>
-            @if (Access.Can(AcademicRegistryAccess.ManageStructure))
-            {
-                <MudButton Variant="Variant.Filled"
-                           Size="Size.Small"
-                           Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Add"
-                           OnClick="AddAsync">@AddLabel</MudButton>
-            }
         </div>
-        <MudTabs @bind-ActivePanelIndex="_activeTab"
-                 Rounded="true"
+        <MudTabs Rounded="true"
                  Elevation="0">
             <MudTabPanel Text="Faculties">
-                <FacultiesTab @ref="_faculties" />
+                <FacultiesTab />
             </MudTabPanel>
             <MudTabPanel Text="Departments">
-                <DepartmentsTab @ref="_departments" />
+                <DepartmentsTab />
             </MudTabPanel>
             <MudTabPanel Text="Programmes">
-                <ProgrammesTab @ref="_programmes" />
+                <ProgrammesTab />
             </MudTabPanel>
             <MudTabPanel Text="Courses">
-                <CoursesTab @ref="_courses" />
+                <CoursesTab />
             </MudTabPanel>
         </MudTabs>
     </MudPaper>

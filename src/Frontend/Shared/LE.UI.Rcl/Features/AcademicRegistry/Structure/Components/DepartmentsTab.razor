@@ -1,4 +1,12 @@
 <div class="list-toolbar">
+    @if (CanManage)
+    {
+        <MudButton Variant="Variant.Filled"
+                   Size="Size.Small"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="BeginCreateAsync">Add Department</MudButton>
+    }
     <MudTextField T="string"
                   Value="_query.Search"
                   ValueChanged="SearchAsync"
@@ -36,6 +44,8 @@
                 <MudItem xs="12"
                          sm="4">
                     <MudSelect @bind-Value="_model.FacultyId"
+                               Placeholder="Select faculty"
+                               ToStringFunc="@FacultyLabel"
                                For="@(() => _model.FacultyId)"
                                Label="Faculty"
                                Margin="Margin.Dense"
@@ -64,11 +74,8 @@
                 </MudItem>
                 <MudItem xs="12"
                          sm="3">
-                    <MudTextField @bind-Value="_model.HeadOfDepartmentUserId"
-                                  For="@(() => _model.HeadOfDepartmentUserId)"
-                                  Label="Head Of Department User ID"
-                                  Margin="Margin.Dense"
-                                  Variant="Variant.Outlined" />
+                    <AcademicUserPicker @bind-UserId="_model.HeadOfDepartmentUserId"
+                                        Label="Head Of Department" />
                 </MudItem>
             </MudGrid>
         </MudForm>
@@ -93,12 +100,14 @@
             <MudTh>Code</MudTh>
             <MudTh>Name</MudTh>
             <MudTh>Faculty</MudTh>
+            <MudTh>Head Of Department</MudTh>
             <MudTh Class="st-actions-column">Actions</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd>@context.Code</MudTd>
             <MudTd>@context.Name</MudTd>
             <MudTd>@FacultyCode(context.FacultyId)</MudTd>
+            <MudTd>@UserName(context.HeadOfDepartmentUserId)</MudTd>
             <MudTd Class="st-actions-column">
                 <MudIconButton Icon="@Icons.Material.Filled.Edit"
                                Size="Size.Small"

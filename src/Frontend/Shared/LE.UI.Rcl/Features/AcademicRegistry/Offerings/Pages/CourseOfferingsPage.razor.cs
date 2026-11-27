@@ -145,4 +145,16 @@ public partial class CourseOfferingsPage
         _selected = detail;
         await LoadAsync();
     }
+
+    private string CourseLabel(Guid id)
+    {
+        var item = _courses.FirstOrDefault(entry => entry.Id == id);
+        return id == Guid.Empty || item is null ? string.Empty : $"{item.Code} · {item.Title}";
+    }
+
+    private string TermLabel(Guid id)
+    {
+        var item = _terms.FirstOrDefault(entry => entry.Id == id);
+        return id == Guid.Empty || item is null ? string.Empty : item.Name;
+    }
 }

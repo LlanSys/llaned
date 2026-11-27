@@ -51,6 +51,8 @@
                     <MudItem xs="12"
                              sm="5">
                         <MudSelect @bind-Value="_create.CourseId"
+                                   Placeholder="Select course"
+                                   ToStringFunc="@CourseLabel"
                                    Label="Course"
                                    Margin="Margin.Dense"
                                    Variant="Variant.Outlined">
@@ -63,6 +65,8 @@
                     <MudItem xs="12"
                              sm="5">
                         <MudSelect @bind-Value="_create.TermId"
+                                   Placeholder="Select term"
+                                   ToStringFunc="@TermLabel"
                                    Label="Term"
                                    Margin="Margin.Dense"
                                    Variant="Variant.Outlined">

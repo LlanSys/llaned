@@ -1,6 +1,7 @@
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Validation.Features.AcademicRegistry.Offerings.Validators;
+using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 using LE.UI.Rcl.Features.AcademicRegistry.Offerings.Services;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -11,6 +12,7 @@ public partial class OfferingLecturersPanel
 {
     private readonly AssignLecturerRequestValidator _validator = new();
     private AssignLecturerRequest _assign = new();
+    private IReadOnlyDictionary<string, AcademicUser> _users = new Dictionary<string, AcademicUser>();
     private bool _busy;
 
     [Parameter]
@@ -28,6 +30,9 @@ public partial class OfferingLecturersPanel
 
     [Inject]
     private ICourseOfferingsClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAcademicUserDirectory Users { get; set; } = default!;
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
@@ -72,5 +77,16 @@ public partial class OfferingLecturersPanel
         }
 
         return false;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var ids = Detail.Lecturers.Select(item => item.UserId).Distinct(StringComparer.Ordinal).ToList();
+        _users = await Users.ResolveAsync(ids, CancellationToken.None);
+    }
+
+    private string UserName(string userId)
+    {
+        return _users.TryGetValue(userId, out var user) ? user.Label : "Unknown user";
     }
 }

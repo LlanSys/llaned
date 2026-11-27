@@ -33,13 +33,11 @@ public partial class FacultiesTab
 
     private bool CanManage => Access.Can(AcademicRegistryAccess.ManageStructure);
 
-    public Task BeginCreateAsync()
+    private void BeginCreateAsync()
     {
         _editId = null;
         _model = new FacultyRequest();
         _editing = true;
-        StateHasChanged();
-        return Task.CompletedTask;
     }
 
     protected override Task OnInitializedAsync()
