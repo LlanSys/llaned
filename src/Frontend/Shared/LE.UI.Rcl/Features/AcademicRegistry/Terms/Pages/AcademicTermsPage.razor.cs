@@ -32,6 +32,9 @@ public partial class AcademicTermsPage
     private IAcademicAccess Access { get; set; } = default!;
 
     [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
+
+    [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
 
     private bool CanManage => Access.Can(AcademicRegistryAccess.ManageStructure);

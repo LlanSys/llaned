@@ -126,6 +126,7 @@ builder.Services.AddScoped<IOrgSettingsService, OrgSettingsService>();
 builder.Services.AddScoped<AcademicRegistryEndpoints>();
 builder.Services.AddScoped<IAcademicAccess, AcademicAccess>();
 builder.Services.AddScoped<IAcademicUserDirectory, AcademicUserDirectory>();
+builder.Services.AddScoped<IAcademicPresentation, AcademicPresentation>();
 builder.Services.AddScoped<IAcademicStructureClient, AcademicStructureClient>();
 builder.Services.AddScoped<IAcademicTermsClient, AcademicTermsClient>();
 builder.Services.AddScoped<ICourseOfferingsClient, CourseOfferingsClient>();
