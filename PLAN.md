@@ -1,5 +1,11 @@
 # LlanEd - Living Architecture And Delivery Plan
 
+> **LlanEd product direction — 2026-11-27.** Product architecture, bounded contexts (AcademicRegistry,
+> Assessment, Intake, Grading, Review, Reporting; Delivery later), the frontend profile (`LE.UI.Rcl`,
+> `LE.UI.Blazor.Client`, optional MAUI) and the phased roadmap are in
+> [docs/architecture/llaned-roadmap.md](docs/architecture/llaned-roadmap.md). Next move: its Phase 0.
+> The sections below record the platform baseline inherited from StarterTemplate.
+
 > Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
 > Current starter baseline: IAM, Shared and ControlPlane only. The historical roadmap below records earlier implementation decisions; it does not require retention of removed business contexts. The active refactor/certification status is [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Six InitialStarter migrations target fresh databases only.
