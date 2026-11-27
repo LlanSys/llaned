@@ -3,6 +3,7 @@ using LE.Domain.Features.IAM.Users.Entities;
 using LE.SharedKernel.Features.ControlPlane;
 using MassTransit.EntityFrameworkCoreIntegration;
 using LE.Domain.Shared;
+using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -49,13 +50,14 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
             services.AddDbContext<ControlPlanePostgreSqlDBContext>(options => Configure(options, "ControlPlane"));
             services.AddDbContext<IamPostgreSqlDBContext>(options => Configure(options, "IAM"));
             services.AddDbContext<SharedPostgreSqlDBContext>(options => Configure(options, "Shared"));
+            services.AddDbContext<AcademicRegistryPostgreSqlDBContext>(options => Configure(options, "AcademicRegistry"));
         }
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         Type[] contexts = [];
         if (DatabaseProviders.Is(dbProvider, DatabaseProviders.PostgreSql))
         {
-            contexts = [typeof(ControlPlanePostgreSqlDBContext), typeof(IamPostgreSqlDBContext), typeof(SharedPostgreSqlDBContext)];
+            contexts = [typeof(ControlPlanePostgreSqlDBContext), typeof(IamPostgreSqlDBContext), typeof(SharedPostgreSqlDBContext), typeof(AcademicRegistryPostgreSqlDBContext)];
         }
 
         var legacyKycId = Guid.CreateVersion7();
@@ -171,7 +173,7 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
             Assert.Empty(await context.Database.GetPendingMigrationsAsync());
             await context.Database.MigrateAsync();
             string script = context.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
-            Assert.Contains("InitialStarter", script, StringComparison.Ordinal);
+            Assert.Contains(context is AcademicRegistryDBContext ? "InitialAcademicRegistry" : "InitialStarter", script, StringComparison.Ordinal);
             var batches = new[] { script };
 
             foreach (var batch in batches.Where(batch => !string.IsNullOrWhiteSpace(batch)))

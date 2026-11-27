@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
+using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -87,7 +88,12 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         _dbContainer = container ?? throw new NotSupportedException(DatabaseProvider);
     }
 
-    internal async Task RegisterTenantAsync(Guid id)
+    internal Task RegisterTenantAsync(Guid id)
+    {
+        return RegisterTenantAsync(id, []);
+    }
+
+    internal async Task RegisterTenantAsync(Guid id, params string[] additionalModules)
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
@@ -101,7 +107,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         tenant.Approve("test-fixture", DateTimeOffset.UnixEpoch, "review-1");
         tenant.MarkAsActive();
 
-        foreach (var module in new[] { "Core", "IAM" })
+        foreach (var module in new[] { "Core", "IAM" }.Concat(additionalModules))
         {
             tenant.Modules.Add(new TenantModule { TenantId = id, ModuleKey = module, CreatedBy = "test-fixture" });
         }
@@ -182,6 +188,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 RewireDbContext<ControlPlaneDBContext, ControlPlanePostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<IamDBContext, IamPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<SharedDBContext, SharedPostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<AcademicRegistryDBContext, AcademicRegistryPostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -266,6 +273,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await sp.GetRequiredService<ControlPlaneDBContext>().Database.EnsureCreatedAsync();
         await CreateTablesAsync(sp.GetRequiredService<IamDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
+        await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 

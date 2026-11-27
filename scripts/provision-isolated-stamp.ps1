@@ -73,9 +73,10 @@ try {
     Write-Host ('::add-mask::' + $connection)
     $env:ConnectionStrings__IamConnection = $connection
     $env:ConnectionStrings__SharedConnection = $connection
+    $env:ConnectionStrings__AcademicRegistryConnection = $connection
     $env:ConnectionStrings__ControlPlaneConnection = $env:PROVISIONING_CONTROLPLANE_CONNECTION
     $env:DOTNET_ENVIRONMENT = 'Development'
-    foreach ($context in @("Iam${provider}DBContext", "Shared${provider}DBContext")) {
+    foreach ($context in @("Iam${provider}DBContext", "Shared${provider}DBContext", "AcademicRegistry${provider}DBContext")) {
         & dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context $context --configuration Release --no-build
         if ($LASTEXITCODE -ne 0) { throw 'Destination schema migration failed.' }
     }
@@ -106,5 +107,6 @@ try {
     if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
     $env:ConnectionStrings__IamConnection = $null
     $env:ConnectionStrings__SharedConnection = $null
+    $env:ConnectionStrings__AcademicRegistryConnection = $null
     $env:ConnectionStrings__ControlPlaneConnection = $null
 }
