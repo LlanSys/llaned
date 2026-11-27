@@ -12,14 +12,35 @@ public class RosterImport : ArchivableAcademicEntity, IHasDomainEvents
 
     private readonly List<IDomainEvent> _domainEvents = [];
 
-    public Guid OfferingId { get; private set; }
+    public Guid OfferingId
+    {
+        get; private set;
+    }
     public string FileName { get; private set; } = string.Empty;
-    public int TotalRows { get; private set; }
-    public int Created { get; private set; }
-    public int Updated { get; private set; }
-    public int Enrolled { get; private set; }
-    public int AlreadyEnrolled { get; private set; }
-    public int Rejected { get; private set; }
+    public int TotalRows
+    {
+        get; private set;
+    }
+    public int Created
+    {
+        get; private set;
+    }
+    public int Updated
+    {
+        get; private set;
+    }
+    public int Enrolled
+    {
+        get; private set;
+    }
+    public int AlreadyEnrolled
+    {
+        get; private set;
+    }
+    public int Rejected
+    {
+        get; private set;
+    }
     public string ReportJson { get; private set; } = "{}";
     public string ImportedBy { get; private set; } = string.Empty;
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
@@ -37,6 +58,23 @@ public class RosterImport : ArchivableAcademicEntity, IHasDomainEvents
         CreatedBy = ICurrentActorProvider.SystemActor;
     }
 
+    /// <summary>
+    /// Keeps only the file name from an uploaded path. Splits on both '\' and '/' because the server runs on
+    /// Linux, where Path.GetFileName treats a Windows path such as "C:\fakepath\roster.csv" as one name.
+    /// </summary>
+    public static string NormalizeFileName(string? fileName)
+    {
+        var trimmed = fileName?.Trim() ?? string.Empty;
+        var name = trimmed[(trimmed.LastIndexOfAny(['\\', '/']) + 1)..].Trim();
+
+        if (name.Length == 0)
+        {
+            return "roster.csv";
+        }
+
+        return name.Length > FileNameMaxLength ? name[..FileNameMaxLength] : name;
+    }
+
     public static RosterImport Record(
         Guid offeringId,
         string? fileName,
@@ -46,12 +84,7 @@ public class RosterImport : ArchivableAcademicEntity, IHasDomainEvents
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(counts);
-        var name = string.IsNullOrWhiteSpace(fileName) ? "roster.csv" : Path.GetFileName(fileName.Trim());
-
-        if (name.Length > FileNameMaxLength)
-        {
-            name = name[..FileNameMaxLength];
-        }
+        var name = NormalizeFileName(fileName);
 
         var import = new RosterImport(offeringId, name, importedBy)
         {

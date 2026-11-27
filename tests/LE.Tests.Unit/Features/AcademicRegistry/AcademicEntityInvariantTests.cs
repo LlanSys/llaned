@@ -60,7 +60,7 @@ public sealed class AcademicEntityInvariantTests
         Assert.Throws<AcademicRuleException>(() => offering.AssignLecturer("user-1", LecturerRole.Moderator, Now));
         offering.AssignLecturer("user-2", LecturerRole.Lead, Now);
         offering.UnassignLecturer("user-1");
-        Assert.Equal(2, offering.DomainEvents.OfType<LecturerAssignedEvent>().Count(item => item.UserId == "user-1") );
+        Assert.Equal(2, offering.DomainEvents.OfType<LecturerAssignedEvent>().Count(item => item.UserId == "user-1"));
         offering.Close();
         Assert.Throws<AcademicRuleException>(() => offering.AssignLecturer("user-3", LecturerRole.Assistant, Now));
     }
@@ -106,5 +106,18 @@ public sealed class AcademicEntityInvariantTests
         Assert.Equal("roster.csv", import.FileName);
         var raised = Assert.IsType<RosterImportedEvent>(Assert.Single(import.DomainEvents));
         Assert.Equal((offeringId, 2, 1, 2), (raised.OfferingId, raised.Created, raised.Updated, raised.Enrolled));
+    }
+
+    [Theory]
+    [InlineData(@"C:\fakepath\roster.csv", "roster.csv")]
+    [InlineData("/home/clerk/uploads/roster.csv", "roster.csv")]
+    [InlineData(@"folder/sub\class list.csv", "class list.csv")]
+    [InlineData("  roster.csv  ", "roster.csv")]
+    [InlineData(@"C:\fakepath\", "roster.csv")]
+    [InlineData(null, "roster.csv")]
+    [InlineData("   ", "roster.csv")]
+    public void RosterImportFileNamesKeepOnlyTheNameOnEveryPlatform(string? uploaded, string expected)
+    {
+        Assert.Equal(expected, RosterImport.NormalizeFileName(uploaded));
     }
 }

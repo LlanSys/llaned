@@ -37,7 +37,7 @@ internal sealed class ImportRosterHandler(IAcademicRegistryUnitOfWork unit, IRos
             return AppResponses.Failure<RosterImportReport>(parsed.Error);
         }
 
-        var fileName = Path.GetFileName(request.FileName);
+        var fileName = RosterImport.NormalizeFileName(request.FileName);
         var programmes = await ResolveProgrammesAsync(parsed.Rows, cancellationToken).ConfigureAwait(false);
         var (valid, rejected) = Validate(parsed.Rows, programmes);
         var report = await unit.ExecuteInTransactionAsync(
