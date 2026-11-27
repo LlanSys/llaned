@@ -208,10 +208,9 @@ Phase 7  Delivery (online exams), optional MAUI host
 
 *Gate (2026-11-27):* the solution builds; architecture (70), unit (302) and integration (104, 1 skipped)
 tests pass; `/marking` renders the RCL page under Interactive WebAssembly in the Docker stack, and the
-existing app still renders under Interactive Server. Carried into Phase 1: render a shared RCL screen
-inside the Interactive Server area (the first AcademicRegistry screen), and confirm service worker
-registration in Chrome or Edge (the in-app test browser refused it while the server served the script
-correctly).
+existing app still renders under Interactive Server. The marking service worker registers in a desktop
+browser (confirmed in Chrome/Edge; the in-app test browser does not allow service workers). Carried into
+Phase 1: render a shared RCL screen inside the Interactive Server area (the first AcademicRegistry screen).
 
 ### Phase 1: AcademicRegistry
 
