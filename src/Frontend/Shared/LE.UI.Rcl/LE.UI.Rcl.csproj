@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <!-- Shared feature UI for every host (web server, WebAssembly, later MAUI). It must stay browser-safe:
+       no Domain, Persistence, Infrastructure, server secrets or host-specific APIs. -->
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\LE.SharedKernel\LE.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\Shared\LE.SharedKernel.Validation\LE.SharedKernel.Validation.csproj" />
+  </ItemGroup>
+
+</Project>

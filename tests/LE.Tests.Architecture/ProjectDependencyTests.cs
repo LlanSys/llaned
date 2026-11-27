@@ -9,7 +9,7 @@ public sealed class ProjectDependencyTests
     {
         { "Backend/Domain/LE.Domain", [] },
         { "Shared/LE.SharedKernel", [] },
-        { "Shared/LE.SharedKernel.Validation", ["Backend/Domain/LE.Domain", "Shared/LE.SharedKernel"] },
+        { "Shared/LE.SharedKernel.Validation", ["Shared/LE.SharedKernel"] },
         {
             "Backend/Application/LE.Application",
             ["Backend/Domain/LE.Domain", "Shared/LE.SharedKernel", "Shared/LE.SharedKernel.Validation"]
@@ -24,7 +24,12 @@ public sealed class ProjectDependencyTests
             ["Backend/Application/LE.Application", "Backend/Infrastructure/LE.Infrastructure",
                 "Backend/Persistence/LE.Persistence"]
         },
-        { "Frontend/Web/LE.UI.Blazor", ["Shared/LE.SharedKernel"] }
+        {
+            "Frontend/Web/LE.UI.Blazor",
+            ["Shared/LE.SharedKernel", "Frontend/Shared/LE.UI.Rcl", "Frontend/Web/LE.UI.Blazor.Client"]
+        },
+        { "Frontend/Shared/LE.UI.Rcl", ["Shared/LE.SharedKernel", "Shared/LE.SharedKernel.Validation"] },
+        { "Frontend/Web/LE.UI.Blazor.Client", ["Frontend/Shared/LE.UI.Rcl"] }
     };
 
     [Theory]

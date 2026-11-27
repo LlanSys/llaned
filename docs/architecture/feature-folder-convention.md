@@ -37,14 +37,16 @@ UI.Blazor/Features/IAM/Users/Pages/AdminUsers.razor
 | Project | Direct solution project references |
 | --- | --- |
 | Domain, SharedKernel | None |
-| SharedKernel.Validation | Domain, SharedKernel |
+| SharedKernel.Validation | SharedKernel |
 | Application | Domain, SharedKernel, SharedKernel.Validation |
 | Persistence | Domain |
 | Infrastructure | Application, Persistence |
 | API | Application, Infrastructure, Persistence |
-| Blazor | SharedKernel |
+| Blazor | SharedKernel, UI.Rcl, UI.Blazor.Client |
+| UI.Rcl | SharedKernel, SharedKernel.Validation |
+| UI.Blazor.Client | UI.Rcl |
 
-The architecture suite checks declared project references and compiled assembly references separately. Infrastructure and API also use Domain and SharedKernel types exposed through their dependencies. SharedKernel.Validation is a server-side dependency of Application. Blazor uses typed HTTP clients and SharedKernel DTOs. Its boundary excludes compiled MediatR and EF Core dependencies.
+The architecture suite checks declared project references and compiled assembly references separately. Infrastructure and API also use Domain and SharedKernel types exposed through their dependencies. SharedKernel.Validation is portable: Application and the frontend projects share its field rules. The frontend projects use typed HTTP clients and SharedKernel DTOs; their boundary excludes compiled MediatR and EF Core dependencies.
 
 Each bounded context owns its Unit of Work and repositories. Write handlers call `CompleteAsync` with a `CancellationToken`. Use stable identifiers, published events, or a named application operation or projection for cross-context work. Product features use IAM through stable contracts. IAM does not depend on product types, and product contexts do not use IAM entities, Infrastructure implementations, or Persistence.
 

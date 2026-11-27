@@ -10,7 +10,7 @@ The default product-building flow is:
 
 ## Supported frontend
 
-LE.UI.Blazor is the sole frontend host. It uses global Interactive Server rendering with prerendering disabled. The interactive router restores protected browser tokens before rendering AuthorizeRouteView. The HTTP Razor endpoint serves an anonymous shell, while page policies govern the circuit and permission-protected API endpoints govern all data. No authorized content is prerendered into the shell. Components execute on the server over a SignalR circuit; typed HTTP clients call the separately hosted API. UI service contracts live in the corresponding Blazor feature Contracts/Interfaces folders. API DTOs remain in LE.SharedKernel. No MAUI workloads or separate Razor Class Library are required.
+LE.UI.Blazor is the web host. Outside /marking it uses Interactive Server rendering with prerendering disabled. The interactive router restores protected browser tokens before rendering AuthorizeRouteView. The HTTP Razor endpoint serves an anonymous shell, while page policies govern the circuit and permission-protected API endpoints govern all data. No authorized content is prerendered into the shell. Components execute on the server over a SignalR circuit; typed HTTP clients call the separately hosted API. Under /marking the host renders the Interactive WebAssembly router from LE.UI.Blazor.Client; its pages come from LE.UI.Rcl and run in the browser. Shared UI client interfaces live in LE.UI.Rcl Features/{Context}/{Feature}/Services, host-only ones in the Blazor feature Contracts/Interfaces folders. API DTOs remain in LE.SharedKernel. A MAUI host is optional later; see llaned-roadmap.md.
 
 ## Default Rule
 

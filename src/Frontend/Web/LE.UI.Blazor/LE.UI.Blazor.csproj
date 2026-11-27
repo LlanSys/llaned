@@ -11,10 +11,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\LE.SharedKernel\LE.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Shared\LE.UI.Rcl\LE.UI.Rcl.csproj" />
+    <ProjectReference Include="..\LE.UI.Blazor.Client\LE.UI.Blazor.Client.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="MudBlazor" />
     <PackageReference Include="QRCoder" />
   </ItemGroup>

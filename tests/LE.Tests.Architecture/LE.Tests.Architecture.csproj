@@ -35,6 +35,8 @@
     <ProjectReference Include="..\..\src\Backend\Api\LE.Api\LE.Api.csproj" />
     <ProjectReference Include="..\..\src\Backend\Application\LE.Application\LE.Application.csproj" />
     <ProjectReference Include="..\..\src\Frontend\Web\LE.UI.Blazor\LE.UI.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Frontend\Shared\LE.UI.Rcl\LE.UI.Rcl.csproj" />
+    <ProjectReference Include="..\..\src\Frontend\Web\LE.UI.Blazor.Client\LE.UI.Blazor.Client.csproj" />
     <ProjectReference Include="..\..\src\Backend\Domain\LE.Domain\LE.Domain.csproj" />
     <ProjectReference Include="..\..\src\Backend\Persistence\LE.Persistence\LE.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Shared\LE.SharedKernel.Validation\LE.SharedKernel.Validation.csproj" />

@@ -28,6 +28,12 @@
     </Project>
   </Folder>
   <Folder Name="/src/Frontend/">
+    <Project Path="src/Frontend/Shared/LE.UI.Rcl/LE.UI.Rcl.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="src/Frontend/Web/LE.UI.Blazor.Client/LE.UI.Blazor.Client.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj" Id="00663238-a0f3-4c06-bd1e-b0bf695cfbfc">
       <Platform Solution="*|x64" Project="x64" />
     </Project>

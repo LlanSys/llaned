@@ -6,6 +6,7 @@ using LE.Application.Features.IAM.Users.Mappings;
 using LE.Application.Features.Shared.EmailTemplates.Mappings;
 using LE.Application.Utilities;
 using LE.Domain.Features.IAM.Users.Enums;
+using LE.SharedKernel.Features.IAM.Users.Enums;
 using LE.Domain.Features.IAM.Users.Events;
 using LE.SharedKernel.Dtos.Common;
 using MediatR;
