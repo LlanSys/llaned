@@ -1,0 +1,162 @@
+@page "/academic/terms"
+@attribute [Authorize(Policy = "Page:/academic/terms")]
+
+<PageTitle>Academic Terms</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Academic Terms</h2>
+            @if (CanManage)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="BeginCreate">Add Term</MudButton>
+            }
+        </div>
+        <div class="list-toolbar">
+            <MudTextField T="string"
+                          Value="_query.Search"
+                          ValueChanged="SearchAsync"
+                          Placeholder="Search terms..."
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Margin="Margin.Dense"
+                          Variant="Variant.Outlined"
+                          DebounceInterval="300" />
+            <MudSelect T="string"
+                       Value="_query.Status"
+                       ValueChanged="FilterAsync"
+                       Label="Status"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var status in AcademicOptions.TermStatuses)
+                {
+                    <MudSelectItem T="string"
+                                   Value="@status">@status</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        @if (_editing)
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">@(_editId is null ? "New Term" : "Edit Term")</MudText>
+                <MudForm @ref="_form"
+                         Model="_model"
+                         Validation="@(_validator.ValidateValue)">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12"
+                                 sm="4">
+                            <MudTextField @bind-Value="_model.Name"
+                                          For="@(() => _model.Name)"
+                                          Label="Name"
+                                          Placeholder="2026/27 Semester 1"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="2">
+                            <MudSelect @bind-Value="_model.Kind"
+                                       For="@(() => _model.Kind)"
+                                       Label="Kind"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined">
+                                @foreach (var kind in AcademicOptions.TermKinds)
+                                {
+                                    <MudSelectItem Value="@kind">@kind</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="6"
+                                 sm="3">
+                            <MudDatePicker Date="_startsOn"
+                                           DateChanged="@(value => _startsOn = value)"
+                                           Label="Starts On"
+                                           Margin="Margin.Dense"
+                                           Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="6"
+                                 sm="3">
+                            <MudDatePicker Date="_endsOn"
+                                           DateChanged="@(value => _endsOn = value)"
+                                           Label="Ends On"
+                                           Margin="Margin.Dense"
+                                           Variant="Variant.Outlined" />
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+                <div class="d-flex gap-2 mt-3">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="_saving"
+                               OnClick="SaveAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => _editing = false)">Cancel</MudButton>
+                </div>
+            </MudPaper>
+        }
+        <div class="st-table-scroll">
+            <MudTable Items="_items"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Name</MudTh>
+                    <MudTh>Kind</MudTh>
+                    <MudTh>Starts</MudTh>
+                    <MudTh>Ends</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd>@context.Kind</MudTd>
+                    <MudTd>@context.StartsOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</MudTd>
+                    <MudTd>@context.EndsOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</MudTd>
+                    <MudTd>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="@StatusColor(context.Status)">@context.Status</MudChip>
+                    </MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       Disabled="@(!CanManage || context.Status == "Closed")"
+                                       title="Edit"
+                                       OnClick="@(() => Edit(context))" />
+                        @if (CanManage && context.Status == "Planned")
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       OnClick="@(() => ActivateAsync(context.Id))">Activate</MudButton>
+                        }
+                        @if (CanManage && context.Status == "Active")
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Text"
+                                       Color="Color.Warning"
+                                       OnClick="@(() => CloseAsync(context.Id))">Close</MudButton>
+                        }
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No terms yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+        <AcademicPager Page="_query.Page"
+                       PageSize="_query.PageSize"
+                       TotalRecords="_total"
+                       PageChanged="PageAsync" />
+    </MudPaper>
+</section>

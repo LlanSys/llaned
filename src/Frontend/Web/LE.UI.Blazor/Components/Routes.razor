@@ -27,6 +27,7 @@
     else
     {
         <Router AppAssembly="typeof(Program).Assembly"
+                AdditionalAssemblies="RclAssemblies"
                 NotFoundPage="typeof(Pages.NotFound)">
             <Found Context="routeData">
                 <AuthorizeRouteView RouteData="routeData"
@@ -53,6 +54,10 @@
     }
 </div>
 @code {
+    // Shared feature screens from LE.UI.Rcl render here under Interactive Server.
+    private static readonly System.Reflection.Assembly[] RclAssemblies =
+        [typeof(LE.UI.Rcl.Features.AcademicRegistry.Common.Services.IAcademicAccess).Assembly];
+
     private bool _sessionReady;
     private string? _hostError;
 

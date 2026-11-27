@@ -1,0 +1,176 @@
+@page "/academic/rosters/{OfferingId:guid}"
+@attribute [Authorize(Policy = "Page:/academic/rosters")]
+
+<PageTitle>Roster</PageTitle>
+<section class="dashboard-page">
+    <MudButton Href="/academic/offerings"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="px-0 mb-4">Back To Course Offerings</MudButton>
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Roster @_heading</h2>
+            @if (CanImport)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="@(() => _enrolling = !_enrolling)">Add Student</MudButton>
+            }
+        </div>
+        @if (CanImport)
+        {
+            <RosterImportPanel OfferingId="OfferingId"
+                               Imported="OnImportedAsync" />
+        }
+        @if (_enrolling)
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mb-3">
+                <MudForm @ref="_form"
+                         Model="_enroll"
+                         Validation="@(_validator.ValidateValue)">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12"
+                                 sm="3">
+                            <MudTextField @bind-Value="_enroll.RegistrationNumber"
+                                          For="@(() => _enroll.RegistrationNumber)"
+                                          Label="Registration Number"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="3">
+                            <MudTextField @bind-Value="_enroll.FullName"
+                                          For="@(() => _enroll.FullName)"
+                                          Label="Full Name"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="3">
+                            <MudTextField @bind-Value="_enroll.Email"
+                                          For="@(() => _enroll.Email)"
+                                          Label="Email"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="3">
+                            <MudTextField @bind-Value="_enroll.ProgrammeCode"
+                                          For="@(() => _enroll.ProgrammeCode)"
+                                          Label="Programme Code"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+                <div class="d-flex gap-2 mt-3">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="_saving"
+                               OnClick="EnrollAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => _enrolling = false)">Cancel</MudButton>
+                </div>
+            </MudPaper>
+        }
+        <div class="list-toolbar">
+            <MudTextField T="string"
+                          Value="_query.Search"
+                          ValueChanged="SearchAsync"
+                          Placeholder="Search registration number or name..."
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Margin="Margin.Dense"
+                          Variant="Variant.Outlined"
+                          DebounceInterval="300" />
+            <MudSelect T="string"
+                       Value="_query.Status"
+                       ValueChanged="FilterAsync"
+                       Label="Status"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var status in AcademicOptions.EnrollmentStatuses)
+                {
+                    <MudSelectItem T="string"
+                                   Value="@status">@status</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <div class="st-table-scroll">
+            <MudTable Items="_items"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Registration Number</MudTh>
+                    <MudTh>Full Name</MudTh>
+                    <MudTh>Email</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.RegistrationNumber</MudTd>
+                    <MudTd>@context.FullName</MudTd>
+                    <MudTd>@context.Email</MudTd>
+                    <MudTd>@context.Status</MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.PersonRemove"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       Disabled="@(!CanImport || context.Status != "Active")"
+                                       title="Withdraw"
+                                       OnClick="@(() => WithdrawAsync(context.StudentId))" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No students on this roster yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+        <AcademicPager Page="_query.Page"
+                       PageSize="_query.PageSize"
+                       TotalRecords="_total"
+                       PageChanged="PageAsync" />
+        @if (_imports.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2"
+                     Class="mt-4 mb-1">Import History</MudText>
+            <MudSimpleTable Dense="true"
+                            Elevation="0">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Rows</th>
+                        <th>Created</th>
+                        <th>Updated</th>
+                        <th>Enrolled</th>
+                        <th>Already Enrolled</th>
+                        <th>Imported</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var import in _imports)
+                    {
+                        <tr>
+                            <td>@import.FileName</td>
+                            <td>@import.TotalRows</td>
+                            <td>@import.Created</td>
+                            <td>@import.Updated</td>
+                            <td>@import.Enrolled</td>
+                            <td>@import.AlreadyEnrolled</td>
+                            <td>@import.ImportedAt.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+</section>
