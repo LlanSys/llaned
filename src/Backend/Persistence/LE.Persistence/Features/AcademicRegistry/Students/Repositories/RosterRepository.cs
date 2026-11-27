@@ -61,9 +61,7 @@ public sealed class RosterRepository(AcademicRegistryDBContext dbContext) : IRos
         CancellationToken cancellationToken)
     {
         return await dbContext.Students
-            .IgnoreQueryFilters()
-            .Where(student => student.TenantId == dbContext.CurrentTenantId
-                && registrationNumbers.Contains(student.RegistrationNumber))
+            .Where(student => registrationNumbers.Contains(student.RegistrationNumber))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }

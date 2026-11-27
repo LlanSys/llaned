@@ -15,7 +15,7 @@ public interface IRosterRepository
         int pageSize,
         CancellationToken cancellationToken);
 
-    /// <summary>Tracked students whose normalised registration numbers are listed, including archived ones.</summary>
+    /// <summary>Tracked, non-archived students whose normalised registration numbers are listed.</summary>
     Task<List<Student>> FindStudentsForImportAsync(IReadOnlyCollection<string> registrationNumbers, CancellationToken cancellationToken);
 
     /// <summary>Tracked enrollments for the offering and the listed students.</summary>

@@ -24,6 +24,9 @@ public static class AdministrationPageAccess
             "/admin/org-settings" => keys.Contains("tenant-settings.view"),
             "/admin/iam" => keys.Contains("roles.view") || keys.Contains("roles.manage_permissions") || keys.Contains("users.view"),
             "/admin/support" => keys.Contains("support.approve"),
+            "/academic/structure" or "/academic/terms" => keys.Contains("academic-structure.view"),
+            "/academic/offerings" => keys.Contains("course-offerings.view"),
+            "/academic/rosters" => keys.Contains("rosters.view"),
             _ => true
         };
     }

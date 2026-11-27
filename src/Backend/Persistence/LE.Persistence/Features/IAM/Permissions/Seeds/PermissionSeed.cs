@@ -40,6 +40,12 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10702", "Shared", "payments", "create", "Initiate payment checkout flows."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10703", "Shared", "payments", "admin", "Manage M-Pesa payment administration actions."),
         Create("0194f700-0000-7000-8000-000000000092", "Shared", "tasks", "assign", "Assign operational tasks within this workspace."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10801", "AcademicRegistry", "academic-structure", "view", "View faculties, departments, programmes, courses and terms."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10802", "AcademicRegistry", "academic-structure", "manage", "Manage faculties, departments, programmes, courses and terms."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10803", "AcademicRegistry", "course-offerings", "view", "View course offerings and their lecturers."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10804", "AcademicRegistry", "course-offerings", "manage", "Create offerings and assign lecturers."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10805", "AcademicRegistry", "rosters", "view", "View offering rosters and import history."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10806", "AcademicRegistry", "rosters", "import", "Enroll, withdraw and import roster students."),
         .. PlatformItems
     ];
 
@@ -78,10 +84,20 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b12024", "ControlPlane", "control_plane", "manage_kyc_holds", "Platform operation: manage kyc holds."),
     ];
 
+    internal static string ModuleFor(string resource)
+    {
+        return resource switch
+        {
+            "payments" => "payments",
+            "academic-structure" or "course-offerings" or "rosters" => "academic-registry",
+            _ => "iam"
+        };
+    }
+
     private static Permission Create(string id, string context, string resource, string action, string description)
     {
         var permission = Permission.Create(context, resource, action, description, context == "ControlPlane" ? "00000000-0000-0000-0000-000000000001" : "System");
-        permission.SetModule(resource == "payments" ? "payments" : "iam");
+        permission.SetModule(ModuleFor(resource));
         permission.Id = Guid.Parse(id);
         permission.TenantId = SeedTenantId;
         permission.CreatedAt = SeedCreatedAt;

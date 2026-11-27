@@ -71,7 +71,7 @@ public abstract class AcademicRegistryTenantIsolationTests<TFixture> : IClassFix
     }
 
     [Fact]
-    public async Task ArchivedRecordsAreHiddenButKeepTheirCodeReserved()
+    public async Task ArchivedRecordsAreHiddenAndReleaseTheirCode()
     {
         var tenant = new TestTenantProvider { TenantId = Guid.CreateVersion7() };
         var actor = new TestActorProvider();
@@ -90,6 +90,8 @@ public abstract class AcademicRegistryTenantIsolationTests<TFixture> : IClassFix
         {
             Assert.Empty(await context.Faculties.ToListAsync());
             context.Faculties.Add(Faculty.Create("eng", "Engineering again"));
+            await context.SaveChangesAsync();
+            context.Faculties.Add(Faculty.Create("ENG ", "Duplicate"));
             await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
         }
     }

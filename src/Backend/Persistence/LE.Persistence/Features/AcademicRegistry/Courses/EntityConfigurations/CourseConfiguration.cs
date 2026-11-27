@@ -17,7 +17,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(x => x.CreatedBy).IsRequired().HasMaxLength(128);
         builder.Property(x => x.UpdatedBy).HasMaxLength(128);
         builder.Property(x => x.DeletedBy).HasMaxLength(128);
-        builder.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
         builder.HasIndex(x => x.DepartmentId);
         builder.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
     }

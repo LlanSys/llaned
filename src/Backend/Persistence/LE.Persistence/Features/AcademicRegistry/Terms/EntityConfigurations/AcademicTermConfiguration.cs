@@ -16,7 +16,7 @@ internal sealed class AcademicTermConfiguration : IEntityTypeConfiguration<Acade
         builder.Property(x => x.CreatedBy).IsRequired().HasMaxLength(128);
         builder.Property(x => x.UpdatedBy).HasMaxLength(128);
         builder.Property(x => x.DeletedBy).HasMaxLength(128);
-        builder.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
         builder.HasIndex(x => new { x.TenantId, x.Status });
     }
 }

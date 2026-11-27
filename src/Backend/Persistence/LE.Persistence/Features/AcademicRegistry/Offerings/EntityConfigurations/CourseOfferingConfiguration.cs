@@ -18,7 +18,7 @@ internal sealed class CourseOfferingConfiguration : IEntityTypeConfiguration<Cou
         builder.Property(x => x.CreatedBy).IsRequired().HasMaxLength(128);
         builder.Property(x => x.UpdatedBy).HasMaxLength(128);
         builder.Property(x => x.DeletedBy).HasMaxLength(128);
-        builder.HasIndex(x => new { x.TenantId, x.CourseId, x.TermId, x.GroupCode }).IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.CourseId, x.TermId, x.GroupCode }).IsUnique().HasFilter("[IsDeleted] = 0");
         builder.HasIndex(x => x.TermId);
         builder.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<AcademicTerm>().WithMany().HasForeignKey(x => x.TermId).OnDelete(DeleteBehavior.Restrict);

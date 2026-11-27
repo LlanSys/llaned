@@ -11,6 +11,9 @@ internal sealed class OfferingLecturerConfiguration : IEntityTypeConfiguration<O
     {
         builder.ToTable("OfferingLecturers");
         builder.HasKey(x => x.Id);
+
+        // Lecturers are added through the offering aggregate with application-generated v7 identifiers.
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.UserId).IsRequired().HasMaxLength(AcademicReference.UserIdMaxLength);
         builder.Property(x => x.Role).HasMaxLength(32);
         builder.Property(x => x.CreatedBy).IsRequired().HasMaxLength(128);

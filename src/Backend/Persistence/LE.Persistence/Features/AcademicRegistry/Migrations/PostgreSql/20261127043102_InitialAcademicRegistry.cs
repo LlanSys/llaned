@@ -319,7 +319,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_AcademicTerms_TenantId_Name",
                 table: "AcademicTerms",
                 columns: new[] { "TenantId", "Name" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AcademicTerms_TenantId_Status",
@@ -335,7 +336,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_CourseOfferings_TenantId_CourseId_TermId_GroupCode",
                 table: "CourseOfferings",
                 columns: new[] { "TenantId", "CourseId", "TermId", "GroupCode" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CourseOfferings_TermId",
@@ -351,7 +353,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_Courses_TenantId_Code",
                 table: "Courses",
                 columns: new[] { "TenantId", "Code" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Departments_FacultyId",
@@ -362,7 +365,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_Departments_TenantId_Code",
                 table: "Departments",
                 columns: new[] { "TenantId", "Code" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Enrollments_OfferingId",
@@ -378,13 +382,15 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_Enrollments_TenantId_OfferingId_StudentId",
                 table: "Enrollments",
                 columns: new[] { "TenantId", "OfferingId", "StudentId" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Faculties_TenantId_Code",
                 table: "Faculties",
                 columns: new[] { "TenantId", "Code" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_OfferingLecturers_OfferingId_UserId",
@@ -407,7 +413,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_Programmes_TenantId_Code",
                 table: "Programmes",
                 columns: new[] { "TenantId", "Code" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_RosterImports_OfferingId",
@@ -428,7 +435,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                 name: "IX_Students_TenantId_RegistrationNumber",
                 table: "Students",
                 columns: new[] { "TenantId", "RegistrationNumber" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
         }
 
         /// <inheritdoc />

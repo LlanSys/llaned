@@ -15,7 +15,7 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
         builder.Property(x => x.CreatedBy).IsRequired().HasMaxLength(128);
         builder.Property(x => x.UpdatedBy).HasMaxLength(128);
         builder.Property(x => x.DeletedBy).HasMaxLength(128);
-        builder.HasIndex(x => new { x.TenantId, x.OfferingId, x.StudentId }).IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.OfferingId, x.StudentId }).IsUnique().HasFilter("[IsDeleted] = 0");
         builder.HasIndex(x => x.StudentId);
         builder.HasOne<CourseOffering>().WithMany().HasForeignKey(x => x.OfferingId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);

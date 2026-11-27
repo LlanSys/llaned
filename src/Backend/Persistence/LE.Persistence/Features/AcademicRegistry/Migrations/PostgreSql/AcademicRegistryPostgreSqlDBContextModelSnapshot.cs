@@ -84,7 +84,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("TenantId", "Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Courses", (string)null);
                 });
@@ -152,7 +153,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasIndex("FacultyId");
 
                     b.HasIndex("TenantId", "Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Departments", (string)null);
                 });
@@ -211,7 +213,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Faculties", (string)null);
                 });
@@ -280,7 +283,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasIndex("TermId");
 
                     b.HasIndex("TenantId", "CourseId", "TermId", "GroupCode")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("CourseOfferings", (string)null);
                 });
@@ -288,7 +292,6 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
             modelBuilder.Entity("LE.Domain.Features.AcademicRegistry.Offerings.Entities.OfferingLecturer", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -417,7 +420,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("TenantId", "Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Programmes", (string)null);
                 });
@@ -481,7 +485,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasIndex("StudentId");
 
                     b.HasIndex("TenantId", "OfferingId", "StudentId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Enrollments", (string)null);
                 });
@@ -634,7 +639,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasIndex("ProgrammeId");
 
                     b.HasIndex("TenantId", "RegistrationNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Students", (string)null);
                 });
@@ -704,7 +710,8 @@ namespace LE.Persistence.Features.AcademicRegistry.Migrations.PostgreSql
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.HasIndex("TenantId", "Status");
 
