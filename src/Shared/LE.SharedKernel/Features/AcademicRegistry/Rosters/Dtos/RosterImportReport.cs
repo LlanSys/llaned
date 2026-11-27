@@ -1,8 +1,9 @@
 namespace LE.SharedKernel.Features.AcademicRegistry.Rosters.Dtos;
 
 /// <summary>
-/// Result of a roster file import. When any row is rejected nothing is applied, so the counts describe
-/// what the file would change and <see cref="Applied"/> is false.
+/// Result of a roster file import. When any row is rejected nothing is written: <see cref="Applied"/> is false,
+/// the change counts (created, updated, enrolled, already enrolled) are zero, and <see cref="RejectedRows"/> lists
+/// every rejected line with its reason.
 /// </summary>
 public sealed record RosterImportReport(
     Guid? ImportId,
