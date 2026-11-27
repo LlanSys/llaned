@@ -224,7 +224,24 @@ Phase 1: render a shared RCL screen inside the Interactive Server area (the firs
 
 The model, rules and CSV format are in [academic-registry.md](academic-registry.md).
 
-*Gate:* the slice works end to end in the local Docker stack, with integration tests in CI.
+*Gate (2026-11-27):* architecture (72), unit (330) and integration (114, 1 skipped) tests pass. In the local
+Docker stack, a signed-in workspace admin created a faculty, department (with a head of department chosen
+from the user search), programme, course (code normalised to `CSC 301`), an active term and an offering
+with a lead lecturer. Activating without a lead was refused. A roster import with an unknown programme was
+rejected as a whole with per-line reasons. After adding the programme it imported 5 students. Re-importing
+the same file created nothing (5 already enrolled). The screens render from `LE.UI.Rcl` under Interactive
+Server, and `/marking` still renders under WebAssembly. The Phase 0 carry-over item is closed.
+
+Follow-ups found during verification (not blocking):
+- A rejected import's summary shows the counts it would have applied ("1 created") next to "Not imported".
+  Label them as would-be counts or hide them when nothing was applied.
+- Date pickers display US month-first dates (`11/01/2026`) while lists show ISO dates. Use one
+  institution-appropriate format (day-first for Kenya).
+- The offering Group field starts pre-filled with "A", so typing a group appends to it.
+- The first click right after a page finishes loading is sometimes lost (also seen on template pages).
+- Lecturer and head-of-department pickers need `users.view`; decide whether the Academic Registrar role
+  gets it or a narrower directory permission.
+- Lecturer assignment stores the user id without an IAM-side check (identifier-only by design for now).
 
 ### Phase 2: Assessment
 
