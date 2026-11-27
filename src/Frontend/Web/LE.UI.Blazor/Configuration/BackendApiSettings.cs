@@ -100,6 +100,10 @@ internal sealed class IamUserEndpointSettings
 {
     public string InitiateTotpSetup { get; init; } = "api/v{version}/iam/users/totp/setup";
 
+    public string DirectorySearch { get; init; } = "api/v{version}/iam/directory/users";
+
+    public string DirectoryResolve { get; init; } = "api/v{version}/iam/directory/users/resolve";
+
     public string VerifyTotp { get; init; } = "api/v{version}/iam/users/totp/verify";
 
     public string DisableTotp { get; init; } = "api/v{version}/iam/users/totp/disable";

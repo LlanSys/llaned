@@ -4,5 +4,6 @@ public sealed class CreateOfferingRequest
 {
     public Guid CourseId { get; set; }
     public Guid TermId { get; set; }
-    public string? GroupCode { get; set; } = "A";
+    /// <summary>Optional. Blank means group A (the domain applies the default).</summary>
+    public string? GroupCode { get; set; }
 }

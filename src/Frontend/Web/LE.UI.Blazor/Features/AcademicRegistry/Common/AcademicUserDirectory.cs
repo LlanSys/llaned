@@ -1,15 +1,21 @@
+using LE.SharedKernel.Features.IAM.Users;
 using LE.SharedKernel.Features.IAM.Users.Dtos;
+using LE.UI.Blazor.Configuration;
 using LE.UI.Blazor.Features.IAM.Users.Contracts.Interfaces;
+using LE.UI.Blazor.Features.Shared.BackendApi;
+using LE.UI.Blazor.Features.Shared.BackendApi.Contracts.Interfaces;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
+using Microsoft.Extensions.Options;
 
 namespace LE.UI.Blazor.Features.AcademicRegistry.Common;
 
-/// <summary>Adapts the IAM administration user search for academic registry pickers.</summary>
-internal sealed class AcademicUserDirectory(IIamAdminService iam, IAuthSession session) : IAcademicUserDirectory
+/// <summary>Adapts the IAM staff directory API (staff-directory.search) for academic registry pickers.</summary>
+internal sealed class AcademicUserDirectory(IBackendApiClient api, IOptions<BackendApiSettings> settings, IAuthSession session)
+    : IAcademicUserDirectory
 {
-    private const int MaxResolvePages = 10;
+    private readonly BackendApiSettings _settings = settings.Value;
 
-    public bool CanSearch => session.HasPermission("users.view");
+    public bool CanSearch => session.HasPermission(StaffDirectory.SearchPermission);
 
     public async Task<IReadOnlyList<AcademicUser>> SearchAsync(string? term, CancellationToken cancellationToken)
     {
@@ -18,8 +24,12 @@ internal sealed class AcademicUserDirectory(IIamAdminService iam, IAuthSession s
             return [];
         }
 
-        var response = await iam.SearchUsersAsync(new AdminUserSearchRequest(GlobalSearch: term, Status: "Active", PageSize: 20));
-        return response.Data?.Items.Select(ToUser).ToList() ?? [];
+        var endpoint = EndpointFormatter.Format(_settings.Endpoints.Iam.Users.DirectorySearch, _settings.Version)
+            + "?take=" + StaffDirectory.MaxSearchResults
+            + (string.IsNullOrWhiteSpace(term) ? string.Empty : "&search=" + Uri.EscapeDataString(term.Trim()));
+
+        var response = await api.SendAsync<IReadOnlyList<DirectoryUserResponse>>(HttpMethod.Get, endpoint, cancellationToken: cancellationToken);
+        return response.Data?.Select(ToUser).ToList() ?? [];
     }
 
     public async Task<IReadOnlyDictionary<string, AcademicUser>> ResolveAsync(
@@ -34,38 +44,24 @@ internal sealed class AcademicUserDirectory(IIamAdminService iam, IAuthSession s
             return found;
         }
 
-        var wanted = ids.ToHashSet(StringComparer.Ordinal);
-        string? cursor = null;
+        var endpoint = EndpointFormatter.Format(_settings.Endpoints.Iam.Users.DirectoryResolve, _settings.Version);
 
-        for (var page = 0; page < MaxResolvePages && found.Count < wanted.Count; page++)
+        foreach (var batch in ids.Distinct(StringComparer.Ordinal).Chunk(ResolveDirectoryUsersRequest.MaxIds))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var response = await iam.SearchUsersAsync(new AdminUserSearchRequest(Cursor: cursor, PageSize: 50));
+            var response = await api.SendAsync<IReadOnlyList<DirectoryUserResponse>>(HttpMethod.Post, endpoint,
+                new ResolveDirectoryUsersRequest(batch), cancellationToken: cancellationToken);
 
-            if (response.Data is null)
-            {
-                break;
-            }
-
-            foreach (var user in response.Data.Items.Where(item => wanted.Contains(item.Id)))
+            foreach (var user in response.Data ?? [])
             {
                 found[user.Id] = ToUser(user);
             }
-
-            if (!response.Data.HasNextPage)
-            {
-                break;
-            }
-
-            cursor = response.Data.NextCursor;
         }
 
         return found;
     }
 
-    private static AcademicUser ToUser(AdminUserListResponse user)
+    private static AcademicUser ToUser(DirectoryUserResponse user)
     {
-        var name = string.IsNullOrWhiteSpace(user.FullName) ? user.UserName : user.FullName;
-        return new AcademicUser(user.Id, name, string.IsNullOrWhiteSpace(user.Email) ? null : user.Email);
+        return new AcademicUser(user.Id, user.DisplayName, user.Email);
     }
 }

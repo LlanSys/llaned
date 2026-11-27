@@ -127,8 +127,8 @@ internal sealed class ImportRosterHandler(IAcademicRegistryUnitOfWork unit, IRos
 
         if (!apply)
         {
-            return new RosterImportReport(null, fileName, false, totalRows, created, updated, enrolled, alreadyEnrolled,
-                rejected.Count, rejected);
+            // Nothing was written, so the change counts are zero; the report lists the rejected rows only.
+            return new RosterImportReport(null, fileName, false, totalRows, 0, 0, 0, 0, rejected.Count, rejected);
         }
 
         var counts = new RosterImportCounts(totalRows, created, updated, enrolled, alreadyEnrolled, 0);

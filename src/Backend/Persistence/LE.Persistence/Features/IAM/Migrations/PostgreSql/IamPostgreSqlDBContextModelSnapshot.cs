@@ -930,6 +930,22 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10301"),
+                            Action = "search",
+                            Context = "IAM",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Search active workspace users by name or email for pickers.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "staff-directory.search",
+                            ModuleKey = "iam",
+                            Resource = "staff-directory",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10801"),
                             Action = "view",
                             Context = "AcademicRegistry",
@@ -2563,6 +2579,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Import",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10311"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Look up records for selection.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "search",
+                            Label = "Search",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -2856,6 +2885,20 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "payments",
                             Label = "Payments",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10213"),
+                            ContextKey = "IAM",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Read-only names and emails of active workspace users.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "staff-directory",
+                            Label = "Staff Directory",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },

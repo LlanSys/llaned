@@ -166,7 +166,7 @@
                             <td>@import.Updated</td>
                             <td>@import.Enrolled</td>
                             <td>@import.AlreadyEnrolled</td>
-                            <td>@import.ImportedAt.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)</td>
+                            <td>@Presentation.FormatInstant(import.ImportedAt)</td>
                         </tr>
                     }
                 </tbody>

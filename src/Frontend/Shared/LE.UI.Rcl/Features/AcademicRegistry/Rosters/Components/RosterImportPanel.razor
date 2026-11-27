@@ -27,9 +27,14 @@
         <MudAlert Severity="@(_report.Applied ? Severity.Success : Severity.Warning)"
                   Dense="true"
                   Class="mt-3">
-            @(_report.Applied ? "Imported" : "Not imported"): @_report.TotalRows rows ·
-            @_report.Created created · @_report.Updated updated · @_report.Enrolled enrolled ·
-            @_report.AlreadyEnrolled already enrolled · @_report.Rejected rejected
+            @if (_report.Applied)
+            {
+                @($"Imported: {_report.TotalRows} rows · {_report.Created} created · {_report.Updated} updated · {_report.Enrolled} enrolled · {_report.AlreadyEnrolled} already enrolled")
+            }
+            else
+            {
+                @($"Not imported. {_report.Rejected} of {_report.TotalRows} rows were rejected; fix them and import again.")
+            }
         </MudAlert>
         @if (_report.RejectedRows.Count > 0)
         {

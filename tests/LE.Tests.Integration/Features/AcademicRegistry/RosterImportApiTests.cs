@@ -83,6 +83,7 @@ public sealed class RosterImportApiTests(LlanEdWebApplicationFactory factory)
         Assert.False(report.Applied);
         Assert.Null(report.ImportId);
         Assert.Equal(5, report.Rejected);
+        Assert.Equal((6, 0, 0, 0, 0), (report.TotalRows, report.Created, report.Updated, report.Enrolled, report.AlreadyEnrolled));
         Assert.Equal([3, 4, 5, 6, 7], report.RejectedRows.Select(row => row.LineNumber).ToArray());
         Assert.Contains("repeats line 2", report.RejectedRows[0].Reason, StringComparison.Ordinal);
 

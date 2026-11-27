@@ -40,6 +40,7 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10702", "Shared", "payments", "create", "Initiate payment checkout flows."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10703", "Shared", "payments", "admin", "Manage M-Pesa payment administration actions."),
         Create("0194f700-0000-7000-8000-000000000092", "Shared", "tasks", "assign", "Assign operational tasks within this workspace."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10301", "IAM", "staff-directory", "search", "Search active workspace users by name or email for pickers."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10801", "AcademicRegistry", "academic-structure", "view", "View faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10802", "AcademicRegistry", "academic-structure", "manage", "Manage faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10803", "AcademicRegistry", "course-offerings", "view", "View course offerings and their lecturers."),

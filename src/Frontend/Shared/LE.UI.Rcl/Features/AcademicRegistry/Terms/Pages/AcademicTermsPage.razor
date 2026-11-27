@@ -76,6 +76,8 @@
                         <MudItem xs="6"
                                  sm="3">
                             <MudDatePicker Date="_startsOn"
+                                           Culture="@Presentation.Culture"
+                                           DateFormat="@Presentation.PickerDateFormat"
                                            DateChanged="@(value => _startsOn = value)"
                                            Label="Starts On"
                                            Margin="Margin.Dense"
@@ -84,6 +86,8 @@
                         <MudItem xs="6"
                                  sm="3">
                             <MudDatePicker Date="_endsOn"
+                                           Culture="@Presentation.Culture"
+                                           DateFormat="@Presentation.PickerDateFormat"
                                            DateChanged="@(value => _endsOn = value)"
                                            Label="Ends On"
                                            Margin="Margin.Dense"
@@ -119,8 +123,8 @@
                 <RowTemplate>
                     <MudTd>@context.Name</MudTd>
                     <MudTd>@context.Kind</MudTd>
-                    <MudTd>@context.StartsOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</MudTd>
-                    <MudTd>@context.EndsOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</MudTd>
+                    <MudTd>@Presentation.FormatDate(context.StartsOn)</MudTd>
+                    <MudTd>@Presentation.FormatDate(context.EndsOn)</MudTd>
                     <MudTd>
                         <MudChip T="string"
                                  Size="Size.Small"

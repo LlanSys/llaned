@@ -32,7 +32,7 @@ Every entity is tenant-scoped, uses a version 7 GUID, carries audit fields and a
 | Programme | DepartmentId, Code, Name, Level, DurationTerms | Code unique; Level is Certificate, Diploma, Degree or Postgraduate; 1 to 24 terms |
 | Course | DepartmentId, Code, Title, CreditHours | Code unique; 0 to 60 credit hours |
 | AcademicTerm | Name, Kind, StartsOn, EndsOn, Status | Name unique; ends after it starts; Planned, then Active, then Closed; active terms never overlap; a closed term is read-only |
-| CourseOffering | CourseId, TermId, GroupCode, Status | Unique per (course, term, group); group defaults to `A`; Draft, then Active, then Closed; needs a lead lecturer to activate and keeps one while active; a closed offering or term freezes lecturers and roster |
+| CourseOffering | CourseId, TermId, GroupCode, Status | Unique per (course, term, group); a blank group becomes `A` in the domain (`CourseOffering.Create`), so clients may leave it empty; Draft, then Active, then Closed; needs a lead lecturer to activate and keeps one while active; a closed offering or term freezes lecturers and roster |
 | OfferingLecturer | OfferingId, UserId, Role | Role is Lead, Assistant or Moderator; one assignment per user per offering |
 | Student | RegistrationNumber, FullName, Email?, ProgrammeId? | Registration number unique; students are roster records, not IAM accounts |
 | Enrollment | OfferingId, StudentId, Status | Unique per (offering, student); Active or Withdrawn; withdrawn students can be re-enrolled |
@@ -47,8 +47,11 @@ offerings cannot be archived.
 
 **Lecturers and IAM.** Lecturers and heads of department are IAM users referenced by their stable user identifier.
 AcademicRegistry never reads IAM entities, persistence or units of work (`ContextDependencyTests` enforces this). The
-identifier is not verified against IAM in Phase 1; a later IAM-owned lookup contract can add that check without
-changing this context's model.
+identifier is not verified against IAM by this context. The UI picks users through IAM's staff directory API
+(`GET api/v1/iam/directory/users?search=&take=` and `POST api/v1/iam/directory/users/resolve`, both requiring
+`staff-directory.search`). It returns only the identifier, display name and email of active users in the caller's
+workspace; search returns at most 20 results and resolve accepts at most 100 identifiers. Without the permission
+the pickers say what to ask for.
 
 **Domain events.** `LecturerAssignedEvent` and `RosterImportedEvent` are published through MediatR after the change is
 committed. No other context consumes them yet, so the outbox is not wired.
@@ -66,7 +69,8 @@ The API and pages require the `academic-registry` module entitlement and these w
 | `rosters.view` | Read rosters, import history and the CSV template; open `/academic/rosters/{offeringId}` |
 | `rosters.import` | Enroll and withdraw students and import roster files |
 
-The `Academic Registrar` role template bundles all six. The default seeded workspace has the module; grant it to other
+The `Academic Registrar` role template bundles all six plus IAM's `staff-directory.search` for the lecturer and
+head-of-department pickers; the Tenant Administrator template includes it with the other IAM permissions. The default seeded workspace has the module; grant it to other
 workspaces from the Control Panel.
 
 ## Roster CSV format
@@ -82,8 +86,17 @@ workspaces from the Control Panel.
 
 **Import behaviour.** `POST api/v1/academic-registry/offerings/{offeringId}/roster/import` (multipart field `File`)
 validates every row first. If any row is rejected (missing or repeated registration number, invalid email, unknown
-programme, wrong column count) nothing is written and the report lists each line and reason with `Applied: false`.
+programme, wrong column count) nothing is written. The report then has `Applied: false`, `ImportId: null`,
+`TotalRows`, `Rejected` and `RejectedRows` (line and reason); its change counts (`Created`, `Updated`, `Enrolled`,
+`AlreadyEnrolled`) are zero. The screen shows only the rejected count and reasons.
 Otherwise, in one transaction and under a per-offering lock, students are matched by normalised registration number
 (new ones created, changed names, emails or programmes updated), enrolled or re-enrolled, and a `RosterImport` record
 is stored. Re-importing the same file creates no duplicates; it reports the students as already enrolled. A file that
 is not UTF-8, lacks the header, exceeds the limits or has broken quoting is refused with a 422 response.
+
+## Dates
+
+Registry lists and date pickers follow the workspace presentation settings (Organization Settings: Regional Format
+and Date Format; defaults `en-GB` and `dd MMM yyyy`, both day-first). Pickers use the numeric form of the chosen
+format (`dd/MM/yyyy` for `en-GB` and `en-KE`). The host provides this through `IAcademicPresentation`; the
+WebAssembly marking area defaults to `en-GB`.
