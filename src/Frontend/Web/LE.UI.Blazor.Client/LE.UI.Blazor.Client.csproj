@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+    <!-- Program.cs sets the en-GB culture at startup (day-first dates); without the full globalization data
+         the WebAssembly runtime refuses the culture change and the marking area never starts. -->
+    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
     <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
 
