@@ -34,12 +34,13 @@ public partial class ProgrammesTab
 
     private bool CanManage => Access.Can(AcademicRegistryAccess.ManageStructure);
 
-    private async Task BeginCreateAsync()
+    public async Task BeginCreateAsync()
     {
         await LoadDepartmentsAsync();
         _editId = null;
         _model = new ProgrammeRequest { DepartmentId = _query.ParentId ?? Guid.Empty };
         _editing = true;
+        StateHasChanged();
     }
 
     protected override async Task OnInitializedAsync()
@@ -101,7 +102,11 @@ public partial class ProgrammesTab
         _editId = item.Id;
         _model = new ProgrammeRequest
         {
-            DepartmentId = item.DepartmentId, Code = item.Code, Name = item.Name, Level = item.Level, DurationTerms = item.DurationTerms
+            DepartmentId = item.DepartmentId,
+            Code = item.Code,
+            Name = item.Name,
+            Level = item.Level,
+            DurationTerms = item.DurationTerms
         };
 
         _editing = true;

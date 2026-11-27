@@ -1,12 +1,4 @@
 <div class="list-toolbar">
-    @if (CanManage)
-    {
-        <MudButton Variant="Variant.Filled"
-                   Size="Size.Small"
-                   Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="BeginCreateAsync">Add Programme</MudButton>
-    }
     <MudTextField T="string"
                   Value="_query.Search"
                   ValueChanged="SearchAsync"

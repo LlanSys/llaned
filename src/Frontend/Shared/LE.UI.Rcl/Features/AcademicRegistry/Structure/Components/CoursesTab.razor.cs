@@ -34,12 +34,13 @@ public partial class CoursesTab
 
     private bool CanManage => Access.Can(AcademicRegistryAccess.ManageStructure);
 
-    private async Task BeginCreateAsync()
+    public async Task BeginCreateAsync()
     {
         await LoadDepartmentsAsync();
         _editId = null;
         _model = new CourseRequest { DepartmentId = _query.ParentId ?? Guid.Empty };
         _editing = true;
+        StateHasChanged();
     }
 
     protected override async Task OnInitializedAsync()
