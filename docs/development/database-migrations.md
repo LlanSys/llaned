@@ -1,6 +1,6 @@
 # Database Migrations Workflow
 
-Each bounded context (IAM, Shared, ControlPlane and any downstream contexts) owns its own migrations and migration history table. The template ships SQL Server and PostgreSQL migrations side by side. A fork keeps only the provider chosen at rename time; see [database provider selection](../architecture/database-provider-selection.md). Every provider kept in the repository needs a migration for every schema change.
+Each bounded context (IAM, Shared, ControlPlane, AcademicRegistry and later product contexts) owns its own migrations and migration history table (`__EFMigrationsHistory_<Context>`, for example `__EFMigrationsHistory_AcademicRegistry`). The template ships SQL Server and PostgreSQL migrations side by side. A fork keeps only the provider chosen at rename time; see [database provider selection](../architecture/database-provider-selection.md). Every provider kept in the repository needs a migration for every schema change.
 
 ## Core Principles
 
@@ -35,7 +35,7 @@ dotnet ef migrations add AddNewProperty `
 ```
 
 ## Applying Migrations in CI/CD
-The GitHub Actions workflow `deploy-azure.yml` uses the `efbundle` tool to apply migrations for the configured provider. It executes a bundle per bounded context (e.g., `efbundle-iam`, `efbundle-shared`).
+The GitHub Actions workflow `deploy-azure.yml` uses the `efbundle` tool to apply migrations for the configured provider. It executes a bundle per bounded context in the order ControlPlane, IAM, Shared, AcademicRegistry (`efbundle-controlplane`, `efbundle-iam`, `efbundle-shared`, `efbundle-academicregistry`). `non-azure-deploy.yml` builds and runs the same four bundles.
 
 If the pipeline reports a missing table or object, it usually means:
 - The migration was accidentally generated against the base `DbContext` rather than the provider-specific `DbContext`.

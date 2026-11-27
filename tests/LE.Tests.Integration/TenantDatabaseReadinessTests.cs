@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging;
 using LE.Domain.Features.IAM.Users.Entities;
 using LE.Infrastructure.Features.ControlPlane.Provisioning;
 using LE.Persistence.Features.IAM.DataContext;
+using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.Tests.Integration.TestFixtures;
 
@@ -108,8 +109,10 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         await target.Database.MigrateAsync();
         await using var shared = CreateShared(targetConnection, providerName);
         await shared.Database.MigrateAsync();
+        await MigrateAcademicRegistryAsync(targetConnection);
         await using var sourceShared = CreateShared(sourceConnection, providerName);
         await sourceShared.Database.MigrateAsync();
+        await MigrateAcademicRegistryAsync(sourceConnection);
         source.Users.Add(AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, tenantId, "owner", "owner@example.test", "fixture"));
         source.Users.Add(AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, otherId, "other", "other@example.test", "fixture"));
         await source.SaveChangesAsync();
@@ -180,6 +183,14 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         throw new NotSupportedException(provider);
     }
 
+    private static async Task MigrateAcademicRegistryAsync(string connection)
+    {
+        await using var context = new AcademicRegistryPostgreSqlDBContext(new DbContextOptionsBuilder<AcademicRegistryPostgreSqlDBContext>()
+            .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_AcademicRegistry")).Options,
+            TimeProvider.System, null!, null!);
+        await context.Database.MigrateAsync();
+    }
+
     private static SharedDBContext CreateShared(string connection, string provider)
     {
         if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
@@ -216,6 +227,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         await iam.Database.MigrateAsync();
         Assert.False((await readiness.VerifyAsync(tenant, connection, provider, CancellationToken.None)).IsSuccess);
         await shared.Database.MigrateAsync();
+        await MigrateAcademicRegistryAsync(connection);
         var verified = await readiness.VerifyAsync(tenant, connection, provider, CancellationToken.None);
         Assert.True(verified.IsSuccess, verified.Message);
 

@@ -33,6 +33,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - Target framework: `.NET 10`
 - Architecture: modular monolith with Clean Architecture boundaries and bounded-context feature folders.
 - Retained platform contexts: `IAM`, `Shared`, and `ControlPlane`. Application business contexts belong in downstream clones.
+- Product contexts: `AcademicRegistry` (roadmap Phase 1, the reference vertical slice; see docs/architecture/academic-registry.md). Apply migrations in the order ControlPlane, IAM, Shared, AcademicRegistry.
 
 ## Architecture Rules
 

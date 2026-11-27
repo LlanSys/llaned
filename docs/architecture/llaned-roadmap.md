@@ -216,11 +216,13 @@ Phase 1: render a shared RCL screen inside the Interactive Server area (the firs
 
 *Goal: the first complete vertical slice, used as the pattern for every later context.*
 
-- [ ] Domain model, `IAcademicRegistryUnitOfWork`, PostgreSQL DbContext, design-time factory, initial migration.
-- [ ] Application commands/queries, validators, API endpoints with permissions.
-- [ ] SharedKernel DTOs; RCL screens and client interface; host adapter.
-- [ ] Roster import (CSV/Excel) with validation and an import report.
-- [ ] Architecture, unit and integration tests, including tenant isolation.
+- [x] Domain model, `IAcademicRegistryUnitOfWork`, PostgreSQL DbContext, design-time factory, initial migration.
+- [x] Application commands/queries, validators, API endpoints with permissions.
+- [x] SharedKernel DTOs; RCL screens and client interface; host adapter.
+- [x] Roster import (CSV only; Excel deferred) with validation and an import report.
+- [x] Architecture, unit and integration tests, including tenant isolation.
+
+The model, rules and CSV format are in [academic-registry.md](academic-registry.md).
 
 *Gate:* the slice works end to end in the local Docker stack, with integration tests in CI.
 
