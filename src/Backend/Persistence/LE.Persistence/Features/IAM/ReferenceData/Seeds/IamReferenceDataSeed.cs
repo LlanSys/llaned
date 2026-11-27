@@ -29,6 +29,7 @@ internal static class IamReferenceDataSeed
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10207", "users", "Users", "IAM", "Application user accounts."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10209", "control_plane", "Control Plane", "ControlPlane", "Tenant and stamp administration."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10208", "payments", "Payments", "Shared", "Payment checkout, status, and provider administration." ),
+        CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10213", "staff-directory", "Staff Directory", "IAM", "Read-only names and emails of active workspace users."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10210", "academic-structure", "Academic Structure", "AcademicRegistry", "Faculties, departments, programmes, courses and terms."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10211", "course-offerings", "Course Offerings", "AcademicRegistry", "Courses taught in a term and their lecturers."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10212", "rosters", "Rosters", "AcademicRegistry", "Students enrolled on course offerings.")
@@ -45,7 +46,8 @@ internal static class IamReferenceDataSeed
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10307", "manage_roles", "Manage roles", "Assign or revoke roles."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10309", "manage", "Manage", "Manage a platform capability."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10308", "admin", "Administer", "Perform restricted provider administration actions."),
-        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10310", "import", "Import", "Import records from a file.")
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10310", "import", "Import", "Import records from a file."),
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10311", "search", "Search", "Look up records for selection.")
     ];
 
     internal static IReadOnlyList<MenuPlacement> MenuPlacements =>
