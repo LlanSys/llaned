@@ -14,6 +14,8 @@ COPY ["global.json", "."]
 COPY ["nuget.config", "."]
 COPY ["src/Shared/LE.SharedKernel/LE.SharedKernel.csproj", "src/Shared/LE.SharedKernel/"]
 COPY ["src/Shared/LE.SharedKernel.Validation/LE.SharedKernel.Validation.csproj", "src/Shared/LE.SharedKernel.Validation/"]
+COPY ["src/Frontend/Shared/LE.UI.Rcl/LE.UI.Rcl.csproj", "src/Frontend/Shared/LE.UI.Rcl/"]
+COPY ["src/Frontend/Web/LE.UI.Blazor.Client/LE.UI.Blazor.Client.csproj", "src/Frontend/Web/LE.UI.Blazor.Client/"]
 COPY ["src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj", "src/Frontend/Web/LE.UI.Blazor/"]
 
 RUN dotnet restore "src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj"

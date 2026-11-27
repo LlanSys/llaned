@@ -4,6 +4,7 @@ using LE.Application.Features.IAM.Users.Commands;
 using LE.Application.Utilities;
 using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Features.IAM.Users.Enums;
+using LE.SharedKernel.Features.IAM.Users.Enums;
 using LE.Domain.Features.IAM.Users.Events;
 using LE.Infrastructure.Logging;
 using LE.SharedKernel.Features.IAM.Users.Dtos;

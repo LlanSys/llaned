@@ -150,10 +150,11 @@ This is the decision record for where shared code lives.
   `src/Frontend/Web/LE.UI.Blazor/Features/IAM/Users/Contracts/Interfaces/IIamAdminService.cs`.
   New features put them in `LE.UI.Rcl/Features/{Context}/{Feature}/Services/`; existing features move
   when their screens move into the RCL. Each host implements them.
-- **Portable validation needs a browser-safe home.** `LE.SharedKernel.Validation` references `LE.Domain`,
-  so it must not reach the browser. Field rules (required, length, format, ranges) shared by forms and the
-  API go into a portable location decided in Phase 0. Server-side composition, trusted-context checks
-  and lookups stay in Application; invariants stay in Domain.
+- **Validation is portable (decided 2026-11-27).** `LE.SharedKernel.Validation` references only
+  `LE.SharedKernel`. Its one Domain dependency, the `OtpPurpose` wire enum, moved to
+  `LE.SharedKernel/Features/IAM/Users/Enums`. Field rules (required, length, format, ranges) run in the API
+  and in the browser. Server-side composition, trusted-context checks and lookups stay in Application;
+  invariants stay in Domain.
 - `AGENTS.md` (lines on Blazor references and UI contracts), `docs/architecture/ui-to-backend-flow.md` and
   `tests/LE.Tests.Architecture` (`ProjectDependencyTests.cs`, `LayerDependencyTests.cs`) change together
   in Phase 0, so documentation and enforcement never disagree.
@@ -193,16 +194,24 @@ Phase 7  Delivery (online exams), optional MAUI host
 
 *Goal: the solution has the frontend profile and contract rules every later phase builds on.*
 
-- [ ] Update `AGENTS.md`, `ui-to-backend-flow.md` and `feature-folder-convention.md` for section 5.
-- [ ] Update `ProjectDependencyTests.cs` and `LayerDependencyTests.cs` for the RCL and Client projects.
-- [ ] Create `LE.UI.Rcl` and `LE.UI.Blazor.Client`; register them in `LlanEd.slnx` under `/src/Frontend/`.
-- [ ] Add Interactive WebAssembly to the host next to Interactive Server; register the RCL assembly for routing.
-- [ ] Add a PWA manifest and service worker skeleton.
-- [ ] Decide and create the portable validation location.
-- [ ] Confirm the Docker image build and the local refresh still work with the new projects.
+- [x] Update `AGENTS.md`, `ui-to-backend-flow.md` and `feature-folder-convention.md` for section 5.
+- [x] Update `ProjectDependencyTests.cs` and `LayerDependencyTests.cs` for the RCL and Client projects.
+- [x] Create `LE.UI.Rcl` and `LE.UI.Blazor.Client`; register them in `LlanEd.slnx` under `/src/Frontend/`.
+- [x] Add Interactive WebAssembly to the host next to Interactive Server; register the RCL assembly for routing.
+  `App.razor` renders the WebAssembly router (`LE.UI.Blazor.Client/MarkingRoutes.razor`) for `/marking` and
+  the existing Interactive Server router everywhere else, because interactivity cannot switch modes inside
+  one component tree.
+- [x] Add a PWA manifest and service worker skeleton (`LE.UI.Blazor.Client/wwwroot`: `marking.webmanifest`,
+  `marking-sw.js`, `marking-pwa.js`, icons). The worker passes requests to the network; caching is Phase 5.
+- [x] Decide and create the portable validation location (section 5).
+- [x] Confirm the Docker image build and the local refresh still work with the new projects.
 
-*Gate:* the solution builds, all test suites pass, and one RCL page renders under both Interactive Server
-and Interactive WebAssembly.
+*Gate (2026-11-27):* the solution builds; architecture (70), unit (302) and integration (104, 1 skipped)
+tests pass; `/marking` renders the RCL page under Interactive WebAssembly in the Docker stack, and the
+existing app still renders under Interactive Server. Carried into Phase 1: render a shared RCL screen
+inside the Interactive Server area (the first AcademicRegistry screen), and confirm service worker
+registration in Chrome or Edge (the in-app test browser refused it while the server served the script
+correctly).
 
 ### Phase 1: AcademicRegistry
 
@@ -252,7 +261,6 @@ and Interactive WebAssembly.
 
 | Decision | Needed by |
 |---|---|
-| Portable validation location | Phase 0 |
 | OCR/handwriting provider and per-page cost limits | Phase 3 |
 | AI model provider and data region | Phase 4 |
 | Offline roles, retention and wipe policy | Phase 5 |

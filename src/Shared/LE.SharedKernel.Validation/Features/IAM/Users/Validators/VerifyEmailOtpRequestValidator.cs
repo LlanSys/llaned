@@ -1,5 +1,5 @@
 using LE.SharedKernel.Features.IAM.Users.Dtos;
-using LE.Domain.Features.IAM.Users.Enums;
+using LE.SharedKernel.Features.IAM.Users.Enums;
 using LE.SharedKernel.Validation.Validators.Common;
 using FluentValidation;
 using System;

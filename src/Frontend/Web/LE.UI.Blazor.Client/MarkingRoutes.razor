@@ -1,0 +1,10 @@
+@* Router for the WebAssembly marking area. The web host renders it for /marking URLs only, so the rest of
+   the app keeps its Interactive Server router. Pages come from LE.UI.Rcl. *@
+<Router AppAssembly="typeof(MarkingLayout).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData"
+                   DefaultLayout="typeof(MarkingLayout)" />
+        <FocusOnNavigate RouteData="routeData"
+                         Selector="h1" />
+    </Found>
+</Router>

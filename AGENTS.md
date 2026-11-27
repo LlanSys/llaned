@@ -37,8 +37,8 @@ This file is the canonical source of truth and working contract for AI coding to
 ## Architecture Rules
 
 - Domain and SharedKernel have no solution project dependencies. Persistence references Domain only and implements repository and Unit of Work contracts defined there.
-- Application references Domain, SharedKernel, and the server-side SharedKernel.Validation project. Infrastructure references Application and Persistence for provider, Identity, and configuration integration. API composes Application, Infrastructure, and Persistence.
-- Blazor references SharedKernel and reaches backend features through typed HTTP clients. Keep UI contracts in the owning Blazor feature.
+- Application references Domain, SharedKernel, and SharedKernel.Validation. SharedKernel.Validation references only SharedKernel so field rules run in the API and in the browser. Infrastructure references Application and Persistence for provider, Identity, and configuration integration. API composes Application, Infrastructure, and Persistence.
+- Frontend projects (LE.UI.Blazor, LE.UI.Rcl, LE.UI.Blazor.Client) reference only SharedKernel, SharedKernel.Validation and each other, and reach backend features through typed HTTP clients. Request/response DTOs live in SharedKernel. See docs/architecture/llaned-roadmap.md for the frontend profile.
 - Keep feature-owned code inside `Features/{Context}/{Feature}` in every layer where that code exists. Keep host registration, middleware, app shell and session restoration, logging, generic caching and repositories, JSON helpers, and other application-wide infrastructure outside feature folders.
 - A feature workflow uses the context's own persistence. Cross-context calls use an operation, identifier, projection, or event from the owning context. Keep the existing named data access exceptions and the architecture tests in sync with the [feature folder convention](docs/architecture/feature-folder-convention.md).
 - IAM is independent of downstream product contexts. Product contexts use IAM through stable platform contracts and identifiers.
@@ -133,8 +133,8 @@ This file is the canonical source of truth and working contract for AI coding to
 - Authentication pages share AuthLayout and the compact centred auth-card composition, with AuthBrand inside the card. Publish sign-in controls only after workspace/provider initialization; preserve protected prerendering restrictions and avoid same-origin initialization reloads. Keep instructions task-specific; do not expose implementation explanations in product copy.
 - Account actions live in the top-right header, with the user name and no role label. Sidebar navigation uses inset spacing and plain branding.
 
-- The supported frontend is LE.UI.Blazor, a Blazor Web App with global Interactive Server rendering with prerendering disabled so protected browser tokens can be restored after the circuit starts.
-- UI contracts belong in Features/{Context}/{Feature}/Contracts/Interfaces inside LE.UI.Blazor. Shared API DTOs remain in LE.SharedKernel.
+- LE.UI.Blazor is the web host. Outside /marking it renders Interactive Server with prerendering disabled so protected browser tokens can be restored after the circuit starts. Under /marking, App.razor renders the Interactive WebAssembly router from LE.UI.Blazor.Client (offline marking area, PWA). Links between the two areas use a full page load.
+- LE.UI.Rcl holds shared feature screens, components and UI client interfaces (Features/{Context}/{Feature}/Services). Hosts implement those interfaces. Existing host-only features keep their interfaces in LE.UI.Blazor Features/{Context}/{Feature}/Contracts/Interfaces until their screens move to the RCL. Shared components never set a render mode; hosts assign it.
 - MAUI and a separate Razor Class Library are not part of this template.
 
 - Blazor UI talks to the backend API boundary for app flows.

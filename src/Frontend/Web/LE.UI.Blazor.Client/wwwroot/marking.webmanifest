@@ -1,0 +1,14 @@
+{
+  "name": "LlanEd Marking",
+  "short_name": "LlanEd",
+  "description": "Offline-capable marking workspace for LlanEd.",
+  "start_url": "/marking",
+  "scope": "/marking",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#594ae2",
+  "icons": [
+    { "src": "/icons/marking-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/marking-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

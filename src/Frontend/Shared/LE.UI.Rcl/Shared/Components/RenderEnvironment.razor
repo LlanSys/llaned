@@ -1,0 +1,22 @@
+@* Shows where this component is running. Used to prove the same RCL component renders under every host
+   render mode (Phase 0 gate) and to diagnose render-mode problems later. *@
+<MudPaper Class="pa-4"
+          Outlined="true">
+    <MudText Typo="Typo.subtitle1">Render environment</MudText>
+    <MudSimpleTable Dense="true">
+        <tbody>
+            <tr>
+                <td>Renderer</td>
+                <td data-testid="renderer-name">@RendererInfo.Name</td>
+            </tr>
+            <tr>
+                <td>Interactive</td>
+                <td data-testid="renderer-interactive">@RendererInfo.IsInteractive</td>
+            </tr>
+            <tr>
+                <td>Assigned render mode</td>
+                <td>@(AssignedRenderMode?.GetType().Name ?? "Static")</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>

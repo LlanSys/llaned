@@ -1,3 +1,5 @@
+@using LE.UI.Blazor.Client
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -19,18 +21,52 @@
         <link rel="icon"
               type="image/png"
               href="favicon.png" />
-        <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+        @if (IsMarkingArea)
+        {
+            <link rel="manifest"
+                  href="marking.webmanifest" />
+            <meta name="theme-color"
+                  content="#594ae2" />
+            <HeadOutlet @rendermode="MarkingRenderMode" />
+        }
+        else
+        {
+            <HeadOutlet @rendermode="AppRenderMode" />
+        }
     </head>
 
     <body>
-        <div id="app-startup">
-            <AuthLoadingScreen />
-        </div>
-        <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
-        <ReconnectModal />
-        <script src="@Assets["_framework/blazor.web.js"]"></script>
-        <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
-        <script src="@Assets["js/webauthn.js"]"></script>
+        @if (IsMarkingArea)
+        {
+            @* Offline-capable marking area: WebAssembly router from LE.UI.Blazor.Client, pages from LE.UI.Rcl. *@
+            <MarkingRoutes @rendermode="MarkingRenderMode" />
+            <script src="@Assets["_framework/blazor.web.js"]"></script>
+            <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+            <script src="marking-pwa.js"></script>
+        }
+        else
+        {
+            <div id="app-startup">
+                <AuthLoadingScreen />
+            </div>
+            <Routes @rendermode="AppRenderMode" />
+            <ReconnectModal />
+            <script src="@Assets["_framework/blazor.web.js"]"></script>
+            <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+            <script src="@Assets["js/webauthn.js"]"></script>
+        }
     </body>
 
 </html>
+
+@code {
+    private static readonly IComponentRenderMode AppRenderMode = new InteractiveServerRenderMode(prerender: false);
+    private static readonly IComponentRenderMode MarkingRenderMode = new InteractiveWebAssemblyRenderMode(prerender: false);
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    // Interactivity cannot switch from Server to WebAssembly inside one component tree, so the root picks the
+    // tree per request. Links between the two areas must do a full page load (forceLoad / data-enhance-nav="false").
+    private bool IsMarkingArea => HttpContext.Request.Path.StartsWithSegments("/marking", StringComparison.OrdinalIgnoreCase);
+}

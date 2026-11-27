@@ -5,7 +5,9 @@ using LE.Domain.Shared.Entities;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.SharedKernel.Features.Shared.Lookups.Dtos;
 using LE.SharedKernel.Validation.Features.Shared.Lookups.Validators;
+using LE.UI.Blazor.Client;
 using LE.UI.Blazor.Components;
+using LE.UI.Rcl.Shared.Layout;
 using InfrastructureRegistration = LE.Infrastructure.Extensions.DependencyInjection;
 
 namespace LE.Tests.Architecture;
@@ -20,6 +22,8 @@ internal static class AssemblyReferences
     internal static readonly Assembly SharedKernel = typeof(LookupResponse).Assembly;
     internal static readonly Assembly SharedKernelValidation = typeof(GetLookupRequestValidator).Assembly;
     internal static readonly Assembly Blazor = typeof(App).Assembly;
+    internal static readonly Assembly Rcl = typeof(MarkingLayout).Assembly;
+    internal static readonly Assembly BlazorClient = typeof(MarkingRoutes).Assembly;
 
     internal static string RepoRoot => FindRepoRoot();
 

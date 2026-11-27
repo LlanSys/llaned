@@ -1,8 +1,10 @@
 using LE.UI.Blazor.Features.Shared.OrgSettings;
 using LE.SharedKernel.Features.ControlPlane;
 using LE.SharedKernel.Features.IAM.Menus;
+using LE.UI.Blazor.Client;
 using LE.UI.Blazor.Components;
 using LE.UI.Blazor.Components.Security;
+using LE.UI.Rcl.Shared.Layout;
 using Microsoft.AspNetCore.Components.Authorization;
 using LE.UI.Blazor.Configuration;
 using LE.UI.Blazor.Features.IAM.Users.Contracts.Implementations;
@@ -44,7 +46,8 @@ builder.Services.AddRazorComponents()
     {
         options.DetailedErrors = builder.Environment.IsDevelopment()
             && builder.Configuration.GetValue("DetailedErrors", false);
-    });
+    })
+    .AddInteractiveWebAssemblyComponents();
 
 ConfigureDataProtection(builder.Services, builder.Configuration);
 
@@ -148,8 +151,12 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 // The HTTP endpoint serves the interactive shell. Native AuthorizeRouteView evaluates
 // the restored API identity inside the circuit; all data stays behind authorized APIs.
+// /marking is the offline-capable WebAssembly area (LE.UI.Blazor.Client); App.razor picks its router by path.
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode().AllowAnonymous();
+    .AddInteractiveServerRenderMode()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(MarkingRoutes).Assembly, typeof(MarkingLayout).Assembly)
+    .AllowAnonymous();
 
 app.Run();
 
