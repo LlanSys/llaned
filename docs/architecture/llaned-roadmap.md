@@ -1,0 +1,260 @@
+# LlanEd Product Architecture And Roadmap
+
+> Status: approved direction, 2026-11-27. This is the product plan for LlanEd. The template-era history in
+> [PLAN.md](../../PLAN.md) stays as the record of the platform baseline. `AGENTS.md` remains the canonical
+> working contract: where this document and `AGENTS.md` disagree, follow `AGENTS.md` until the matching
+> Phase 0 change updates it.
+
+## 1. Product Scope
+
+LlanEd helps lecturers in Kenyan and East African universities, colleges and TVETs set, mark and moderate
+assessments.
+
+- Lecturers set exams on the platform. The marking scheme (answers, rubric criteria, model answers) is
+  stored with the exam.
+- Scripts arrive as typed digital submissions, scanned printed scripts, handwritten scripts or
+  multiple-choice/structured sheets.
+- Every answer is normalised into text mapped to a question, then graded by one engine:
+  deterministic grading for MCQ and exact-match questions, and AI-assisted rubric grading for essays and
+  free text.
+- A human always decides. AI marks are suggestions with a confidence score; lecturers approve or
+  override them, and heads of department or external examiners moderate.
+- Lecturers can review and approve marks offline, then sync when they are back online.
+
+## 2. Architecture Baseline
+
+LlanEd keeps the template's architecture. Read `AGENTS.md` and
+[feature-folder-convention.md](feature-folder-convention.md) for the rules; this section only orients.
+
+- Modular monolith with Clean Architecture boundaries and vertical slices:
+  `Features/{Context}/{Feature}` in every layer.
+- Each bounded context owns its domain model, its `I{Context}UnitOfWork`, its PostgreSQL DbContext and its
+  migrations. Handlers use the context's Unit of Work, not raw repositories, and call `CompleteAsync(ct)`
+  after writes.
+- New contexts copy the IAM chain:
+
+| Piece | IAM example |
+|---|---|
+| Unit of Work contract | `src/Backend/Domain/LE.Domain/Features/IAM/Contracts/IIamUnitOfWork.cs` |
+| DbContext | `src/Backend/Persistence/LE.Persistence/Features/IAM/DataContext/IamDBContext.cs` |
+| Provider DbContext | `src/Backend/Persistence/LE.Persistence/Features/IAM/DataContext/IamPostgreSqlDBContext.cs` |
+| Design-time factory | `src/Backend/Persistence/LE.Persistence/Features/IAM/DataContext/IamPostgreSqlDBContextFactory.cs` |
+| Unit of Work | `src/Backend/Persistence/LE.Persistence/Features/IAM/IamUnitOfWork.cs` |
+| DI registration | `src/Backend/Persistence/LE.Persistence/Features/IAM/Extensions/IamPersistenceDI.cs` |
+| Migrations | `src/Backend/Persistence/LE.Persistence/Features/IAM/Migrations/PostgreSql/` |
+
+- Institutions are tenants. Tenant isolation, soft delete and audit-actor rules from `AGENTS.md` apply to
+  every new context.
+- Background work (OCR, AI grading) runs as Quartz jobs, which the template already provides.
+
+## 3. Bounded Contexts
+
+| Context | Owns | Emits | Read by |
+|---|---|---|---|
+| AcademicRegistry | Faculties, departments, courses/units, semesters, student rosters (registration numbers), lecturer and HOD assignments | `RosterImported`, `LecturerAssigned` | Assessment, Intake, Reporting |
+| Assessment | Exams, questions, versioned marking schemes and rubrics, printable booklet templates | `ExamPublished`, `MarkingSchemeRevised` | Intake, Grading, Delivery |
+| Intake | Upload batches, scripts, page images, script-to-student matching, transcribed answers, exception queue | `ScriptMatched`, `AnswersTranscribed` | Grading |
+| Grading | Deterministic scores, AI suggestions, confidence, grading audit records | `AutoGradingCompleted` | Review |
+| Review | Lecturer approvals and overrides, HOD and external moderation, offline sync | `ScriptApproved`, `BatchModerated` | Reporting |
+| Reporting | Read-only projections: marksheets, CAT and exam consolidation, analytics, exports | (read models only) | — |
+| Delivery (later) | Timed online sittings, autosave, lockdown, digital submission | `OnlineExamSubmitted` | Grading |
+
+Cross-context rule: a context calls another through its operations, identifiers, projections or events. No
+context writes another context's tables. This is the existing template rule, enforced by
+`tests/LE.Tests.Architecture/ContextDependencyTests.cs`.
+
+### AcademicRegistry
+
+- Supporting context so Assessment does not become a store for registrar data.
+- Roster import from CSV/Excel, keyed by registration number per institution.
+
+### Assessment
+
+- Once an exam is published, its questions, maximum marks and rubrics are immutable. Changes create a
+  new scheme version.
+- Revising a scheme after grading has started emits `MarkingSchemeRevised`; Grading runs a controlled
+  re-grade against the new version and keeps the history.
+- Generates printable answer booklets with a QR code (exam, student) and one box per question, so bulk
+  scans can be matched and segmented.
+
+### Intake
+
+- **Batch manifest, required before upload** and checked against AcademicRegistry: course/unit, semester,
+  exam (which fixes the scheme version), paper type (CAT or main exam), venue, expected script count and
+  uploader.
+- **Per script:** a single-script upload requires the registration number. Bulk scans rely on the booklet
+  QR code, with the handwritten registration number as fallback.
+- **Upload checks:** received vs expected count, duplicate registration numbers, roster students with no
+  script.
+- **Extraction** behind an `IScriptExtractor` interface: PdfPig or IronOCR for PDFs that already contain
+  text; a vision model (through Semantic Kernel) or Azure AI Document Intelligence for scanned and
+  handwritten pages, including segmentation by question number.
+- **Exception queue** for unidentified scripts and low-confidence segmentation. Clerks or lecturers resolve
+  them before answers go to Grading.
+- Online sittings (Delivery) and Intake emit the same normalised-answer event, so Grading never depends on
+  how the student sat the exam.
+
+### Grading
+
+- MCQ, true/false and exact-match questions: pure C# against the stored scheme. No AI cost.
+- Essays and free text: a Semantic Kernel prompt function receives the question, model answer, rubric
+  criteria and student answer, and returns structured JSON: marks per criterion, a confidence score
+  (0.0–1.0) and a justification.
+- Every suggestion stores an audit record: prompt version, model, inputs reference and raw output. Students
+  appeal; the record must explain the mark.
+- Confidence thresholds decide presentation in Review, never the final mark.
+
+### Review
+
+- Side-by-side verification: script image, transcription, suggested marks, justification.
+- High-confidence suggestions are pre-filled for one-click approval; low-confidence, off-topic or illegible
+  answers are flagged for manual marking.
+- HOD and external moderation. A moderated script is locked against ordinary lecturer edits.
+- Owns the offline sync endpoint (see section 6).
+
+### Reporting
+
+- Builds projections only from Review events (`ScriptApproved`, `BatchModerated`), never from Grading's
+  draft scores.
+- Outputs: CAT + main exam consolidation, departmental and senate marksheets, missing-mark flags, grade
+  distributions, CSV/Excel exports for institutional ERPs and portals.
+
+## 4. Frontend Profile
+
+LlanEd uses profile B from the reference architecture: Blazor Web plus a Razor Class Library, with a .NET
+MAUI Blazor Hybrid host as an option later.
+
+| Project | Role |
+|---|---|
+| `LE.UI.Rcl` | Feature screens, shared components and layout, and UI client interfaces (`I{Feature}Client`). Platform needs (local storage, sync, file picking) are interfaces supplied by each host through DI. |
+| `LE.UI.Blazor` | Web host. Owns render-mode choice, routing setup, API adapters, cookie/BFF authentication. Admin and setup pages stay Interactive Server. |
+| `LE.UI.Blazor.Client` | WebAssembly project for the offline marking workspace. PWA manifest and service worker, IndexedDB storage adapter, browser API adapter. |
+| `LE.UI.Maui` (optional, later) | Native host for Windows/Android tablets if browser storage limits or device scanning require it. Supplies SQLite storage and native adapters; renders the same RCL screens. |
+
+- The web host is Interactive Server only today (`src/Frontend/Web/LE.UI.Blazor/Program.cs`,
+  `Components/App.razor`). Phase 0 adds WebAssembly interactivity next to it.
+- Marking pages use Interactive WebAssembly, not Auto: Auto starts on a server circuit, which is lost when
+  the device goes offline.
+- Shared components never hard-code a render mode. The host assigns it.
+- The browser never references Domain, Persistence, Infrastructure or server secrets.
+
+## 5. Contract And Validation Ownership
+
+This is the decision record for where shared code lives.
+
+- **Request/response DTOs stay in `LE.SharedKernel/Features/{Context}/{Feature}/Dtos`.** This is already
+  the case (see [ui-to-backend-flow.md](ui-to-backend-flow.md)). The API, the RCL, the WebAssembly client
+  and a future MAUI host all compile against the same types.
+- **UI client interfaces move to the RCL.** Today they live in the Blazor host under
+  `Features/{Context}/{Feature}/Contracts/Interfaces`, for example
+  `src/Frontend/Web/LE.UI.Blazor/Features/IAM/Users/Contracts/Interfaces/IIamAdminService.cs`.
+  New features put them in `LE.UI.Rcl/Features/{Context}/{Feature}/Services/`; existing features move
+  when their screens move into the RCL. Each host implements them.
+- **Portable validation needs a browser-safe home.** `LE.SharedKernel.Validation` references `LE.Domain`,
+  so it must not reach the browser. Field rules (required, length, format, ranges) shared by forms and the
+  API go into a portable location decided in Phase 0. Server-side composition, trusted-context checks
+  and lookups stay in Application; invariants stay in Domain.
+- `AGENTS.md` (lines on Blazor references and UI contracts), `docs/architecture/ui-to-backend-flow.md` and
+  `tests/LE.Tests.Architecture` (`ProjectDependencyTests.cs`, `LayerDependencyTests.cs`) change together
+  in Phase 0, so documentation and enforcement never disagree.
+
+## 6. Offline And Sync Design
+
+- OCR, transcription and AI grading run on the server as background jobs after upload or submission.
+- The lecturer downloads a review bundle (JSON: transcribed answers, suggested marks, confidence, script
+  image references) into IndexedDB through the WebAssembly client.
+- Approvals and overrides queue locally and sync when the device is online:
+  - each change carries an idempotency key;
+  - each question mark carries a row version, and the server rejects stale writes with a conflict
+    outcome the lecturer resolves;
+  - moderated scripts are read-only offline.
+- To define before Phase 5: which roles may download bundles, how long data stays on the device, expiry
+  and remote wipe on role change.
+
+## 7. Compliance And AI Governance
+
+- Kenya Data Protection Act 2019: decide where student data and script images are processed and stored
+  (Azure region, or on-premise models such as Ollama for institutions that require it).
+- Before AI suggestions are shown to lecturers, measure agreement against a sample of lecturer-marked
+  scripts per question type.
+- Keep the grading audit trail for the appeal period the institution requires.
+- AI never finalises a mark.
+
+## 8. Phased Roadmap
+
+```
+Phase 0  Foundations ─► Phase 1  AcademicRegistry ─► Phase 2  Assessment ─► Phase 3  Intake
+                                                                                  │
+Phase 6  Reporting ◄─ Phase 5  Review + offline ◄─ Phase 4  Grading ◄─────────────┘
+Phase 7  Delivery (online exams), optional MAUI host
+```
+
+### Phase 0: Foundations
+
+*Goal: the solution has the frontend profile and contract rules every later phase builds on.*
+
+- [ ] Update `AGENTS.md`, `ui-to-backend-flow.md` and `feature-folder-convention.md` for section 5.
+- [ ] Update `ProjectDependencyTests.cs` and `LayerDependencyTests.cs` for the RCL and Client projects.
+- [ ] Create `LE.UI.Rcl` and `LE.UI.Blazor.Client`; register them in `LlanEd.slnx` under `/src/Frontend/`.
+- [ ] Add Interactive WebAssembly to the host next to Interactive Server; register the RCL assembly for routing.
+- [ ] Add a PWA manifest and service worker skeleton.
+- [ ] Decide and create the portable validation location.
+- [ ] Confirm the Docker image build and the local refresh still work with the new projects.
+
+*Gate:* the solution builds, all test suites pass, and one RCL page renders under both Interactive Server
+and Interactive WebAssembly.
+
+### Phase 1: AcademicRegistry
+
+*Goal: the first complete vertical slice, used as the pattern for every later context.*
+
+- [ ] Domain model, `IAcademicRegistryUnitOfWork`, PostgreSQL DbContext, design-time factory, initial migration.
+- [ ] Application commands/queries, validators, API endpoints with permissions.
+- [ ] SharedKernel DTOs; RCL screens and client interface; host adapter.
+- [ ] Roster import (CSV/Excel) with validation and an import report.
+- [ ] Architecture, unit and integration tests, including tenant isolation.
+
+*Gate:* the slice works end to end in the local Docker stack, with integration tests in CI.
+
+### Phase 2: Assessment
+
+- [ ] Exams, questions, marking schemes and rubrics with versioning.
+- [ ] Publish rule and immutability; `MarkingSchemeRevised`.
+- [ ] Printable booklets with QR codes.
+
+### Phase 3: Intake
+
+- [ ] Batch manifest and upload checks.
+- [ ] Script storage, QR matching, exception queue.
+- [ ] `IScriptExtractor` with a text-PDF adapter and one handwriting adapter.
+
+### Phase 4: Grading
+
+- [ ] Deterministic grading.
+- [ ] Semantic Kernel rubric grading with structured output, confidence and audit records.
+- [ ] Re-grade on scheme revision.
+
+### Phase 5: Review And Offline
+
+- [ ] Review workspace and moderation.
+- [ ] Review bundle download, IndexedDB storage, queued sync, conflict handling.
+
+### Phase 6: Reporting
+
+- [ ] Marksheets, CAT + exam consolidation, exports.
+
+### Phase 7: Delivery And Native Host
+
+- [ ] Online sittings with autosave and submission.
+- [ ] Optional `LE.UI.Maui` host.
+
+## 9. Open Decisions
+
+| Decision | Needed by |
+|---|---|
+| Portable validation location | Phase 0 |
+| OCR/handwriting provider and per-page cost limits | Phase 3 |
+| AI model provider and data region | Phase 4 |
+| Offline roles, retention and wipe policy | Phase 5 |
+| Moderation workflow detail (sampling, second marking) | Phase 5 |
+| ERP export formats per institution | Phase 6 |

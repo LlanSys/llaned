@@ -272,7 +272,10 @@ At the end of a session:
 
 ## 9. Current Next Moves
 
-Recommended immediate order:
+LlanEd product work follows [the LlanEd roadmap](docs/architecture/llaned-roadmap.md) (2026-11-27). Next: its
+Phase 0 (frontend profile, contract ownership, architecture-test updates), then Phase 1 (AcademicRegistry).
+
+The template-era order below is complete history for the platform baseline:
 
 1. Certify Phase 0: SaaS tenancy, deployment-stamp model, and configuration ownership.
 2. Certify Phase 1: IAM/Auth and local UI/API smoke testing.
