@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 using LE.Domain.Shared.Contracts.Common;
+using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 
@@ -27,15 +28,18 @@ internal static class LocalMigrationWorkflow
         var shared = target.CreateSharedContext(clock, scope, scope);
         await using var sharedLifetime = shared.ConfigureAwait(false);
 
+        var academicRegistry = target.CreateAcademicRegistryContext(clock, scope, scope);
+        await using var academicRegistryLifetime = academicRegistry.ConfigureAwait(false);
+
         var connection = controlPlane.Database.GetDbConnection();
         Console.WriteLine($"Local database '{connection.Database}' on '{connection.DataSource}'.");
 
-        DbContext[] contexts = [controlPlane, iam, shared];
+        DbContext[] contexts = [controlPlane, iam, shared, academicRegistry];
         var databaseCreator = controlPlane.GetService<IRelationalDatabaseCreator>();
         var databaseExists = await databaseCreator.ExistsAsync(cancellationToken).ConfigureAwait(false);
 
         // A missing database, or one with no migration history in any context, gets the fresh baseline in the
-        // documented ControlPlane, IAM, Shared order. A partial or foreign history still goes through the checks below.
+        // documented ControlPlane, IAM, Shared, AcademicRegistry order. A partial or foreign history still goes through the checks below.
         if (createMissing && (!databaseExists || await HasNoAppliedMigrationsAsync(contexts, cancellationToken).ConfigureAwait(false)))
         {
             Console.WriteLine("Creating the local database from this checkout's migration baseline.");
@@ -120,7 +124,11 @@ internal static class LocalMigrationWorkflow
         var applied = (await context.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false))
             .ToHashSet(StringComparer.Ordinal);
 
-        if (known.Length == 0 || !applied.Contains(known[0]))
+        // A context added after the starter baseline (AcademicRegistry) starts with an empty history in an
+        // existing local database. Its own tables are new, so its whole migration list is pending.
+        var addedContext = context is AcademicRegistryDBContext && applied.Count == 0 && known.Length > 0;
+
+        if (!addedContext && (known.Length == 0 || !applied.Contains(known[0])))
         {
             Console.Error.WriteLine($"{name}: this checkout's initial migration is missing from the local history. Verify the target and use the documented fresh setup for a new database.");
             return null;

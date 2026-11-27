@@ -1,0 +1,153 @@
+@page "/academic/offerings"
+@attribute [Authorize(Policy = "Page:/academic/offerings")]
+
+<PageTitle>Course Offerings</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Course Offerings</h2>
+            @if (CanManage)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="BeginCreateAsync">Add Offering</MudButton>
+            }
+        </div>
+        <div class="list-toolbar">
+            <MudTextField T="string"
+                          Value="_query.Search"
+                          ValueChanged="SearchAsync"
+                          Placeholder="Search course code or title..."
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Margin="Margin.Dense"
+                          Variant="Variant.Outlined"
+                          DebounceInterval="300" />
+            <MudSelect T="Guid?"
+                       Value="_query.ParentId"
+                       ValueChanged="FilterAsync"
+                       Label="Term"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var term in _terms)
+                {
+                    <MudSelectItem T="Guid?"
+                                   Value="@term.Id">@term.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        @if (_creating)
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">New Offering</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12"
+                             sm="5">
+                        <MudSelect @bind-Value="_create.CourseId"
+                                   Placeholder="Select course"
+                                   ToStringFunc="@CourseLabel"
+                                   Label="Course"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined">
+                            @foreach (var course in _courses)
+                            {
+                                <MudSelectItem Value="@course.Id">@course.Code · @course.Title</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="5">
+                        <MudSelect @bind-Value="_create.TermId"
+                                   Placeholder="Select term"
+                                   ToStringFunc="@TermLabel"
+                                   Label="Term"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined">
+                            @foreach (var term in _terms.Where(item => item.Status != "Closed"))
+                            {
+                                <MudSelectItem Value="@term.Id">@term.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="2">
+                        <MudTextField @bind-Value="_create.GroupCode"
+                                      Label="Group"
+                                      Margin="Margin.Dense"
+                                      Variant="Variant.Outlined" />
+                    </MudItem>
+                </MudGrid>
+                <div class="d-flex gap-2 mt-3">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="_saving"
+                               OnClick="CreateAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => _creating = false)">Cancel</MudButton>
+                </div>
+            </MudPaper>
+        }
+        @if (_selected is not null)
+        {
+            <OfferingLecturersPanel Detail="_selected"
+                                    CanManage="CanManage"
+                                    Changed="OnDetailChangedAsync"
+                                    Closed="@(() => _selected = null)" />
+        }
+        <div class="st-table-scroll">
+            <MudTable Items="_items"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Course</MudTh>
+                    <MudTh>Term</MudTh>
+                    <MudTh>Group</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh>Lecturers</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <strong>@context.CourseCode</strong>
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@context.CourseTitle</MudText>
+                    </MudTd>
+                    <MudTd>@context.TermName</MudTd>
+                    <MudTd>@context.GroupCode</MudTd>
+                    <MudTd>@context.Status</MudTd>
+                    <MudTd>@context.LecturerCount</MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       title="Lecturers"
+                                       OnClick="@(() => SelectAsync(context.Id))" />
+                        @if (CanViewRoster)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Groups"
+                                           Size="Size.Small"
+                                           title="Roster"
+                                           Href="@($"/academic/rosters/{context.Id}")" />
+                        }
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No offerings yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+        <AcademicPager Page="_query.Page"
+                       PageSize="_query.PageSize"
+                       TotalRecords="_total"
+                       PageChanged="PageAsync" />
+    </MudPaper>
+</section>

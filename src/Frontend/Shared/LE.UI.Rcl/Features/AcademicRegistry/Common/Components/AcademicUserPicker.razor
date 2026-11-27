@@ -1,0 +1,22 @@
+@if (Directory.CanSearch)
+{
+    <MudAutocomplete T="AcademicUser"
+                     Value="_selected"
+                     ValueChanged="OnSelectedAsync"
+                     SearchFunc="SearchAsync"
+                     ToStringFunc="@(user => user?.Label ?? string.Empty)"
+                     Label="@Label"
+                     Placeholder="Search by name or email"
+                     Clearable="true"
+                     DebounceInterval="300"
+                     ResetValueOnEmptyText="true"
+                     Margin="Margin.Dense"
+                     Variant="Variant.Outlined" />
+}
+else
+{
+    <MudAlert Severity="Severity.Info"
+              Dense="true">
+        Choosing @Label.ToLowerInvariant() needs permission to view workspace users. Ask an administrator for Users view access.
+    </MudAlert>
+}

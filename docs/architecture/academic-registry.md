@@ -1,0 +1,89 @@
+# AcademicRegistry
+
+AcademicRegistry is the first LlanEd product context (roadmap Phase 1). It holds an institution's teaching structure
+and the student rosters that Assessment, Intake and Reporting build on. It is the reference vertical slice: copy its
+layering when adding a context.
+
+## Where the code lives
+
+| Layer | Location |
+| --- | --- |
+| Domain | `src/Backend/Domain/LE.Domain/Features/AcademicRegistry/{Faculties,Departments,Programmes,Courses,Terms,Offerings,Students,Common,Contracts}` |
+| Persistence | `src/Backend/Persistence/LE.Persistence/Features/AcademicRegistry` (`AcademicRegistryDBContext`, `AcademicRegistryPostgreSqlDBContext`, factory, unit of work, configurations, `Migrations/PostgreSql`) |
+| Application | `src/Backend/Application/LE.Application/Features/AcademicRegistry/{Faculties,Departments,Programmes,Courses,Terms,Offerings,Rosters}` |
+| Infrastructure | `src/Backend/Infrastructure/LE.Infrastructure/Features/AcademicRegistry/RosterImport/CsvRosterParser.cs` |
+| API | `src/Backend/Api/LE.Api/Features/AcademicRegistry` (routes under `api/v1/academic-registry`) |
+| Contracts | `src/Shared/LE.SharedKernel/Features/AcademicRegistry` and portable validators in `src/Shared/LE.SharedKernel.Validation/Features/AcademicRegistry` |
+| UI | `src/Frontend/Shared/LE.UI.Rcl/Features/AcademicRegistry` (screens and `I{Feature}Client` interfaces); host adapters in `src/Frontend/Web/LE.UI.Blazor/Features/AcademicRegistry` |
+
+Persistence uses connection `AcademicRegistryConnection` (falling back to `DefaultConnection`), history table
+`__EFMigrationsHistory_AcademicRegistry` and the idempotent Npgsql migrations generator. Apply it after ControlPlane,
+IAM and Shared.
+
+## Model
+
+Every entity is tenant-scoped, uses a version 7 GUID, carries audit fields and a row version, and is soft deleted
+("archived").
+
+| Entity | Key fields | Rules |
+| --- | --- | --- |
+| Faculty | Code, Name | Code unique per workspace among active records |
+| Department | FacultyId, Code, Name, HeadOfDepartmentUserId? | Code unique; faculty must exist |
+| Programme | DepartmentId, Code, Name, Level, DurationTerms | Code unique; Level is Certificate, Diploma, Degree or Postgraduate; 1 to 24 terms |
+| Course | DepartmentId, Code, Title, CreditHours | Code unique; 0 to 60 credit hours |
+| AcademicTerm | Name, Kind, StartsOn, EndsOn, Status | Name unique; ends after it starts; Planned, then Active, then Closed; active terms never overlap; a closed term is read-only |
+| CourseOffering | CourseId, TermId, GroupCode, Status | Unique per (course, term, group); group defaults to `A`; Draft, then Active, then Closed; needs a lead lecturer to activate and keeps one while active; a closed offering or term freezes lecturers and roster |
+| OfferingLecturer | OfferingId, UserId, Role | Role is Lead, Assistant or Moderator; one assignment per user per offering |
+| Student | RegistrationNumber, FullName, Email?, ProgrammeId? | Registration number unique; students are roster records, not IAM accounts |
+| Enrollment | OfferingId, StudentId, Status | Unique per (offering, student); Active or Withdrawn; withdrawn students can be re-enrolled |
+| RosterImport | OfferingId, FileName, counts, ReportJson, ImportedBy | Append-only audit of each applied import |
+
+**Codes.** Faculty, department, programme, course and group codes and registration numbers are normalised: trimmed,
+internal whitespace collapsed to one space, upper case (` csc  301 ` becomes `CSC 301`). Uniqueness is checked on the
+normalised value. Unique indexes cover active rows only, so archiving a record releases its code.
+
+**Archiving.** A faculty with active departments, a department with programmes or courses, and a course with
+offerings cannot be archived.
+
+**Lecturers and IAM.** Lecturers and heads of department are IAM users referenced by their stable user identifier.
+AcademicRegistry never reads IAM entities, persistence or units of work (`ContextDependencyTests` enforces this). The
+identifier is not verified against IAM in Phase 1; a later IAM-owned lookup contract can add that check without
+changing this context's model.
+
+**Domain events.** `LecturerAssignedEvent` and `RosterImportedEvent` are published through MediatR after the change is
+committed. No other context consumes them yet, so the outbox is not wired.
+
+## Access
+
+The API and pages require the `academic-registry` module entitlement and these workspace permissions:
+
+| Permission | Grants |
+| --- | --- |
+| `academic-structure.view` | List faculties, departments, programmes, courses and terms; open `/academic/structure` and `/academic/terms` |
+| `academic-structure.manage` | Create, edit and archive structure records; create, edit, activate and close terms |
+| `course-offerings.view` | List and open offerings; open `/academic/offerings` |
+| `course-offerings.manage` | Create offerings, assign and remove lecturers, activate and close offerings |
+| `rosters.view` | Read rosters, import history and the CSV template; open `/academic/rosters/{offeringId}` |
+| `rosters.import` | Enroll and withdraw students and import roster files |
+
+The `Academic Registrar` role template bundles all six. The default seeded workspace has the module; grant it to other
+workspaces from the Control Panel.
+
+## Roster CSV format
+
+- UTF-8, with or without a byte order mark. Comma separated. RFC 4180 quoting: wrap a value in double quotes to
+  include commas or line breaks, and double a quote inside a quoted value (`"Otieno, ""Brian"""`).
+- The first non-blank row must be the header `RegistrationNumber,FullName,Email,ProgrammeCode` (case-insensitive).
+- `RegistrationNumber` and `FullName` are required. `Email` and `ProgrammeCode` are optional; a programme code must
+  match an existing programme.
+- At most 5,000 student rows and 2 MB. Blank rows are ignored.
+- Download a template from `GET api/v1/academic-registry/roster-template` or the roster screen. A sample lives at
+  [academic-registry-roster-sample.csv](academic-registry-roster-sample.csv).
+
+**Import behaviour.** `POST api/v1/academic-registry/offerings/{offeringId}/roster/import` (multipart field `File`)
+validates every row first. If any row is rejected (missing or repeated registration number, invalid email, unknown
+programme, wrong column count) nothing is written and the report lists each line and reason with `Applied: false`.
+Otherwise, in one transaction and under a per-offering lock, students are matched by normalised registration number
+(new ones created, changed names, emails or programmes updated), enrolled or re-enrolled, and a `RosterImport` record
+is stored. Re-importing the same file creates no duplicates; it reports the students as already enrolled. A file that
+is not UTF-8, lacks the header, exceeds the limits or has broken quoting is refused with a 422 response.

@@ -33,6 +33,16 @@ using LE.SharedKernel.Features.ControlPlane.Modules;
 using LE.UI.Blazor.Features.IAM.Users.State;
 using LE.UI.Blazor.Features.Shared.OrgSettings.Contracts;
 using LE.UI.Blazor.Features.Shared.OrgSettings.Implementations;
+using LE.UI.Blazor.Features.AcademicRegistry.Common;
+using LE.UI.Blazor.Features.AcademicRegistry.Offerings.Implementations;
+using LE.UI.Blazor.Features.AcademicRegistry.Rosters.Implementations;
+using LE.UI.Blazor.Features.AcademicRegistry.Structure.Implementations;
+using LE.UI.Blazor.Features.AcademicRegistry.Terms.Implementations;
+using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
+using LE.UI.Rcl.Features.AcademicRegistry.Offerings.Services;
+using LE.UI.Rcl.Features.AcademicRegistry.Rosters.Services;
+using LE.UI.Rcl.Features.AcademicRegistry.Structure.Services;
+using LE.UI.Rcl.Features.AcademicRegistry.Terms.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -62,7 +72,7 @@ builder.Services.AddAuthorizationCore(options =>
                 context.User.FindAll("permission").Select(claim => claim.Value))));
     }
 
-    foreach (var module in new[] { "core", "iam", "payments", "showcase" })
+    foreach (var module in new[] { "core", "iam", "payments", "showcase", "academic-registry" })
     {
         options.AddPolicy("Module." + module, policy => policy.RequireAuthenticatedUser().RequireClaim("module", module));
     }
@@ -113,6 +123,13 @@ builder.Services.AddScoped<IIamAdminService, IamAdminService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
 builder.Services.AddScoped<IOrgSettingsService, OrgSettingsService>();
+builder.Services.AddScoped<AcademicRegistryEndpoints>();
+builder.Services.AddScoped<IAcademicAccess, AcademicAccess>();
+builder.Services.AddScoped<IAcademicUserDirectory, AcademicUserDirectory>();
+builder.Services.AddScoped<IAcademicStructureClient, AcademicStructureClient>();
+builder.Services.AddScoped<IAcademicTermsClient, AcademicTermsClient>();
+builder.Services.AddScoped<ICourseOfferingsClient, CourseOfferingsClient>();
+builder.Services.AddScoped<IRosterClient, RosterClient>();
 builder.Services.AddScoped<PresentationPreferences>();
 builder.Services.AddSingleton<IAuthenticatorQrCodeService, AuthenticatorQrCodeService>();
 builder.Services.AddScoped<ITenantService, TenantService>();

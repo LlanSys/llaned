@@ -37,6 +37,14 @@ internal sealed class BackendApiEndpoints
 
     [Required]
     public SharedEndpointSettings Shared { get; init; } = new();
+
+    [Required]
+    public AcademicRegistryEndpointSettings AcademicRegistry { get; init; } = new();
+}
+
+internal sealed class AcademicRegistryEndpointSettings
+{
+    public string Root { get; init; } = "api/v{version}/academic-registry";
 }
 
 internal sealed class IamEndpointSettings

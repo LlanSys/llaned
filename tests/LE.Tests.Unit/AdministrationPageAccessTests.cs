@@ -16,6 +16,11 @@ public sealed class AdministrationPageAccessTests
     [InlineData("/admin/iam", "users.edit", false)]
     [InlineData("/admin", "control_plane.view_kyc", false)]
     [InlineData("/admin/support", "support.approve", true)]
+    [InlineData("/academic/structure", "academic-structure.view", true)]
+    [InlineData("/academic/terms", "course-offerings.view", false)]
+    [InlineData("/academic/offerings", "course-offerings.view", true)]
+    [InlineData("/academic/rosters", "course-offerings.view", false)]
+    [InlineData("/academic/rosters", "rosters.view", true)]
     public void ShippedPagesRequireAnImplementedReadOperation(string path, string permission, bool allowed)
     {
         Assert.Equal(allowed, AdministrationPageAccess.CanOpen(path, [permission]));

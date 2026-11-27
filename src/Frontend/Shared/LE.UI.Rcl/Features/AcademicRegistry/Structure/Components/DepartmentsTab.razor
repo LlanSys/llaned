@@ -1,0 +1,125 @@
+<div class="list-toolbar">
+    <MudTextField T="string"
+                  Value="_query.Search"
+                  ValueChanged="SearchAsync"
+                  Placeholder="Search code or name..."
+                  Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Filled.Search"
+                  Margin="Margin.Dense"
+                  Variant="Variant.Outlined"
+                  DebounceInterval="300" />
+    <MudSelect T="Guid?"
+               Value="_query.ParentId"
+               ValueChanged="FilterAsync"
+               Label="Faculty"
+               Variant="Variant.Outlined"
+               Margin="Margin.Dense"
+               Clearable="true">
+        @foreach (var faculty in _faculties)
+        {
+            <MudSelectItem T="Guid?"
+                           Value="@faculty.Id">@faculty.Code · @faculty.Name</MudSelectItem>
+        }
+    </MudSelect>
+</div>
+@if (_editing)
+{
+    <MudPaper Outlined="true"
+              Elevation="0"
+              Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2"
+                 Class="mb-2">@(_editId is null ? "New Department" : "Edit Department")</MudText>
+        <MudForm @ref="_form"
+                 Model="_model"
+                 Validation="@(_validator.ValidateValue)">
+            <MudGrid Spacing="2">
+                <MudItem xs="12"
+                         sm="4">
+                    <MudSelect @bind-Value="_model.FacultyId"
+                               Placeholder="Select faculty"
+                               ToStringFunc="@FacultyLabel"
+                               For="@(() => _model.FacultyId)"
+                               Label="Faculty"
+                               Margin="Margin.Dense"
+                               Variant="Variant.Outlined">
+                        @foreach (var faculty in _faculties)
+                        {
+                            <MudSelectItem Value="@faculty.Id">@faculty.Code · @faculty.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12"
+                         sm="2">
+                    <MudTextField @bind-Value="_model.Code"
+                                  For="@(() => _model.Code)"
+                                  Label="Code"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12"
+                         sm="3">
+                    <MudTextField @bind-Value="_model.Name"
+                                  For="@(() => _model.Name)"
+                                  Label="Name"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12"
+                         sm="3">
+                    <AcademicUserPicker @bind-UserId="_model.HeadOfDepartmentUserId"
+                                        Label="Head Of Department" />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+        <div class="d-flex gap-2 mt-3">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="_saving"
+                       OnClick="SaveAsync">Save</MudButton>
+            <MudButton Variant="Variant.Text"
+                       OnClick="Cancel">Cancel</MudButton>
+        </div>
+    </MudPaper>
+}
+<div class="st-table-scroll">
+    <MudTable Items="_items"
+              Dense="true"
+              Elevation="0"
+              Loading="_loading"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Code</MudTh>
+            <MudTh>Name</MudTh>
+            <MudTh>Faculty</MudTh>
+            <MudTh>Head Of Department</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Code</MudTd>
+            <MudTd>@context.Name</MudTd>
+            <MudTd>@FacultyCode(context.FacultyId)</MudTd>
+            <MudTd>@UserName(context.HeadOfDepartmentUserId)</MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                               Size="Size.Small"
+                               Disabled="@(!CanManage)"
+                               title="Edit"
+                               OnClick="@(() => Edit(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                               Size="Size.Small"
+                               Color="Color.Error"
+                               Disabled="@(!CanManage)"
+                               title="Archive"
+                               OnClick="@(() => ArchiveAsync(context.Id))" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">No departments yet.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+<AcademicPager Page="_query.Page"
+               PageSize="_query.PageSize"
+               TotalRecords="_total"
+               PageChanged="PageAsync" />

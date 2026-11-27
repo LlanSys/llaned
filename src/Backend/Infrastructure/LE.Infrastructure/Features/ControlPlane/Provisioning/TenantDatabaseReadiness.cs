@@ -7,6 +7,7 @@ using Npgsql;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Domain.Features.ControlPlane.Tenants.Entities;
 using LE.Domain.Shared;
+using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.SharedKernel.Dtos.Common;
@@ -28,7 +29,9 @@ internal sealed partial class TenantDatabaseReadiness(
         {
             await using var iam = CreateIam(connectionString, provider);
             await using var shared = CreateShared(connectionString, provider);
-            foreach (var context in new DbContext[] { iam, shared })
+            await using var academicRegistry = CreateAcademicRegistry(connectionString, provider);
+
+            foreach (var context in new DbContext[] { iam, shared, academicRegistry })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -79,12 +82,26 @@ internal sealed partial class TenantDatabaseReadiness(
         throw new ArgumentException("Unsupported destination database provider.");
     }
 
+    private AcademicRegistryPostgreSqlDBContext CreateAcademicRegistry(string connection, string provider)
+    {
+        if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
+        {
+            return new AcademicRegistryPostgreSqlDBContext(
+                new DbContextOptionsBuilder<AcademicRegistryPostgreSqlDBContext>()
+                    .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_AcademicRegistry")).Options,
+                clock, null!, null!);
+        }
+
+        throw new ArgumentException("Unsupported destination database provider.");
+    }
+
     private static void ValidateDatabase(string? database, string? server)
     {
         string[] reserved =
         [
             "postgres", "template0", "template1",
         ];
+
         if (string.IsNullOrWhiteSpace(database) || string.IsNullOrWhiteSpace(server)
             || reserved.Contains(database, StringComparer.OrdinalIgnoreCase))
         {
@@ -119,10 +136,12 @@ internal sealed partial class TenantDatabaseReadiness(
         command.Parameters.Add(platformParameter);
 
         var queries = new List<string>();
+
         foreach (var entity in context.Model.GetEntityTypes())
         {
             var property = entity.FindProperty("TenantId");
             var table = entity.GetTableName();
+
             if (property?.ClrType != typeof(Guid) || table is null || entity.BaseType is not null)
             {
                 continue;
@@ -134,6 +153,7 @@ internal sealed partial class TenantDatabaseReadiness(
             // These shipped metadata tables contain platform defaults in a freshly migrated database.
             var platformDefaults = table is "MenuItems" or "MenuIcons" or "MenuPlacements" or "MenuRoutes"
                 or "Permissions" or "PermissionActions" or "PermissionContexts" or "PermissionResources" or "EmailTemplates";
+
             queries.Add("SELECT 1 FROM " + qualified + " WHERE " + Quote(column) + " <> @tenant"
                 + (platformDefaults ? " AND " + Quote(column) + " <> @platform" : string.Empty));
         }

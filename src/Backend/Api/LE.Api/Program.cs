@@ -16,6 +16,7 @@ using LE.Infrastructure.Extensions;
 using LE.Infrastructure.Features.IAM.Extensions;
 using LE.Infrastructure.Features.IAM.Users.Seeding;
 using LE.Infrastructure.Middleware;
+using LE.Persistence.Features.AcademicRegistry.Extensions;
 using LE.Persistence.Features.ControlPlane.Extensions;
 using LE.Persistence.Features.Shared.Extensions;
 
@@ -120,6 +121,7 @@ try
     builder.Services.AddStampProvisioningAuthentication(builder.Configuration);
     builder.Services.AddSharedPersistence(builder.Configuration, builder.Environment);
     builder.Services.AddControlPlanePersistence(builder.Configuration, builder.Environment);
+    builder.Services.AddAcademicRegistryPersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();
 

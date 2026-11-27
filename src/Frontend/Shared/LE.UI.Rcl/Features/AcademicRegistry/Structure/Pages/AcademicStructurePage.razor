@@ -1,0 +1,37 @@
+@page "/academic/structure"
+@attribute [Authorize(Policy = "Page:/academic/structure")]
+
+<PageTitle>Academic Structure</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Academic Structure</h2>
+            @if (Access.Can(AcademicRegistryAccess.ManageStructure))
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="AddAsync">@AddLabel</MudButton>
+            }
+        </div>
+        <MudTabs @bind-ActivePanelIndex="_activeTab"
+                 KeepPanelsAlive="true"
+                 Rounded="true"
+                 Elevation="0">
+            <MudTabPanel Text="Faculties">
+                <FacultiesTab @ref="_faculties" />
+            </MudTabPanel>
+            <MudTabPanel Text="Departments">
+                <DepartmentsTab @ref="_departments" />
+            </MudTabPanel>
+            <MudTabPanel Text="Programmes">
+                <ProgrammesTab @ref="_programmes" />
+            </MudTabPanel>
+            <MudTabPanel Text="Courses">
+                <CoursesTab @ref="_courses" />
+            </MudTabPanel>
+        </MudTabs>
+    </MudPaper>
+</section>
