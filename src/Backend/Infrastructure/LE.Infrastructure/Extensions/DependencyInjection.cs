@@ -1,3 +1,5 @@
+using LE.Application.Features.AcademicRegistry.Rosters.Contracts;
+using LE.Infrastructure.Features.AcademicRegistry.RosterImport;
 using LE.Domain.Shared;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -106,6 +108,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration, nameof(configuration));
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IRosterFileParser, CsvRosterParser>();
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")
