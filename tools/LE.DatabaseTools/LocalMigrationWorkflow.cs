@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
+using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 
@@ -11,6 +12,10 @@ namespace LE.DatabaseTools;
 
 internal static class LocalMigrationWorkflow
 {
+    // Contexts added after the starter baseline. An existing local database has no history for them yet, so their
+    // whole migration list is pending. Add a new product context here.
+    private static readonly Type[] ContextsAddedAfterBaseline = [typeof(AcademicRegistryDBContext), typeof(AssessmentDBContext)];
+
     public static async Task<bool> RunAsync(
         LocalDatabaseTarget target,
         TimeProvider clock,
@@ -31,15 +36,18 @@ internal static class LocalMigrationWorkflow
         var academicRegistry = target.CreateAcademicRegistryContext(clock, scope, scope);
         await using var academicRegistryLifetime = academicRegistry.ConfigureAwait(false);
 
+        var assessment = target.CreateAssessmentContext(clock, scope, scope);
+        await using var assessmentLifetime = assessment.ConfigureAwait(false);
+
         var connection = controlPlane.Database.GetDbConnection();
         Console.WriteLine($"Local database '{connection.Database}' on '{connection.DataSource}'.");
 
-        DbContext[] contexts = [controlPlane, iam, shared, academicRegistry];
+        DbContext[] contexts = [controlPlane, iam, shared, academicRegistry, assessment];
         var databaseCreator = controlPlane.GetService<IRelationalDatabaseCreator>();
         var databaseExists = await databaseCreator.ExistsAsync(cancellationToken).ConfigureAwait(false);
 
         // A missing database, or one with no migration history in any context, gets the fresh baseline in the
-        // documented ControlPlane, IAM, Shared, AcademicRegistry order. A partial or foreign history still goes through the checks below.
+        // documented ControlPlane, IAM, Shared, AcademicRegistry, Assessment order. A partial or foreign history still goes through the checks below.
         if (createMissing && (!databaseExists || await HasNoAppliedMigrationsAsync(contexts, cancellationToken).ConfigureAwait(false)))
         {
             Console.WriteLine("Creating the local database from this checkout's migration baseline.");
@@ -124,9 +132,7 @@ internal static class LocalMigrationWorkflow
         var applied = (await context.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false))
             .ToHashSet(StringComparer.Ordinal);
 
-        // A context added after the starter baseline (AcademicRegistry) starts with an empty history in an
-        // existing local database. Its own tables are new, so its whole migration list is pending.
-        var addedContext = context is AcademicRegistryDBContext && applied.Count == 0 && known.Length > 0;
+        var addedContext = ContextsAddedAfterBaseline.Any(type => type.IsInstanceOfType(context)) && applied.Count == 0 && known.Length > 0;
 
         if (!addedContext && (known.Length == 0 || !applied.Contains(known[0])))
         {

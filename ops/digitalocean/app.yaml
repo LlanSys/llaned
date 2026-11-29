@@ -31,6 +31,9 @@ services:
       - key: ConnectionStrings__AcademicRegistryConnection
         scope: RUN_TIME
         value: ${db.DATABASE_URL}
+      - key: ConnectionStrings__AssessmentConnection
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
       - key: CacheSettings__Provider
         value: Redis
       - key: CacheSettings__Redis__ConnectionString

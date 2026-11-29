@@ -21,6 +21,7 @@ using LE.Domain.Features.IAM.Users.Entities;
 using LE.Infrastructure.Features.ControlPlane.Provisioning;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
+using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.Tests.Integration.TestFixtures;
 
@@ -189,6 +190,10 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_AcademicRegistry")).Options,
             TimeProvider.System, null!, null!);
         await context.Database.MigrateAsync();
+        await using var assessment = new AssessmentPostgreSqlDBContext(new DbContextOptionsBuilder<AssessmentPostgreSqlDBContext>()
+            .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Assessment")).Options,
+            TimeProvider.System, null!, null!);
+        await assessment.Database.MigrateAsync();
     }
 
     private static SharedDBContext CreateShared(string connection, string provider)

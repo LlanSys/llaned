@@ -217,7 +217,8 @@ public sealed class PersistenceLayerTests
             "LE.Persistence.Features.IAM.DataContext",
             "LE.Persistence.Features.Shared.DataContext",
             "LE.Persistence.Features.ControlPlane.DataContext",
-            "LE.Persistence.Features.AcademicRegistry.DataContext"
+            "LE.Persistence.Features.AcademicRegistry.DataContext",
+            "LE.Persistence.Features.Assessment.DataContext"
         };
 
         var misplacedTypes = dbContextTypes
@@ -245,6 +246,7 @@ public sealed class PersistenceLayerTests
             "IamDBContext",
         "ControlPlaneDBContext",
             "AcademicRegistryDBContext",
+            "AssessmentDBContext",
         ], because: "the modular monolith requires one DBContext per bounded context.");
     }
 
