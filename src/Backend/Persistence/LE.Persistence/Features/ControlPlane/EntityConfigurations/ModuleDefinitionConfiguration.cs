@@ -25,11 +25,20 @@ internal sealed class ModuleDefinitionConfiguration : IEntityTypeConfiguration<M
             Seed("0194f700-0000-7000-8000-000000000013", "Showcase", "Feature showcase", "Implemented example capabilities for the demo workspace."),
             Seed("0194f700-0000-7000-8000-000000000014", "Payments", "Payments", "Payment history, checkout and provider administration."),
             Seed("0194f700-0000-7000-8000-000000000015", "academic-registry", "Academic registry", "Faculties, departments, programmes, courses, terms, offerings and rosters."),
-            Seed("0194f700-0000-7000-8000-000000000016", "assessment", "Assessment", "Exams, marking schemes, moderation and answer booklets."));
+            Seed("0194f700-0000-7000-8000-000000000016", "assessment", "Assessment", "Exams, marking schemes, moderation and answer booklets."),
+            Seed("0194f700-0000-7000-8000-000000000017", "intake", "Script intake", "Upload completed scripts, match them to students, read answers and work the exception queue."));
     }
-    private static ModuleDefinition Seed(string id, string key, string name, string description) => new()
+    private static ModuleDefinition Seed(string id, string key, string name, string description)
     {
-        Id = Guid.Parse(id), Key = key, Name = name, Description = description, DependencyKeys = key == "Core" ? [] : ["core"],
-        CreatedBy = ICurrentActorProvider.SystemActor, CreatedAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
-    };
+        return new()
+        {
+            Id = Guid.Parse(id),
+            Key = key,
+            Name = name,
+            Description = description,
+            DependencyKeys = key == "Core" ? [] : ["core"],
+            CreatedBy = ICurrentActorProvider.SystemActor,
+            CreatedAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
+        };
+    }
 }

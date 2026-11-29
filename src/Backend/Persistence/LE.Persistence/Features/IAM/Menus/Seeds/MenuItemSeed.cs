@@ -26,6 +26,8 @@ internal static class MenuItemSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10602", null, "academic-terms", "Academic Terms", "Semesters, trimesters and terms.", "/academic/terms", "CalendarMonth", "Sidebar", "academic-structure.view", "academic-registry", 6),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10603", null, "academic-offerings", "Course Offerings", "Courses taught each term, lecturers and rosters.", "/academic/offerings", "Class", "Sidebar", "course-offerings.view", "academic-registry", 7),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10701", null, "assessment-exams", "Exams", "Exams, marking schemes, moderation and booklets.", "/assessment/exams", "Quiz", "Sidebar", "exams.view", "assessment", 8),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10801", null, "intake-batches", "Script Intake", "Upload completed scripts, match them to students and read their answers.", "/intake/batches", "DocumentScanner", "Sidebar", "intake.view", "intake", 9),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10802", null, "intake-exceptions", "Intake Exceptions", "Scripts that need a person: unreadable codes, unknown students and uncertain answers.", "/intake/exceptions", "ReportProblem", "Sidebar", "intake.view", "intake", 10),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10402", Guid.Parse("018fd81d-2c94-7ad0-a4a3-f1edb9c10401"), "features-payments", "Payments", "Test card and mobile-money payment flows.", "/payments", "CreditCard", "Features", "payments.view", "Payments", 10),
 
 
@@ -37,7 +39,9 @@ internal static class MenuItemSeed
     ];
 
     private static MenuItem Create(string id, Guid? parentId, string key, string title, string description, string url, string icon, string placement, string? requiredPermissionKey, string? requiredModule, int displayOrder)
-        => Create(Guid.Parse(id), parentId, key, title, description, url, icon, placement, requiredPermissionKey, requiredModule, displayOrder);
+    {
+        return Create(Guid.Parse(id), parentId, key, title, description, url, icon, placement, requiredPermissionKey, requiredModule, displayOrder);
+    }
 
     private static MenuItem Create(Guid id, Guid? parentId, string key, string title, string description, string url, string icon, string placement, string? requiredPermissionKey, string? requiredModule, int displayOrder)
     {
