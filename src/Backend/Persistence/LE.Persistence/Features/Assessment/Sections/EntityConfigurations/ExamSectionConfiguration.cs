@@ -10,6 +10,7 @@ internal sealed class ExamSectionConfiguration : IEntityTypeConfiguration<ExamSe
     {
         builder.ToTable("ExamSections");
         builder.HasKey(x => x.Id);
+        builder.Ignore(x => x.OrderedQuestions);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Title).IsRequired().HasMaxLength(200);
         builder.Property(x => x.Instructions).HasMaxLength(2000);

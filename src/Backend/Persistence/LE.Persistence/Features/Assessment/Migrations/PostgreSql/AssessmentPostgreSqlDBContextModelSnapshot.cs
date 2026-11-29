@@ -203,9 +203,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
-                    b.Property<Guid?>("ExamSectionId")
-                        .HasColumnType("uuid");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -253,8 +250,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExamSectionId");
-
                     b.HasIndex("SectionId");
 
                     b.ToTable("Questions", (string)null);
@@ -297,12 +292,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     b.Property<Guid?>("QuestionId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("QuestionId1")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("QuestionPartId")
-                        .HasColumnType("uuid");
-
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -330,10 +319,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     b.HasIndex("PartId");
 
                     b.HasIndex("QuestionId");
-
-                    b.HasIndex("QuestionId1");
-
-                    b.HasIndex("QuestionPartId");
 
                     b.ToTable("QuestionOptions", (string)null);
                 });
@@ -379,9 +364,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("QuestionId1")
-                        .HasColumnType("uuid");
-
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -414,8 +396,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     b.HasIndex("ParentPartId");
 
                     b.HasIndex("QuestionId");
-
-                    b.HasIndex("QuestionId1");
 
                     b.ToTable("QuestionParts", (string)null);
                 });
@@ -678,9 +658,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     b.Property<Guid>("ExamId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("ExamId1")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Instructions")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
@@ -720,8 +697,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
 
                     b.HasIndex("ExamId");
 
-                    b.HasIndex("ExamId1");
-
                     b.ToTable("ExamSections", (string)null);
                 });
 
@@ -736,10 +711,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Questions.Entities.Question", b =>
                 {
-                    b.HasOne("LE.Domain.Features.Assessment.Sections.Entities.ExamSection", null)
-                        .WithMany("OrderedQuestions")
-                        .HasForeignKey("ExamSectionId");
-
                     b.HasOne("LE.Domain.Features.Assessment.Sections.Entities.ExamSection", null)
                         .WithMany("Questions")
                         .HasForeignKey("SectionId")
@@ -758,14 +729,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         .WithMany("Options")
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade);
-
-                    b.HasOne("LE.Domain.Features.Assessment.Questions.Entities.Question", null)
-                        .WithMany("OrderedOptions")
-                        .HasForeignKey("QuestionId1");
-
-                    b.HasOne("LE.Domain.Features.Assessment.Questions.Entities.QuestionPart", null)
-                        .WithMany("OrderedOptions")
-                        .HasForeignKey("QuestionPartId");
                 });
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Questions.Entities.QuestionPart", b =>
@@ -775,10 +738,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("LE.Domain.Features.Assessment.Questions.Entities.Question", null)
-                        .WithMany("TopLevelParts")
-                        .HasForeignKey("QuestionId1");
                 });
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Schemes.Entities.MarkingScheme", b =>
@@ -815,17 +774,11 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         .HasForeignKey("ExamId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("LE.Domain.Features.Assessment.Exams.Entities.Exam", null)
-                        .WithMany("OrderedSections")
-                        .HasForeignKey("ExamId1");
                 });
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Exams.Entities.Exam", b =>
                 {
                     b.Navigation("ModerationEvents");
-
-                    b.Navigation("OrderedSections");
 
                     b.Navigation("Schemes");
 
@@ -836,18 +789,12 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                 {
                     b.Navigation("Options");
 
-                    b.Navigation("OrderedOptions");
-
                     b.Navigation("Parts");
-
-                    b.Navigation("TopLevelParts");
                 });
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Questions.Entities.QuestionPart", b =>
                 {
                     b.Navigation("Options");
-
-                    b.Navigation("OrderedOptions");
                 });
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Schemes.Entities.MarkingScheme", b =>
@@ -859,8 +806,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
 
             modelBuilder.Entity("LE.Domain.Features.Assessment.Sections.Entities.ExamSection", b =>
                 {
-                    b.Navigation("OrderedQuestions");
-
                     b.Navigation("Questions");
                 });
 #pragma warning restore 612, 618

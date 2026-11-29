@@ -52,7 +52,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     Title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     Instructions = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     RequiredAnswers = table.Column<int>(type: "integer", nullable: true),
-                    ExamId1 = table.Column<Guid>(type: "uuid", nullable: true),
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
@@ -72,11 +71,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         principalTable: "Exams",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ExamSections_Exams_ExamId1",
-                        column: x => x.ExamId1,
-                        principalTable: "Exams",
-                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -154,7 +148,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     Type = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                     Stem = table.Column<string>(type: "character varying(8000)", maxLength: 8000, nullable: false),
                     MaxMarks = table.Column<decimal>(type: "numeric(8,2)", precision: 8, scale: 2, nullable: false),
-                    ExamSectionId = table.Column<Guid>(type: "uuid", nullable: true),
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
@@ -168,11 +161,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Questions", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Questions_ExamSections_ExamSectionId",
-                        column: x => x.ExamSectionId,
-                        principalTable: "ExamSections",
-                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Questions_ExamSections_SectionId",
                         column: x => x.SectionId,
@@ -264,7 +252,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     Stem = table.Column<string>(type: "character varying(8000)", maxLength: 8000, nullable: false),
                     MaxMarks = table.Column<decimal>(type: "numeric(8,2)", precision: 8, scale: 2, nullable: false),
                     Type = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
-                    QuestionId1 = table.Column<Guid>(type: "uuid", nullable: true),
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
@@ -284,11 +271,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         principalTable: "Questions",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_QuestionParts_Questions_QuestionId1",
-                        column: x => x.QuestionId1,
-                        principalTable: "Questions",
-                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -301,8 +283,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                     Label = table.Column<string>(type: "character varying(2)", maxLength: 2, nullable: false),
                     Text = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: false),
                     Order = table.Column<int>(type: "integer", nullable: false),
-                    QuestionId1 = table.Column<Guid>(type: "uuid", nullable: true),
-                    QuestionPartId = table.Column<Guid>(type: "uuid", nullable: true),
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
@@ -323,21 +303,11 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_QuestionOptions_QuestionParts_QuestionPartId",
-                        column: x => x.QuestionPartId,
-                        principalTable: "QuestionParts",
-                        principalColumn: "Id");
-                    table.ForeignKey(
                         name: "FK_QuestionOptions_Questions_QuestionId",
                         column: x => x.QuestionId,
                         principalTable: "Questions",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_QuestionOptions_Questions_QuestionId1",
-                        column: x => x.QuestionId1,
-                        principalTable: "Questions",
-                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateIndex(
@@ -354,11 +324,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                 name: "IX_ExamSections_ExamId",
                 table: "ExamSections",
                 column: "ExamId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ExamSections_ExamId1",
-                table: "ExamSections",
-                column: "ExamId1");
 
             migrationBuilder.CreateIndex(
                 name: "IX_MarkingSchemes_ExamId_Version",
@@ -383,16 +348,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                 column: "QuestionId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_QuestionOptions_QuestionId1",
-                table: "QuestionOptions",
-                column: "QuestionId1");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuestionOptions_QuestionPartId",
-                table: "QuestionOptions",
-                column: "QuestionPartId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_QuestionParts_ParentPartId",
                 table: "QuestionParts",
                 column: "ParentPartId");
@@ -401,16 +356,6 @@ namespace LE.Persistence.Features.Assessment.Migrations.PostgreSql
                 name: "IX_QuestionParts_QuestionId",
                 table: "QuestionParts",
                 column: "QuestionId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuestionParts_QuestionId1",
-                table: "QuestionParts",
-                column: "QuestionId1");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Questions_ExamSectionId",
-                table: "Questions",
-                column: "ExamSectionId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Questions_SectionId",

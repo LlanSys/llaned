@@ -1,8 +1,11 @@
 # Plan: Phase 2 — Assessment bounded context
 
-> Status: approved plan for roadmap Phase 2, implementation in progress on `feat/phase2-assessment`.
-> Kept verbatim as the reference record of what was planned. Where the build differs,
-> [assessment.md](assessment.md) and the [roadmap](llaned-roadmap.md) Phase 2 gate describe what was built.
+> Status: approved plan for roadmap Phase 2, implemented on `feat/phase2-assessment` (2026-11-29), not yet
+> merged. Kept verbatim as the reference record of what was planned. Where the build differs,
+> [assessment.md](assessment.md) and the [roadmap](llaned-roadmap.md) Phase 2 gate describe what was built:
+> scheme coverage is enforced at publish (not at submit), archiving and scheme revision need the Lead (or
+> `exams.manage-all`), booklet downloads need `exams.author` plus a Lead/Assistant role, and exams a user
+> cannot view return 404 rather than 403.
 
 ## Context
 Roadmap Phase 2 (`docs/architecture/llaned-roadmap.md`). Lecturers set exams on LlanEd: questions plus a stored marking scheme. Intake (Phase 3) matches scripts to it, Grading (Phase 4) marks against it, and Review (Phase 5) audits it. Phase 1 gave us the teaching structure (offerings, lecturers, rosters).

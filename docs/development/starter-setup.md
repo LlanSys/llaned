@@ -2,7 +2,7 @@
 
 LlanEd contains its own application code, plans, scripts and tests. A downstream application uses the LlanEd revision it clones; no separate repository, source commit or extraction document is required to rename, configure, build or extend it.
 
-The retained platform contexts are IAM, Shared and ControlPlane. Each has a fresh InitialStarter migration for SQL Server and PostgreSQL. The first product context, AcademicRegistry, starts from its own `InitialAcademicRegistry` migration (PostgreSQL). Business entities and policies belong in the application clone. See the certification evidence and remaining environment-specific checks in the refactor plan.
+The retained platform contexts are IAM, Shared and ControlPlane. Each has a fresh InitialStarter migration for SQL Server and PostgreSQL. The first product context, AcademicRegistry, starts from its own `InitialAcademicRegistry` migration (PostgreSQL), and Assessment from `InitialAssessment`. Business entities and policies belong in the application clone. See the certification evidence and remaining environment-specific checks in the refactor plan.
 
 Use the [downstream configuration and release checklist](downstream-configuration-checklist.md) for every new application and environment. It covers settings the rename script does not allocate and records acceptance evidence.
 
@@ -77,15 +77,16 @@ LlanEd currently uses starter-azure-prod/starter-non-azure-prod environments and
 
 ## Apply the fresh database baseline
 
-Set DatabaseSettings:Provider to the provider this clone kept (the rename script sets it) and configure matching ControlPlaneConnection, IamConnection, SharedConnection, AcademicRegistryConnection and DefaultConnection strings. DefaultConnection is also used by Quartz. Keep these connections on the same local database unless deliberately configuring deployment stamps.
+Set DatabaseSettings:Provider to the provider this clone kept (the rename script sets it) and configure matching ControlPlaneConnection, IamConnection, SharedConnection, AcademicRegistryConnection, AssessmentConnection and DefaultConnection strings. DefaultConnection is also used by Quartz. Keep these connections on the same local database unless deliberately configuring deployment stamps.
 
-Restore the pinned tools with `dotnet tool restore`, then apply ControlPlane, IAM, Shared and AcademicRegistry in that order:
+Restore the pinned tools with `dotnet tool restore`, then apply ControlPlane, IAM, Shared, AcademicRegistry and Assessment in that order:
 
 ```powershell
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ControlPlanePostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context IamPostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context SharedPostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context AcademicRegistryPostgreSqlDBContext
+dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context AssessmentPostgreSqlDBContext
 ```
 
 Each context owns its migration history table. Shared creates Quartz tables along with platform payment, notification and outbox persistence. Run application hosts from Visual Studio after migrations.
@@ -99,9 +100,9 @@ From the LlanEd root, run the check after pulling changes or scaffolding migrati
 .\scripts\update-local-database.ps1 -Apply
 ```
 
-The default command lists pending migration IDs for ControlPlane, IAM, Shared and AcademicRegistry. With `-Apply`, all four contexts are checked before any migration runs. An existing local database that predates AcademicRegistry has no history for it; the tool treats that context's whole migration list as pending and applies it. A missing LlanEd baseline, unknown migration, history gap, or model drift blocks the update. The command rechecks all four histories after applying migrations. Each context is upgraded separately. If a later context fails, correct the reported problem and rerun the check before applying again.
+The default command lists pending migration IDs for ControlPlane, IAM, Shared, AcademicRegistry and Assessment. With `-Apply`, all five contexts are checked before any migration runs. An existing local database that predates AcademicRegistry or Assessment has no history for them; the tool treats each such context's whole migration list as pending and applies it. A missing LlanEd baseline, unknown migration, history gap, or model drift blocks the update. The command rechecks all five histories after applying migrations. Each context is upgraded separately. If a later context fails, correct the reported problem and rerun the check before applying again.
 
-The command uses the API's Development configuration, user-secrets and process environment. The provider must match `DatabaseSettings:Provider`, and the four contexts must share `ConnectionStrings:DefaultConnection`. Set `ST_DATABASE_CONNECTION` in the current process to select an explicit local application database instead. Both paths reject remote and system databases. Keep database credentials out of arguments and logs.
+The command uses the API's Development configuration, user-secrets and process environment. The provider must match `DatabaseSettings:Provider`, and the five contexts must share `ConnectionStrings:DefaultConnection`. Set `ST_DATABASE_CONNECTION` in the current process to select an explicit local application database instead. Both paths reject remote and system databases. Keep database credentials out of arguments and logs.
 
 Keep the database running and pause the API hosts before applying pending migrations. Back up local data you need to retain. Use the fresh setup above for a new database. The local command runs independently of GitHub Actions and the Azure deployment setting.
 

@@ -11,6 +11,8 @@ internal sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
         builder.ToTable("Exams");
         builder.HasKey(x => x.Id);
         builder.Ignore(x => x.DomainEvents);
+        builder.Ignore(x => x.OrderedSections);
+        builder.Ignore(x => x.CurrentScheme);
         builder.Property(x => x.Title).IsRequired().HasMaxLength(Exam.TitleMaxLength);
         builder.Property(x => x.Instructions).HasMaxLength(4000);
         builder.Property(x => x.Kind).HasMaxLength(32);

@@ -246,9 +246,17 @@ Follow-ups found during verification (not blocking):
 
 ### Phase 2: Assessment
 
-- [ ] Exams, questions, marking schemes and rubrics with versioning.
-- [ ] Publish rule and immutability; `MarkingSchemeRevised`.
-- [ ] Printable booklets with QR codes.
+- [x] Exams, questions, marking schemes and rubrics with versioning.
+- [x] Publish rule and immutability; `MarkingSchemeRevised`.
+- [x] Printable booklets with QR codes.
+
+The model, workflow, access rules and QR format are in [assessment.md](assessment.md). The approved
+implementation plan is kept for reference in [phase-2-assessment-plan.md](phase-2-assessment-plan.md).
+
+*Gate (2026-11-29, automated part):* architecture (74), unit (345) and integration (122, 1 skipped) tests
+pass; package policy and format checks are clean. Still open before merge: the local Docker stack refresh
+with the Assessment migration, and the browser walkthrough in the plan (moderator user, revision, roster
+booklets with QR decode, `/marking` regression).
 
 ### Phase 3: Intake
 

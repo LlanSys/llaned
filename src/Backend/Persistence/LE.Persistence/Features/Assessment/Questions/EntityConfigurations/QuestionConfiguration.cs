@@ -9,6 +9,8 @@ internal sealed class QuestionConfiguration : IEntityTypeConfiguration<Question>
     public void Configure(EntityTypeBuilder<Question> builder)
     {
         builder.ToTable("Questions");
+        builder.Ignore(x => x.OrderedOptions);
+        builder.Ignore(x => x.TopLevelParts);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Number).IsRequired().HasMaxLength(16);
