@@ -30,8 +30,21 @@ internal sealed class ScriptPdfReader
     public IReadOnlyList<ScriptPdfPage> Read(byte[] pdf, int dpi, int maxPages)
     {
         var texts = ReadText(pdf, maxPages);
-        var pages = new List<ScriptPdfPage>();
 
+        return RenderGray(pdf, dpi, maxPages)
+            .Select((page, index) => new ScriptPdfPage(index + 1, DecodeQr(page.Gray, page.Width, page.Height), texts.GetValueOrDefault(index + 1),
+                PngEncoder.EncodeGray(page.Gray, page.Width, page.Height)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Rasterises each page to greyscale on white. Annotations are drawn too: pen and tablet edits (ink annotations)
+    /// are how a digitally annotated script carries its handwriting, and without that flag PDFium renders the page as
+    /// if nothing were written.
+    /// </summary>
+    internal static List<(byte[] Gray, int Width, int Height)> RenderGray(byte[] pdf, int dpi, int maxPages)
+    {
+        var pages = new List<(byte[] Gray, int Width, int Height)>();
         using var document = DocLib.Instance.GetDocReader(pdf, new PageDimensions(dpi / 72d));
         var count = Math.Min(document.GetPageCount(), maxPages);
 
@@ -40,9 +53,7 @@ internal sealed class ScriptPdfReader
             using var page = document.GetPageReader(index);
             var width = page.GetPageWidth();
             var height = page.GetPageHeight();
-            var gray = Flatten(page.GetImage(), width, height);
-            pages.Add(new ScriptPdfPage(index + 1, DecodeQr(gray, width, height), texts.GetValueOrDefault(index + 1),
-                PngEncoder.EncodeGray(gray, width, height)));
+            pages.Add((Flatten(page.GetImage(RenderFlags.RenderAnnotations), width, height), width, height));
         }
 
         return pages;
