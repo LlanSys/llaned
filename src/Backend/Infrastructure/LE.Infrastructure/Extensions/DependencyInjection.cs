@@ -8,6 +8,7 @@ using LE.Application.Contracts.Interfaces.Common;
 using LE.Application.Features.Intake.Contracts;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Contracts.Implementations.Common.Scanning;
+using LE.Infrastructure.Features.Intake.Extraction;
 using LE.Infrastructure.Features.Intake.Processing;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Infrastructure.Features.Intake.Storage;
@@ -268,6 +269,9 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(IntakeSettings.SectionName))
             .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Extraction) && IsValid(settings.Extraction.Fake),
                 "Intake settings are out of range.")
+            .Validate(settings => Enum.TryParse<IntakeExtractionProvider>(settings.Extraction.Provider, true, out var provider) && Enum.IsDefined(provider)
+                && !int.TryParse(settings.Extraction.Provider, out _),
+                "Intake:Extraction:Provider must be Auto, Fake, PdfText, IronOcr or AzureDocumentIntelligence.")
             .ValidateOnStart();
 
         services.AddScoped<IModuleTenantDirectory, ModuleTenantDirectory>();
@@ -277,6 +281,11 @@ public static class DependencyInjection
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ClamAvFileScanner>>()));
 
         services.AddSingleton<ScriptPdfReader>();
+        services.AddScoped<FakeExtractor>();
+        services.AddScoped<PdfTextExtractor>();
+        services.AddScoped<IronOcrExtractor>();
+        services.AddScoped<AzureDocumentIntelligenceExtractor>();
+        services.AddScoped<IScriptExtractor, ScriptExtractorRouter>();
         services.AddSingleton<IIntakeScriptProcessor, IntakeScriptProcessor>();
         services.AddHostedService<IntakeProcessingWorker>();
     }

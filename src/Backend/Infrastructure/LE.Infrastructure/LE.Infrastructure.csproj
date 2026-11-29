@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="Azure.AI.DocumentIntelligence" />
     <PackageReference Include="Azure.Communication.Email" />
     <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" />
     <PackageReference Include="Azure.Identity" />
@@ -52,6 +53,17 @@
     <PackageReference Include="ZXing.Net" />
   </ItemGroup>
 
+  <!--
+    IronOCR ships its Tesseract natives per operating system in separate packages with the same managed assembly.
+    Builds on Linux (CI and the deployed containers) take the Linux natives; Windows workstations take the Windows ones.
+  -->
+  <ItemGroup Condition="'$([MSBuild]::IsOSPlatform(`Linux`))' == 'true'">
+    <PackageReference Include="IronOcr.Linux" />
+  </ItemGroup>
+  <ItemGroup Condition="'$([MSBuild]::IsOSPlatform(`Linux`))' != 'true'">
+    <PackageReference Include="IronOcr" />
+  </ItemGroup>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
@@ -60,6 +72,7 @@
     <ProjectReference Include="..\..\Application\LE.Application\LE.Application.csproj" />
     <ProjectReference Include="..\..\Persistence\LE.Persistence\LE.Persistence.csproj" />
   </ItemGroup>
+
 
   <ItemGroup>
     <InternalsVisibleTo Include="LE.Tests.Integration" />
