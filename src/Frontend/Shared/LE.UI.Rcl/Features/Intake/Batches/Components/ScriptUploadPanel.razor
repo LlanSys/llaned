@@ -1,0 +1,74 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 mb-3">
+    <MudText Typo="Typo.subtitle2"
+             Class="mb-2">Upload Scripts</MudText>
+    <MudText Typo="Typo.caption"
+             Class="d-block mb-2">One PDF per student script, up to @(IntakeUi.MaxUploadBytes / 1_048_576) MB each. Booklet scripts are matched by their QR codes.</MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <InputFile OnChange="OnFilesSelected"
+                       multiple
+                       accept=".pdf,application/pdf"
+                       disabled="@_busy" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_registrationNumber"
+                          Label="Registration Number (Single Script Only)"
+                          MaxLength="64"
+                          Disabled="@(_rows.Count != 1 || _busy)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+    </MudGrid>
+    @if (_rows.Count > 0)
+    {
+        <MudProgressLinear Value="Progress"
+                           Color="Color.Success"
+                           Class="my-3" />
+        <div class="st-table-scroll">
+            <MudSimpleTable Dense="true"
+                            Elevation="0">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Size</th>
+                        <th>Upload</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _rows)
+                    {
+                        <tr>
+                            <td>@row.File.Name</td>
+                            <td>@($"{row.File.Size / 1024d:0} KB")</td>
+                            <td>
+                                <MudChip T="string"
+                                         Size="Size.Small"
+                                         Variant="Variant.Text"
+                                         Color="@IntakeUi.StatusColor(row.State)">@row.State</MudChip>
+                                @if (!string.IsNullOrWhiteSpace(row.Message))
+                                {
+                                    <MudText Typo="Typo.caption"
+                                             Class="d-block">@row.Message</MudText>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="@(_busy || !_rows.Any(row => row.State == "Queued"))"
+                       OnClick="UploadAsync">Save</MudButton>
+            <MudButton Variant="Variant.Text"
+                       Disabled="_busy"
+                       OnClick="Clear">Clear</MudButton>
+        </div>
+    }
+</MudPaper>

@@ -1,0 +1,140 @@
+using LE.Application.Features.Assessment.Intake;
+using LE.Application.Features.Intake.Common;
+using LE.Domain.Features.Intake.Batches.Entities;
+using LE.Domain.Features.Intake.Batches.Enums;
+using LE.Domain.Features.Intake.Contracts;
+using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.Intake.Batches.Dtos;
+using MediatR;
+
+namespace LE.Application.Features.Intake.Batches;
+
+/// <summary>
+/// Batch manifest, submission and reads. Every request checks the actor's standing on the batch's offering through
+/// the named AcademicRegistry operation, and reads the exam through the named Assessment operation.
+/// </summary>
+internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeProvider clock)
+    : IRequestHandler<CreateBatchCommand, AppResponse<BatchDetailResponse>>,
+        IRequestHandler<SubmitBatchCommand, AppResponse<BatchDetailResponse>>,
+        IRequestHandler<GetMyBatchesQuery, AppResponse<IReadOnlyList<BatchSummaryResponse>>>,
+        IRequestHandler<GetBatchQuery, AppResponse<BatchDetailResponse>>,
+        IRequestHandler<GetIntakeExamsQuery, AppResponse<IReadOnlyList<IntakeExamOptionResponse>>>
+{
+    public Task<AppResponse<BatchDetailResponse>> Handle(CreateBatchCommand request, CancellationToken cancellationToken)
+    {
+        return IntakeOutcome.RunAsync(async () =>
+        {
+            var body = request.Request;
+            var exam = (await sender.Send(new GetPublishedExamForIntakeQuery(body.ExamId), cancellationToken).ConfigureAwait(false)).Data;
+
+            if (exam is null)
+            {
+                return AppResponses.Failure<BatchDetailResponse>("Choose a published exam.");
+            }
+
+            var offering = await IntakeOfferingReader.ReadAsync(sender, exam.CourseOfferingId, request.Actor.UserId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!IntakeAccessRules.Allows(request.Actor, offering))
+            {
+                return IntakeOutcome.Forbidden<BatchDetailResponse>("Only the offering's lead or assistant lecturers, or an exams clerk, can take its scripts.");
+            }
+
+            if (!string.Equals(exam.Status, "Published", StringComparison.Ordinal) || exam.SchemeVersion < 1)
+            {
+                return AppResponses.Failure<BatchDetailResponse>("Scripts can be taken in only for a published exam.");
+            }
+
+            var paper = IntakeOutcome.ParseEnum<PaperKind>(body.PaperKind, "Choose a supported paper kind.");
+            var batch = IntakeBatch.Create(exam.ExamId, exam.CourseOfferingId, exam.TermId, exam.SchemeVersion, paper, body.Venue,
+                body.SittingDate ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), body.ExpectedScriptCount, request.Actor.UserId);
+
+            await unit.Batches.CreateAsync(batch, cancellationToken).ConfigureAwait(false);
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
+            return AppResponses.Success("Batch opened.", detail);
+        });
+    }
+
+    public Task<AppResponse<BatchDetailResponse>> Handle(SubmitBatchCommand request, CancellationToken cancellationToken)
+    {
+        return IntakeOutcome.RunAsync(async () =>
+        {
+            var (batch, offering, problem) = await IntakeViews.LoadBatchAsync(unit, sender, request.Actor, request.BatchId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (problem is not null)
+            {
+                return AppResponses.Failure<BatchDetailResponse>(problem);
+            }
+
+            var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch!.Id).Select(script => script.Status),
+                cancellationToken).ConfigureAwait(false);
+
+            batch!.Submit(request.Actor.UserId, statuses, clock.GetUtcNow());
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            await unit.PublishCommittedEventsAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
+            return AppResponses.Success("Batch submitted. Uploads are closed.", detail);
+        });
+    }
+
+    public async Task<AppResponse<IReadOnlyList<BatchSummaryResponse>>> Handle(GetMyBatchesQuery request, CancellationToken cancellationToken)
+    {
+        IntakeBatchStatus? status = Enum.TryParse<IntakeBatchStatus>(request.Status, true, out var parsed) ? parsed : null;
+        var batches = await unit.Batches.ListAsync(query =>
+        {
+            var filtered = status is { } wanted ? query.Where(item => item.Status == wanted) : query;
+            return filtered.OrderByDescending(item => item.CreatedAt).Take(500);
+        }, cancellationToken).ConfigureAwait(false);
+
+        var offerings = await IntakeOfferingReader.ReadAsync(sender, batches.Select(item => item.CourseOfferingId).Distinct().ToList(),
+            request.Actor.UserId, cancellationToken).ConfigureAwait(false);
+
+        var visible = batches.Where(batch => IntakeAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId))).ToList();
+        var scripts = (await IntakeViews.ScriptRowsAsync(unit, visible.Select(batch => batch.Id).ToList(), cancellationToken).ConfigureAwait(false))
+            .ToLookup(script => script.BatchId);
+
+        var titles = await IntakeViews.ExamTitlesAsync(sender, visible.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
+            .ConfigureAwait(false);
+
+        IReadOnlyList<BatchSummaryResponse> result = visible
+            .Select(batch => IntakeViews.ToSummary(batch, offerings.GetValueOrDefault(batch.CourseOfferingId), titles.GetValueOrDefault(batch.ExamId),
+                scripts[batch.Id].ToList()))
+            .ToList();
+
+        return AppResponses.Success(result);
+    }
+
+    public async Task<AppResponse<BatchDetailResponse>> Handle(GetBatchQuery request, CancellationToken cancellationToken)
+    {
+        var (batch, offering, problem) = await IntakeViews.LoadBatchAsync(unit, sender, request.Actor, request.BatchId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (problem is not null)
+        {
+            return AppResponses.Failure<BatchDetailResponse>(problem);
+        }
+
+        return AppResponses.Success(await IntakeViews.BatchDetailAsync(unit, sender, batch!, offering, request.Actor, cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task<AppResponse<IReadOnlyList<IntakeExamOptionResponse>>> Handle(GetIntakeExamsQuery request, CancellationToken cancellationToken)
+    {
+        var exams = (await sender.Send(new GetPublishedExamsForIntakeQuery(null), cancellationToken).ConfigureAwait(false)).Data ?? [];
+        var offerings = await IntakeOfferingReader.ReadAsync(sender, exams.Select(item => item.CourseOfferingId).Distinct().ToList(),
+            request.Actor.UserId, cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<IntakeExamOptionResponse> result = exams
+            .Where(exam => offerings.ContainsKey(exam.CourseOfferingId) && IntakeAccessRules.Allows(request.Actor, offerings[exam.CourseOfferingId]))
+            .Select(exam =>
+            {
+                var offering = offerings[exam.CourseOfferingId];
+                return new IntakeExamOptionResponse(exam.ExamId, exam.Title, exam.Kind, exam.CourseOfferingId, offering.CourseCode, offering.CourseTitle,
+                    offering.TermName, offering.GroupCode, exam.ScheduledOn, exam.SchemeVersion);
+            })
+            .ToList();
+
+        return AppResponses.Success(result);
+    }
+}

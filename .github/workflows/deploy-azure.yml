@@ -154,6 +154,7 @@ jobs:
           export ConnectionStrings__SharedConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__AcademicRegistryConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__AssessmentConnection="$DESIGN_CONNECTION"
+          export ConnectionStrings__IntakeConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__ControlPlaneConnection="$DESIGN_CONNECTION"
 
 
@@ -161,6 +162,7 @@ jobs:
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Shared${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-shared --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context AcademicRegistry${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-academicregistry --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Assessment${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-assessment --configuration Release
+          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Intake${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-intake --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ControlPlane${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-controlplane --configuration Release
 
       - name: Publish Blazor UI
@@ -282,6 +284,7 @@ jobs:
           export ConnectionStrings__SharedConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__AcademicRegistryConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__AssessmentConnection="$TARGET_CONNECTION_STRING"
+          export ConnectionStrings__IntakeConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__ControlPlaneConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__DefaultConnection="$TARGET_CONNECTION_STRING"
 
@@ -289,6 +292,7 @@ jobs:
           chmod +x ./api-app/efbundle-shared
           chmod +x ./api-app/efbundle-academicregistry
           chmod +x ./api-app/efbundle-assessment
+          chmod +x ./api-app/efbundle-intake
           chmod +x ./api-app/efbundle-controlplane
 
           run_bundle() {
@@ -330,6 +334,7 @@ jobs:
           run_bundle efbundle-shared
           run_bundle efbundle-academicregistry
           run_bundle efbundle-assessment
+          run_bundle efbundle-intake
 
       - name: Remove temporary database firewall rule
         if: always() && vars.AZURE_SQL_NETWORK_MODE == 'PublicRunner' && steps.db-firewall.outputs.rule_name != ''

@@ -1,7 +1,17 @@
+using System.ComponentModel.DataAnnotations;
+using DataAnnotationsValidator = System.ComponentModel.DataAnnotations.Validator;
 using LE.Application.Features.AcademicRegistry.Rosters.Contracts;
 using LE.Infrastructure.Features.AcademicRegistry.RosterImport;
 using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Infrastructure.Features.Assessment.Booklets;
+using LE.Application.Contracts.Interfaces.Common;
+using LE.Application.Features.Intake.Contracts;
+using LE.Domain.Shared.Contracts.Common;
+using LE.Infrastructure.Contracts.Implementations.Common.Scanning;
+using LE.Infrastructure.Features.Intake.Extraction;
+using LE.Infrastructure.Features.Intake.Processing;
+using LE.Infrastructure.Features.Intake.Reading;
+using LE.Infrastructure.Features.Intake.Storage;
 using LE.Domain.Shared;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -17,7 +27,6 @@ using FluentValidation;
 using System.Security.Claims;
 using LE.Persistence.Common.Configuration;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
-using LE.Application.Contracts.Interfaces.Common;
 using LE.Application.Features.IAM.Users.Contracts.Interfaces;
 using LE.Application.Features.Shared.FeatureFlags.Contracts.Interfaces;
 using LE.Application.Features.Shared.Notifications.Contracts.Interfaces;
@@ -25,7 +34,6 @@ using LE.Application.Features.Shared.Payments.Contracts.Interfaces;
 using LE.Application.Features.Shared.Reporting.Contracts.Interfaces;
 using LE.Domain.Features.IAM.Contracts;
 using LE.Domain.Shared.Contracts;
-using LE.Domain.Shared.Contracts.Common;
 using LE.Domain.Features.IAM.Users.Contracts.Repositories;
 using LE.Domain.Shared.Contracts.Repositories;
 using LE.Domain.Shared.Contracts.Settings;
@@ -114,6 +122,7 @@ public static class DependencyInjection
         services.AddOptions<AssessmentBookletSettings>().Bind(configuration.GetSection(AssessmentBookletSettings.SectionName));
         services.AddSingleton<IBookletQrSigner, HmacBookletQrSigner>();
         services.AddSingleton<IExamBookletRenderer, QuestPdfBookletRenderer>();
+        AddIntake(services, configuration);
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")
@@ -245,6 +254,45 @@ public static class DependencyInjection
         AddServices(services, authProviderSettings, messagingSettings, backgroundJobSettings);
 
         return services;
+    }
+
+    private static void AddIntake(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<IntakeScriptSettings>()
+            .Bind(configuration.GetSection(IntakeScriptSettings.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(settings => Enum.TryParse<ObjectStorageProvider>(settings.Provider, true, out var provider) && Enum.IsDefined(provider),
+                "IntakeScripts:Provider must be Local, Azurite or AzureBlob.")
+            .ValidateOnStart();
+
+        services.AddOptions<IntakeSettings>()
+            .Bind(configuration.GetSection(IntakeSettings.SectionName))
+            .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Extraction) && IsValid(settings.Extraction.Fake),
+                "Intake settings are out of range.")
+            .Validate(settings => Enum.TryParse<IntakeExtractionProvider>(settings.Extraction.Provider, true, out var provider) && Enum.IsDefined(provider)
+                && !int.TryParse(settings.Extraction.Provider, out _),
+                "Intake:Extraction:Provider must be Auto, Fake, PdfText, IronOcr or AzureDocumentIntelligence.")
+            .ValidateOnStart();
+
+        services.AddScoped<IModuleTenantDirectory, ModuleTenantDirectory>();
+        services.AddScoped<IIntakeScriptStorage, IntakeScriptStorage>();
+        services.AddSingleton<IFileScanner>(provider => new ClamAvFileScanner(
+            ClamAvKycDocumentScanner.Connection(provider.GetRequiredService<IOptions<KycDocumentSafetySettings>>().Value),
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ClamAvFileScanner>>()));
+
+        services.AddSingleton<ScriptPdfReader>();
+        services.AddScoped<FakeExtractor>();
+        services.AddScoped<PdfTextExtractor>();
+        services.AddScoped<IronOcrExtractor>();
+        services.AddScoped<AzureDocumentIntelligenceExtractor>();
+        services.AddScoped<IScriptExtractor, ScriptExtractorRouter>();
+        services.AddSingleton<IIntakeScriptProcessor, IntakeScriptProcessor>();
+        services.AddHostedService<IntakeProcessingWorker>();
+    }
+
+    private static bool IsValid(object settings)
+    {
+        return DataAnnotationsValidator.TryValidateObject(settings, new ValidationContext(settings), null, validateAllProperties: true);
     }
 
     private static IServiceCollection AddServices(

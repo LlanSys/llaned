@@ -1,0 +1,184 @@
+@page "/intake/scripts/{ScriptId:guid}"
+@attribute [Authorize(Policy = "Page:/intake/batches")]
+
+<PageTitle>Script</PageTitle>
+<section class="dashboard-page">
+    @if (_script is null)
+    {
+        <MudProgressLinear Indeterminate="true"
+                           Color="Color.Success" />
+    }
+    else
+    {
+        var summary = _script.Summary;
+        <MudButton Href="@($"/intake/batches/{summary.BatchId}")"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Batch</MudButton>
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@summary.FileName</h2>
+                    <MudText Typo="Typo.caption">
+                        @(summary.RegistrationNumber ?? "No student yet")@(string.IsNullOrWhiteSpace(summary.StudentName) ? string.Empty : " · " + summary.StudentName) ·
+                        @IntakeOptions.Label(summary.MatchMethod) · @summary.PageCount pages · @IntakeOptions.Label(summary.Status)
+                    </MudText>
+                </div>
+                @if (_script.Can.Resolve)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Replay"
+                               Disabled="_busy"
+                               OnClick="ReprocessAsync">Reprocess</MudButton>
+                }
+            </div>
+            <MudGrid Spacing="3">
+                <MudItem xs="12"
+                         md="6">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @foreach (var item in _script.Pages)
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="@(item.PageNumber == _page ? Variant.Filled : Variant.Outlined)"
+                                       Color="@(item.QrVerified ? Color.Default : Color.Warning)"
+                                       Disabled="@(!item.HasImage)"
+                                       OnClick="@(() => ShowPageAsync(item.PageNumber))">@item.PageNumber</MudButton>
+                        }
+                    </div>
+                    @if (_image is not null)
+                    {
+                        <img src="@_image"
+                             alt="@($"Page {_page}")"
+                             style="width: 100%; border: 1px solid var(--mud-palette-lines-default);" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption">Page images appear once the script has been scanned and read.</MudText>
+                    }
+                </MudItem>
+                <MudItem xs="12"
+                         md="6">
+                    @foreach (var exception in _script.Exceptions.Where(item => item.Status == "Open"))
+                    {
+                        <MudPaper Outlined="true"
+                                  Elevation="0"
+                                  Class="pa-3 mb-3">
+                            <MudText Typo="Typo.subtitle2">@IntakeOptions.Label(exception.Kind)</MudText>
+                            <MudText Typo="Typo.body2"
+                                     Class="mb-2">@exception.Detail</MudText>
+                            @if (_script.Can.Resolve)
+                            {
+                                @if (IsMatchProblem(exception.Kind))
+                                {
+                                    <MudAutocomplete T="MissingStudentResponse"
+                                                     @bind-Value="_student"
+                                                     SearchFunc="SearchStudentsAsync"
+                                                     ToStringFunc="@(student => student is null ? string.Empty : $"{student.RegistrationNumber} · {student.FullName}")"
+                                                     Label="Student"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Class="mb-2" />
+                                }
+                                @if (exception.Kind == "LowConfidence" && Answer(exception.AnswerId)is { } answer)
+                                {
+                                    <MudText Typo="Typo.caption">@answer.Label · read with @IntakeUi.Confidence(answer.Confidence) confidence</MudText>
+                                    <MudTextField @bind-Value="_corrections[exception.Id]"
+                                                  Label="Answer"
+                                                  Lines="4"
+                                                  Variant="Variant.Outlined"
+                                                  Margin="Margin.Dense"
+                                                  Class="mb-2" />
+                                }
+                                <MudTextField @bind-Value="_note"
+                                              Label="Note"
+                                              MaxLength="1000"
+                                              Variant="Variant.Outlined"
+                                              Margin="Margin.Dense"
+                                              Class="mb-2" />
+                                <div class="d-flex flex-wrap gap-2">
+                                    @if (IsMatchProblem(exception.Kind))
+                                    {
+                                        <MudButton Variant="Variant.Filled"
+                                                   Size="Size.Small"
+                                                   Color="Color.Success"
+                                                   StartIcon="@Icons.Material.Filled.Save"
+                                                   Disabled="@(_busy || _student is null)"
+                                                   OnClick="@(() => ResolveAsync(exception, "AssignStudent"))">Assign Student</MudButton>
+                                    }
+                                    @if (exception.Kind == "LowConfidence")
+                                    {
+                                        <MudButton Variant="Variant.Filled"
+                                                   Size="Size.Small"
+                                                   Color="Color.Success"
+                                                   StartIcon="@Icons.Material.Filled.Check"
+                                                   Disabled="_busy"
+                                                   OnClick="@(() => ResolveAsync(exception, "Accept"))">Accept</MudButton>
+                                        <MudButton Variant="Variant.Filled"
+                                                   Size="Size.Small"
+                                                   Color="Color.Success"
+                                                   StartIcon="@Icons.Material.Filled.Save"
+                                                   Disabled="_busy"
+                                                   OnClick="@(() => ResolveAsync(exception, "Correct"))">Correct</MudButton>
+                                    }
+                                    <MudButton Variant="Variant.Outlined"
+                                               Size="Size.Small"
+                                               Color="@(exception.Kind == "LowConfidence" ? Color.Default : Color.Error)"
+                                               Disabled="_busy"
+                                               OnClick="@(() => ResolveAsync(exception, "Dismiss"))">@(exception.Kind == "LowConfidence" ? "Dismiss" : "Exclude Script")</MudButton>
+                                </div>
+                            }
+                        </MudPaper>
+                    }
+                    <MudText Typo="Typo.subtitle2"
+                             Class="mb-1">Transcribed Answers</MudText>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_script.Answers"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Question</MudTh>
+                                <MudTh>Answer</MudTh>
+                                <MudTh>Confidence</MudTh>
+                                <MudTh>Pages</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@context.Label</MudTd>
+                                <MudTd>
+                                    <span style="white-space: pre-wrap;">@context.Text</span>
+                                    @if (context.IsVerified)
+                                    {
+                                        <MudText Typo="Typo.caption"
+                                                 Class="d-block">@(context.IsCorrected ? "Corrected by a person" : "Accepted by a person")</MudText>
+                                    }
+                                </MudTd>
+                                <MudTd>@IntakeUi.Confidence(context.Confidence)</MudTd>
+                                <MudTd>@context.PageRefs</MudTd>
+                            </RowTemplate>
+                            <NoRecordsContent>
+                                <MudText Class="pa-3">No answers read yet.</MudText>
+                            </NoRecordsContent>
+                        </MudTable>
+                    </div>
+                    @if (_script.Exceptions.Any(item => item.Status != "Open"))
+                    {
+                        <MudText Typo="Typo.subtitle2"
+                                 Class="mt-3 mb-1">Closed Exceptions</MudText>
+                        @foreach (var exception in _script.Exceptions.Where(item => item.Status != "Open"))
+                        {
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">
+                                @IntakeOptions.Label(exception.Kind) · @IntakeOptions.Label(exception.Resolution) ·
+                                @(exception.ResolvedAt is { } at ? Presentation.FormatInstant(at) : string.Empty)
+                                @(string.IsNullOrWhiteSpace(exception.ResolutionNote) ? string.Empty : " · " + exception.ResolutionNote)
+                            </MudText>
+                        }
+                    }
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    }
+</section>

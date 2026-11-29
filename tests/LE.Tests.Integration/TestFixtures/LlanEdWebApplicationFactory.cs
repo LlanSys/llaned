@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Hosting;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
+using LE.Application.Contracts.Interfaces.Common;
+using LE.Infrastructure.Features.Intake.Processing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Security.Cryptography;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -10,6 +13,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
+using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -53,6 +57,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     private readonly string _kycKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     internal Uri MailpitApi => new($"http://{_mailpit.Hostname}:{_mailpit.GetMappedPublicPort(8025)}");
     private string _containerConnectionString = string.Empty;
+    private readonly string _intakeRoot = Path.Combine(Path.GetTempPath(), $"le-intake-tests-{Guid.CreateVersion7():N}");
 
     public LlanEdWebApplicationFactory()
     {
@@ -77,6 +82,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(1025)).Build();
 
         IDatabaseContainer? container = null;
+
         if (DatabaseProviders.Is(DatabaseProvider, DatabaseProviders.PostgreSql))
         {
             container = new PostgreSqlBuilder()
@@ -142,7 +148,12 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             ["KycDocuments:ConnectionString"] = $"DefaultEndpointsProtocol=http;AccountName=sttest;AccountKey={_kycKey};BlobEndpoint=http://{_kycStorage.Hostname}:{_kycStorage.GetMappedPublicPort(10000)}/sttest;",
             ["KycDocuments:ContainerName"] = "test-kyc-evidence",
             ["KycDocuments:ErasureLedgerContainerName"] = "test-kyc-ledger",
-            ["KycDocuments:ContainerUri"] = ""
+            ["KycDocuments:ContainerUri"] = "",
+            ["IntakeScripts:Provider"] = "Local",
+            ["IntakeScripts:LocalRootPath"] = _intakeRoot,
+            ["Intake:Processing:Enabled"] = "false",
+            ["Intake:Extraction:Provider"] = "Fake",
+            ["Intake:Extraction:PreferTextLayer"] = "false"
         }));
 
         builder.ConfigureTestServices(services =>
@@ -150,10 +161,14 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             // Storage tests explicitly drain the durable processor with their own isolated scanner/storage.
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
-                && item.ImplementationType == typeof(KycDocumentSafetyWorker)).ToArray())
+                && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker))).ToArray())
             {
                 services.Remove(hosted);
             }
+
+            // Intake tests drive the processor directly with a scanner stand-in; no ClamAV or OCR vendor is called.
+            services.RemoveAll<IFileScanner>();
+            services.AddSingleton<IFileScanner, FakeFileScanner>();
 
             // ── 1. Auth: replace real JWT/Cookie stack with test-header-based handler ──
             services.AddAuthentication(options =>
@@ -191,6 +206,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 RewireDbContext<SharedDBContext, SharedPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<AcademicRegistryDBContext, AcademicRegistryPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<AssessmentDBContext, AssessmentPostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<IntakeDBContext, IntakePostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -277,6 +293,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AssessmentDBContext>());
+        await CreateTablesAsync(sp.GetRequiredService<IntakeDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 
@@ -287,6 +304,11 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await _mailpit.DisposeAsync();
         await _dbContainer.StopAsync();
         await _dbContainer.DisposeAsync();
+
+        if (Directory.Exists(_intakeRoot))
+        {
+            Directory.Delete(_intakeRoot, recursive: true);
+        }
     }
 
     /// <summary>

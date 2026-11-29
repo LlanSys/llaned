@@ -1,0 +1,169 @@
+@page "/intake/batches"
+@attribute [Authorize(Policy = "Page:/intake/batches")]
+
+<PageTitle>Script Intake</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Script Intake</h2>
+            @if (Access.Can(IntakeAccess.Upload))
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="BeginCreateAsync">New Batch</MudButton>
+            }
+        </div>
+        <div class="list-toolbar">
+            <MudSelect T="string"
+                       Value="_status"
+                       ValueChanged="FilterAsync"
+                       Label="Status"
+                       Placeholder="All statuses"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var status in IntakeOptions.BatchStatuses)
+                {
+                    <MudSelectItem T="string"
+                                   Value="@status">@IntakeOptions.Label(status)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        @if (_creating)
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">New Batch</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12"
+                             md="6">
+                        <MudSelect T="Guid"
+                                   @bind-Value="_create.ExamId"
+                                   Label="Published Exam"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            @foreach (var exam in _exams)
+                            {
+                                <MudSelectItem T="Guid"
+                                               Value="@exam.ExamId">@($"{exam.CourseCode} · {exam.Title} · {exam.TermName} · Group {exam.GroupCode}")</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6"
+                             md="3">
+                        <MudSelect T="string"
+                                   @bind-Value="_create.PaperKind"
+                                   Label="Paper"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            @foreach (var kind in IntakeOptions.PaperKinds)
+                            {
+                                <MudSelectItem T="string"
+                                               Value="@kind">@IntakeOptions.Label(kind)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6"
+                             md="3">
+                        <MudNumericField T="int"
+                                         @bind-Value="_create.ExpectedScriptCount"
+                                         Label="Expected Scripts"
+                                         Min="1"
+                                         Max="5000"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudTextField @bind-Value="_create.Venue"
+                                      Label="Venue"
+                                      MaxLength="120"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudDatePicker Date="SittingDate"
+                                       DateChanged="OnSittingDateChanged"
+                                       Label="Sitting Date"
+                                       DateFormat="@Presentation.PickerDateFormat"
+                                       Culture="@Presentation.Culture"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+                @if (_exams.Count == 0)
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block mt-2">No published exams are available for offerings you take scripts for.</MudText>
+                }
+                <div class="d-flex gap-2 mt-3">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="_saving"
+                               OnClick="CreateAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => _creating = false)">Cancel</MudButton>
+                </div>
+            </MudPaper>
+        }
+        <div class="st-table-scroll">
+            <MudTable Items="_items"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Course</MudTh>
+                    <MudTh>Exam</MudTh>
+                    <MudTh>Sitting</MudTh>
+                    <MudTh>Scripts</MudTh>
+                    <MudTh>Exceptions</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <strong>@context.CourseCode</strong>
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@context.TermName · Group @context.GroupCode</MudText>
+                    </MudTd>
+                    <MudTd>@context.ExamTitle</MudTd>
+                    <MudTd>
+                        @Presentation.FormatDate(context.SittingDate)
+                        @if (!string.IsNullOrWhiteSpace(context.Venue))
+                        {
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">@context.Venue</MudText>
+                        }
+                    </MudTd>
+                    <MudTd>@context.ReceivedScriptCount / @context.ExpectedScriptCount</MudTd>
+                    <MudTd>@context.OpenExceptionCount</MudTd>
+                    <MudTd>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="@IntakeUi.StatusColor(context.Status)">@IntakeOptions.Label(context.Status)</MudChip>
+                    </MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       title="Open"
+                                       Href="@($"/intake/batches/{context.Id}")" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No batches yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</section>

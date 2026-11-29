@@ -435,3 +435,6 @@ ef_env.txt
 # Local acceptance reports and temporary working files
 /output/
 /tmp/
+
+# Local private object storage (intake scripts) written by the API in Development
+**/App_Data/

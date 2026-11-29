@@ -18,6 +18,7 @@ using LE.Infrastructure.Features.IAM.Users.Seeding;
 using LE.Infrastructure.Middleware;
 using LE.Persistence.Features.AcademicRegistry.Extensions;
 using LE.Persistence.Features.Assessment.Extensions;
+using LE.Persistence.Features.Intake.Extensions;
 using LE.Persistence.Features.ControlPlane.Extensions;
 using LE.Persistence.Features.Shared.Extensions;
 
@@ -124,6 +125,7 @@ try
     builder.Services.AddControlPlanePersistence(builder.Configuration, builder.Environment);
     builder.Services.AddAcademicRegistryPersistence(builder.Configuration, builder.Environment);
     builder.Services.AddAssessmentPersistence(builder.Configuration, builder.Environment);
+    builder.Services.AddIntakePersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();
 
@@ -270,6 +272,7 @@ try
     {
         var databaseSettings = (builder.Configuration.GetSection(DatabaseSettings.SectionName).Get<DatabaseSettings>()
             ?? new DatabaseSettings()).EnsureSupported();
+
         if (databaseSettings.Is(DatabaseProviders.PostgreSql))
         {
             healthChecks.AddCheck<PostgreSqlHealthCheck>("database", tags: ["ready", "dependency"]);

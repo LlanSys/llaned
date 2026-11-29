@@ -65,9 +65,11 @@ internal sealed class GetExamBookletHandler(
 
         var sections = exam.OrderedSections.Select(section => new BookletSection(section.Title, section.Instructions, section.RequiredAnswers,
             section.Questions.Count, section.OrderedQuestions.Select(question => Map(question)).ToList())).ToList();
+
         var document = new BookletDocument(exam.Id, Math.Max(exam.CurrentSchemeVersion, 1), TenantShort(tenant.TenantId), offering.CourseCode,
             offering.CourseTitle, offering.TermName, offering.GroupCode, exam.Title, exam.Kind.ToString(), exam.DurationMinutes,
             exam.ScheduledOn?.ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("en-GB")), exam.Instructions, exam.TotalMarks, sections, students);
+
         var content = renderer.Render(document);
         var name = students.Count == 1 ? $"{offering.CourseCode}-{students[0].RegistrationNumber}" : $"{offering.CourseCode}-{exam.Title}-booklets";
         return AppResponses.Success(new BookletFile(content, SafeFileName(name) + ".pdf", students.Count));
@@ -98,13 +100,17 @@ internal sealed class GetExamBookletHandler(
             children.Count > 0 ? 0 : AnswerLines(part.Type, part.MaxMarks), children);
     }
 
-    /// <summary>Answer space by type and marks: choices are ticked; written answers get roughly two lines per mark.</summary>
-    private static int AnswerLines(QuestionType type, decimal marks)
+    /// <summary>
+    /// Answer space by type and marks: choices are ticked; numeric answers get two lines; short answers get a line
+    /// per mark (two to eight); longer written answers get roughly two lines per mark.
+    /// </summary>
+    internal static int AnswerLines(QuestionType type, decimal marks)
     {
         return type switch
         {
             QuestionType.Mcq or QuestionType.MultiSelect or QuestionType.TrueFalse => 0,
-            QuestionType.ShortText or QuestionType.Numeric => 2,
+            QuestionType.Numeric => 2,
+            QuestionType.ShortText => (int)Math.Clamp(Math.Ceiling(marks), 2, 8),
             _ => (int)Math.Clamp(Math.Ceiling(marks * 2), 4, 40)
         };
     }

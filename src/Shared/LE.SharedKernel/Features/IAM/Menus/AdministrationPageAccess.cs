@@ -28,6 +28,7 @@ public static class AdministrationPageAccess
             "/academic/offerings" => keys.Contains("course-offerings.view"),
             "/academic/rosters" => keys.Contains("rosters.view"),
             "/assessment/exams" => keys.Contains("exams.view"),
+            "/intake/batches" or "/intake/exceptions" => keys.Contains("intake.view"),
             _ => true
         };
     }

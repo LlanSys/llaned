@@ -260,9 +260,18 @@ booklets with QR decode, `/marking` regression).
 
 ### Phase 3: Intake
 
-- [ ] Batch manifest and upload checks.
-- [ ] Script storage, QR matching, exception queue.
-- [ ] `IScriptExtractor` with a text-PDF adapter and one handwriting adapter.
+- [x] Batch manifest and upload checks.
+- [x] Script storage, QR matching, exception queue.
+- [x] `IScriptExtractor` with a text-PDF adapter and one handwriting adapter.
+
+The model, pipeline, QR rules, providers, cost limits and secrets are in [intake.md](intake.md). The approved
+implementation plan is kept for reference in [phase-3-intake-plan.md](phase-3-intake-plan.md). The OCR decision
+is resolved: IronOCR (handwriting reader) is the handwriting adapter now, Azure AI Document Intelligence
+(`prebuilt-read`) is implemented and off until enabled, and PdfPig reads text-layer PDFs.
+
+*Gate (2026-11-29, automated part):* architecture, unit and integration tests pass; package policy and format
+checks are clean. Still open before merge: the local Docker stack refresh with `InitialIntake`, the browser
+walkthrough in the plan, and a manual IronOCR smoke check against the sandbox licence.
 
 ### Phase 4: Grading
 
@@ -288,7 +297,7 @@ booklets with QR decode, `/marking` regression).
 
 | Decision | Needed by |
 |---|---|
-| OCR/handwriting provider and per-page cost limits | Phase 3 |
+| OCR/handwriting provider and per-page cost limits | Phase 3 (resolved: IronOCR now, Azure Document Intelligence ready; see intake.md) |
 | AI model provider and data region | Phase 4 |
 | Offline roles, retention and wipe policy | Phase 5 |
 | Moderation workflow detail (sampling, second marking) | Phase 5 |

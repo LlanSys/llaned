@@ -10,7 +10,10 @@ internal sealed class BackendApiSettings
     [Url]
     public string BaseUrl { get; init; } = string.Empty;
 
-    public string? PublicBaseUrl { get; init; }
+    public string? PublicBaseUrl
+    {
+        get; init;
+    }
 
     [Required]
     public string TenantHeaderName { get; init; } = "X-Tenant-Id";
@@ -43,6 +46,14 @@ internal sealed class BackendApiEndpoints
 
     [Required]
     public AssessmentEndpointSettings Assessment { get; init; } = new();
+
+    [Required]
+    public IntakeEndpointSettings Intake { get; init; } = new();
+}
+
+internal sealed class IntakeEndpointSettings
+{
+    public string Root { get; init; } = "api/v{version}/intake";
 }
 
 internal sealed class AssessmentEndpointSettings

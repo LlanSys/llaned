@@ -374,6 +374,10 @@ Follow [Azure CI/CD Configuration](azure-cicd-configuration.md) for the complete
 
 Configure `KycDocumentSafety` for the central API host. Local native defaults are `localhost:13315`; Compose supplies private `clamav:3310`. Keep the host port loopback-only, persistent current signatures, UTC, encrypted/limit alerts and fail-closed outcomes. The platform-owning runtime processes the queue; dedicated customer runtimes cannot claim it. A deployed storage container alone does not provide scanning. Review [configuration, upgrade and failure handling](account-admission-and-kyc-safety.md) before deploying or renaming a downstream application.
 
+## Intake scripts and extraction
+
+Intake reuses the `KycDocumentSafety` ClamAV daemon for script scans; scripts stay unread until they scan clean. Configure `IntakeScripts` storage per environment (`Local` only for Development, `Azurite` with `ConnectionString`, or `AzureBlob` with `ContainerUri` and managed identity on a private container). `Intake:Processing:Enabled` runs the background worker. Extraction secrets are optional and belong in user-secrets or Key Vault (`Intake--Extraction--IronOcr--LicenseKey`, `Intake--Extraction--AzureDocumentIntelligence--Endpoint`, `...--Key` with `Enabled=true`). With neither set, `Provider=Auto` reads only text-layer PDFs and every handwritten answer goes to the exception queue. See [intake.md](../architecture/intake.md).
+
 ## Tenant frontend addresses
 
 Configure `Tenant:CentralFrontendOrigins` for shared frontend entry points, register each unique company app address in Control Panel > Tenants > App Address, and apply both-provider ControlPlane migration parity. DNS/TLS/ingress must serve the mapped origin. Validate frontend metadata against the signed tenant; it grants no authority. Follow the [company address checklist](tenant-branding-and-sign-in.md#company-app-addresses).

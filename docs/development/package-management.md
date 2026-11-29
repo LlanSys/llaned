@@ -12,6 +12,8 @@ The initial central-management migration aligned Microsoft.Extensions.Configurat
 
 All project targets remain net10.0. The root SDK selector is lowercase global.json in Git and Docker, with stable .NET 10 and latestFeature roll-forward within 10.0. CI installs 10.0.x; application SDK/runtime container images use 10.0. Update installed runtimes and rebuild images as servicing patches are released.
 
+Intake adds Docnet.Core (PDFium rasterising, MIT), ZXing.Net (QR decoding from raw bytes, Apache-2.0), PdfPig (text layers, Apache-2.0; the stable package id is `PdfPig`, not `UglyToad.PdfPig`), Azure.AI.DocumentIntelligence and IronOCR. IronOCR is commercial (licence key from configuration) and ships OS-specific natives in separate packages with one managed assembly, so LE.Infrastructure references `IronOcr.Linux` when building on Linux and `IronOcr` elsewhere. Its graph brings SixLabors.ImageSharp 4.x, whose Six Labors Split Licence applies alongside IronOCR's own terms. No System.Drawing dependency is used.
+
 ## Restore and verify
 
 Run from the repository root after completing package edits:

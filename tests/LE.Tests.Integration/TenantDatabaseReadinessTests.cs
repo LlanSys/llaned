@@ -22,6 +22,7 @@ using LE.Infrastructure.Features.ControlPlane.Provisioning;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
+using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.Tests.Integration.TestFixtures;
 
@@ -44,6 +45,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             ["ConnectionStrings:DefaultConnection"] = sourceConnection,
             ["DatabaseSettings:Provider"] = providerName
         }).Build();
+
         var tenantId = Guid.CreateVersion7();
         var otherId = Guid.CreateVersion7();
         var current = Substitute.For<ICurrentTenantProvider>();
@@ -61,6 +63,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             .AddScoped<ITenantDatabaseReadiness, TenantDatabaseReadiness>()
             .AddScoped<ITenantConnectionResolver, TenantConnectionResolver>()
             .AddMediatR(options => options.RegisterServicesFromAssemblyContaining<MigrateTenantStampCommand>());
+
         collection.AddControlPlanePersistence(configuration, environment);
         await using var services = collection.BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
@@ -74,6 +77,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             IsolationTier = IsolationTier.Isolated,
             DatabaseProvider = providerName
         };
+
         control.DeploymentStamps.Add(targetStamp);
         var pooledStamp = await control.DeploymentStamps.SingleAsync();
         pooledStamp.DatabaseProvider = providerName;
@@ -88,6 +92,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             DatabaseProvider = providerName,
             DatabaseConnectionString = encryption.Encrypt(sourceConnection)
         };
+
         tenant.Approve("fixture", DateTimeOffset.UnixEpoch, "review");
         tenant.MarkAsActive();
         var other = new Tenant
@@ -99,6 +104,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             CreatedBy = "fixture",
             DeploymentStampId = pooledStamp.Id
         };
+
         other.Approve("fixture", DateTimeOffset.UnixEpoch, "review");
         other.MarkAsActive();
         control.Tenants.AddRange(tenant, other);
@@ -126,7 +132,11 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         Assert.Equal(pooledStamp.Id, tenant.DeploymentStampId);
         tenant.Suspend();
         await control.SaveChangesAsync();
-        Assert.False((await sender.Send(move with { NewDatabaseConnectionString = sourceConnection })).IsSuccess);
+        Assert.False((await sender.Send(move with
+        {
+            NewDatabaseConnectionString = sourceConnection
+        })).IsSuccess);
+
         Assert.Equal(pooledStamp.Id, tenant.DeploymentStampId);
         Assert.True((await sender.Send(move)).IsSuccess);
         Assert.Equal("https://isolated.example.test", tenant.ClientOrigin);
@@ -139,6 +149,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             DeploymentStampId = targetStamp.Id,
             ExclusiveStampId = targetStamp.Id
         };
+
         control.Tenants.Add(competitor);
         await Assert.ThrowsAsync<DbUpdateException>(() => control.SaveChangesAsync());
         control.Entry(competitor).State = EntityState.Detached;
@@ -149,6 +160,7 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         {
             await using var routed = CreateIam(sourceConnection, providerName, current,
                 new TenantConnectionInterceptor(routedScope.ServiceProvider));
+
             Assert.Equal("owner", (await routed.Users.SingleAsync()).UserName);
 
             Assert.Equal(targetName, routed.Database.GetDbConnection().Database);
@@ -159,10 +171,12 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         Assert.True((await sender.Send(new MigrateTenantStampCommand(tenantId, pooledStamp.Id, sourceConnection, "https://pooled.example.test"))).IsSuccess);
         tenant.Reactivate(TimeProvider.System.GetUtcNow());
         await control.SaveChangesAsync();
+
         await using (var routedScope = services.CreateAsyncScope())
         {
             await using var routed = CreateIam(targetConnection, providerName, current,
                 new TenantConnectionInterceptor(routedScope.ServiceProvider));
+
             Assert.Equal("owner", (await routed.Users.SingleAsync()).UserName);
             Assert.Equal(sourceName, routed.Database.GetDbConnection().Database);
         }
@@ -178,7 +192,11 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         {
             var options = new DbContextOptionsBuilder<IamPostgreSqlDBContext>()
                 .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_IAM"));
-            if (interceptor is not null) { options.AddInterceptors(interceptor); }
+
+            if (interceptor is not null)
+            {
+                options.AddInterceptors(interceptor);
+            }
             return new IamPostgreSqlDBContext(options.Options, TimeProvider.System, tenant);
         }
         throw new NotSupportedException(provider);
@@ -189,11 +207,18 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         await using var context = new AcademicRegistryPostgreSqlDBContext(new DbContextOptionsBuilder<AcademicRegistryPostgreSqlDBContext>()
             .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_AcademicRegistry")).Options,
             TimeProvider.System, null!, null!);
+
         await context.Database.MigrateAsync();
         await using var assessment = new AssessmentPostgreSqlDBContext(new DbContextOptionsBuilder<AssessmentPostgreSqlDBContext>()
             .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Assessment")).Options,
             TimeProvider.System, null!, null!);
+
         await assessment.Database.MigrateAsync();
+        await using var intake = new IntakePostgreSqlDBContext(new DbContextOptionsBuilder<IntakePostgreSqlDBContext>()
+            .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Intake")).Options,
+            TimeProvider.System, null!, null!);
+
+        await intake.Database.MigrateAsync();
     }
 
     private static SharedDBContext CreateShared(string connection, string provider)
@@ -218,15 +243,17 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         Assert.False((await readiness.VerifyAsync(tenant, connection, provider, CancellationToken.None)).IsSuccess);
 
         IamDBContext? iamCreated = null;
+
         if (fixture is PostgreSqlDbFixture)
         {
-            iamCreated = new IamPostgreSqlDBContext(new DbContextOptionsBuilder<IamPostgreSqlDBContext>() .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_IAM")).Options, TimeProvider.System);
+            iamCreated = new IamPostgreSqlDBContext(new DbContextOptionsBuilder<IamPostgreSqlDBContext>().UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_IAM")).Options, TimeProvider.System);
         }
         await using IamDBContext iam = iamCreated ?? throw TestDatabaseProvider.Unsupported(fixture);
         SharedDBContext? sharedCreated = null;
+
         if (fixture is PostgreSqlDbFixture)
         {
-            sharedCreated = new SharedPostgreSqlDBContext(new DbContextOptionsBuilder<SharedPostgreSqlDBContext>() .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Shared")).Options, TimeProvider.System, null!, null!);
+            sharedCreated = new SharedPostgreSqlDBContext(new DbContextOptionsBuilder<SharedPostgreSqlDBContext>().UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Shared")).Options, TimeProvider.System, null!, null!);
         }
         await using SharedDBContext shared = sharedCreated ?? throw TestDatabaseProvider.Unsupported(fixture);
         await iam.Database.MigrateAsync();
