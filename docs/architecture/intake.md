@@ -95,7 +95,7 @@ workspaces without the intake module. Give an exams officer intake rights by als
 |---|---|
 | `Auto` (default) | IronOCR when its licence key is set, else Azure Document Intelligence when enabled and configured, else PdfText. |
 | `PdfText` | PdfPig text layer. No vendor call; full confidence. Also used for any script whose every page has a text layer while `PreferTextLayer` is true. |
-| `IronOcr` | IronOCR, locally (no network call). `Mode` is `Handwriting` (IronOCR's handwriting reader, the default) or `Printed`. |
+| `IronOcr` | IronOCR, locally (no network call). `Mode` is `Handwriting` (the default) or `Printed`. Handwriting mode reads each page twice: a printed pass finds the booklet's labels and stems with their positions, then one handwriting pass over the page keeps only the lines in the strips between them (`AnswerBandPlanner`). IronOCR's handwriting reader alone misses the printed labels, so every answer would come back empty. `Printed` uses the printed pass only. |
 | `AzureDocumentIntelligence` | `prebuilt-read` on the original PDF; each line's lowest word confidence. Off unless `Enabled`. |
 | `Fake` | Deterministic answers for tests and CI. |
 
@@ -131,7 +131,15 @@ The scanner reuses `KycDocumentSafety:Host`/`Port`/`UseTls` (one ClamAV daemon p
 key is `AssessmentBooklets:QrSigningKey`; intake verifies with the same key, so it must not change while booklets
 are in circulation.
 
-To try IronOCR locally:
+To try IronOCR in the local Docker stack, set the key in the gitignored `ops/local/.env`, then recreate the API container:
+
+```text
+APP_INTAKE_IRONOCR_LICENSE_KEY=<your IronSuite key>
+# Optional: false sends PDFs that already have text (such as downloaded booklets) to IronOCR too.
+APP_INTAKE_PREFER_TEXT_LAYER=true
+```
+
+When the API runs outside Docker (`dotnet run`), use user-secrets instead:
 
 ```powershell
 dotnet user-secrets set "Intake:Extraction:IronOcr:LicenseKey" "<your IronSuite key>" --project src/Backend/Api/LE.Api
