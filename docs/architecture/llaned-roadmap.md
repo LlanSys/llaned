@@ -222,7 +222,8 @@ Phase 1: render a shared RCL screen inside the Interactive Server area (the firs
 - [x] Roster import (CSV only; Excel deferred) with validation and an import report.
 - [x] Architecture, unit and integration tests, including tenant isolation.
 
-The model, rules and CSV format are in [academic-registry.md](academic-registry.md).
+The model, rules and CSV format are in [academic-registry.md](academic-registry.md). The approved
+implementation plan is kept for reference in [phase-1-academic-registry-plan.md](phase-1-academic-registry-plan.md).
 
 *Gate (2026-11-27):* architecture (72), unit (330) and integration (114, 1 skipped) tests pass. In the local
 Docker stack, a signed-in workspace admin created a faculty, department (with a head of department chosen
