@@ -1,0 +1,140 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 my-2">
+    <MudGrid Spacing="2">
+        <MudItem xs="4"
+                 sm="2">
+            <MudTextField @bind-Value="Model.Number"
+                          Label="Number"
+                          Margin="Margin.Dense"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="8"
+                 sm="4">
+            <MudSelect @bind-Value="Model.Type"
+                       Label="Type"
+                       Margin="Margin.Dense"
+                       Variant="Variant.Outlined">
+                @foreach (var type in AssessmentOptions.QuestionTypes)
+                {
+                    <MudSelectItem Value="@type">@AssessmentOptions.Label(type)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="6"
+                 sm="3">
+            <MudNumericField @bind-Value="Model.MaxMarks"
+                             Label="Marks"
+                             Min="0.5m"
+                             Margin="Margin.Dense"
+                             Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="6"
+                 sm="3">
+            <MudNumericField @bind-Value="Model.Order"
+                             Label="Order"
+                             Margin="Margin.Dense"
+                             Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField @bind-Value="Model.Stem"
+                          Label="Question"
+                          Lines="3"
+                          Margin="Margin.Dense"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+        @if (IsChoice(Model.Type))
+        {
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_options"
+                              Label="Options (One Per Line; Labelled A, B, C…)"
+                              Lines="4"
+                              Margin="Margin.Dense"
+                              Variant="Variant.Outlined" />
+            </MudItem>
+        }
+        @if (Model.Type == "Structured")
+        {
+            <MudItem xs="12">
+                <MudText Typo="Typo.subtitle2">Parts (level 0 = (a), level 1 = (i) under the part above)</MudText>
+                <MudText Typo="Typo.caption"
+                         Color="@(PartsTotal == Model.MaxMarks ? Color.Success : Color.Warning)">Top-level parts total @PartsTotal.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) of @Model.MaxMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) marks</MudText>
+                @foreach (var row in _parts)
+                {
+                    <MudGrid Spacing="1"
+                             Class="mb-1">
+                        <MudItem xs="3"
+                                 sm="1">
+                            <MudNumericField @bind-Value="row.Level"
+                                             Label="Level"
+                                             Min="0"
+                                             Max="2"
+                                             Margin="Margin.Dense"
+                                             Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="3"
+                                 sm="1">
+                            <MudTextField @bind-Value="row.Label"
+                                          Label="Label"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="6"
+                                 sm="2">
+                            <MudSelect @bind-Value="row.Type"
+                                       Label="Type"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined">
+                                @foreach (var type in AssessmentOptions.PartTypes)
+                                {
+                                    <MudSelectItem Value="@type">@AssessmentOptions.Label(type)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="4"
+                                 sm="1">
+                            <MudNumericField @bind-Value="row.MaxMarks"
+                                             Label="Marks"
+                                             Margin="Margin.Dense"
+                                             Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="8"
+                                 sm="4">
+                            <MudTextField @bind-Value="row.Stem"
+                                          Label="Text"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="10"
+                                 sm="2">
+                            <MudTextField @bind-Value="row.Options"
+                                          Label="Options (One Per Line)"
+                                          Lines="2"
+                                          Disabled="@(!IsChoice(row.Type))"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" />
+                        </MudItem>
+                        <MudItem xs="2"
+                                 sm="1">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           title="Remove part"
+                                           OnClick="@(() => _parts.Remove(row))" />
+                        </MudItem>
+                    </MudGrid>
+                }
+                <MudButton Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="AddPart">Add Part</MudButton>
+            </MudItem>
+        }
+    </MudGrid>
+    <div class="d-flex gap-2 mt-2">
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Success"
+                   StartIcon="@Icons.Material.Filled.Save"
+                   OnClick="SaveAsync">Save</MudButton>
+        <MudButton Variant="Variant.Text"
+                   OnClick="Cancelled">Cancel</MudButton>
+    </div>
+</MudPaper>

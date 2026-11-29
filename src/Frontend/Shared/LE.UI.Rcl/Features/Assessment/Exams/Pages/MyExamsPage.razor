@@ -1,0 +1,95 @@
+@page "/assessment/exams"
+@attribute [Authorize(Policy = "Page:/assessment/exams")]
+
+<PageTitle>Exams</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Exams</h2>
+            @if (Access.Can(AssessmentAccess.Author))
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="BeginCreateAsync">Add Exam</MudButton>
+            }
+        </div>
+        <div class="list-toolbar">
+            <MudSelect T="string"
+                       Value="_status"
+                       ValueChanged="FilterAsync"
+                       Label="Status"
+                       Placeholder="All statuses"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var status in AssessmentOptions.ExamStatuses)
+                {
+                    <MudSelectItem T="string"
+                                   Value="@status">@AssessmentOptions.Label(status)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        @if (_creating)
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">New Exam</MudText>
+                <ExamDetailsForm Model="_create"
+                                 Offerings="_offerings"
+                                 ShowOffering="true" />
+                <div class="d-flex gap-2 mt-3">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="_saving"
+                               OnClick="CreateAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => _creating = false)">Cancel</MudButton>
+                </div>
+            </MudPaper>
+        }
+        <div class="st-table-scroll">
+            <MudTable Items="_items"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Course</MudTh>
+                    <MudTh>Exam</MudTh>
+                    <MudTh>Kind</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh>Marks</MudTh>
+                    <MudTh>Date</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <strong>@context.CourseCode</strong>
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@context.TermName · Group @context.GroupCode</MudText>
+                    </MudTd>
+                    <MudTd>@context.Title</MudTd>
+                    <MudTd>@AssessmentOptions.Label(context.Kind)</MudTd>
+                    <MudTd>@AssessmentOptions.Label(context.Status)</MudTd>
+                    <MudTd>@context.TotalMarks.ToString("0.##", Presentation.Culture)</MudTd>
+                    <MudTd>@(context.ScheduledOn is { } date ? Presentation.FormatDate(date) : string.Empty)</MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       title="Open"
+                                       Href="@($"/assessment/exams/{context.Id}")" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No exams yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</section>

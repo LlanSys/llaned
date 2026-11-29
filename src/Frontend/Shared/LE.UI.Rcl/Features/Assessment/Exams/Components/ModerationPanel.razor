@@ -1,0 +1,68 @@
+<MudGrid Spacing="3">
+    <MudItem xs="12"
+             md="7">
+        <MudText Typo="Typo.subtitle2"
+                 Class="mb-1">Questions And Expected Answers</MudText>
+        @foreach (var target in Exam.Targets)
+        {
+            <MudText Typo="Typo.body2">
+                <strong>@target.Label</strong> [@target.MaxMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)]:
+                @Expected(target)
+            </MudText>
+        }
+    </MudItem>
+    <MudItem xs="12"
+             md="5">
+        <MudText Typo="Typo.subtitle2"
+                 Class="mb-1">Workflow</MudText>
+        <MudTextField @bind-Value="_comment"
+                      Label="Comment"
+                      Lines="3"
+                      Margin="Margin.Dense"
+                      Variant="Variant.Outlined" />
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            @if (Exam.Can.Author && Exam.Summary.Status is "Draft" or "ChangesRequested")
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="@(() => ActAsync("submit"))">Submit For Moderation</MudButton>
+            }
+            @if (Exam.Can.Moderate && Exam.Summary.Status == "InModeration")
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Success"
+                           OnClick="@(() => ActAsync("approve"))">Approve</MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Warning"
+                           OnClick="@(() => ActAsync("request-changes"))">Request Changes</MudButton>
+            }
+            @if (Exam.Can.Publish && Exam.Summary.Status == "Approved")
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Success"
+                           OnClick="@(() => ActAsync("publish"))">Publish</MudButton>
+            }
+        </div>
+        <MudText Typo="Typo.subtitle2"
+                 Class="mt-4 mb-1">History</MudText>
+        @foreach (var entry in Exam.Log.Reverse())
+        {
+            <MudText Typo="Typo.body2">
+                <strong>@Action(entry.Action)</strong> · @Name(entry.ActorId) · @Presentation.FormatInstant(entry.At)
+                @if (entry.SchemeVersion is { } version)
+                {
+                    <span> · scheme v@(version)</span>
+                }
+            </MudText>
+            @if (!string.IsNullOrWhiteSpace(entry.Comment))
+            {
+                <MudText Typo="Typo.caption"
+                         Class="d-block ml-3 mb-1">@entry.Comment</MudText>
+            }
+        }
+        @if (Exam.Log.Count == 0)
+        {
+            <MudText Typo="Typo.caption">No workflow steps yet.</MudText>
+        }
+    </MudItem>
+</MudGrid>

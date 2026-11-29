@@ -1,0 +1,16 @@
+<div>
+    <MudText Typo="Typo.body2">
+        <strong>@Question.Number.</strong> @Question.Stem
+        <span class="mud-text-secondary"> [@Question.MaxMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) · @AssessmentOptions.Label(Question.Type)]</span>
+    </MudText>
+    @foreach (var option in Question.Options)
+    {
+        <MudText Typo="Typo.caption"
+                 Class="d-block ml-4">@option.Label. @option.Text</MudText>
+    }
+    @foreach (var part in Question.Parts)
+    {
+        <PartView Part="part"
+                  Depth="1" />
+    }
+</div>

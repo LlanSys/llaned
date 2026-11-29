@@ -1,0 +1,65 @@
+<MudGrid Spacing="2">
+    @if (ShowOffering)
+    {
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="Model.CourseOfferingId"
+                       Label="Course Offering"
+                       Placeholder="Select course offering"
+                       ToStringFunc="@OfferingLabel"
+                       Margin="Margin.Dense"
+                       Variant="Variant.Outlined">
+                @foreach (var offering in Offerings)
+                {
+                    <MudSelectItem Value="@offering.Id">@Label(offering)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    }
+    <MudItem xs="12"
+             sm="6">
+        <MudTextField @bind-Value="Model.Title"
+                      Label="Title"
+                      Margin="Margin.Dense"
+                      Variant="Variant.Outlined" />
+    </MudItem>
+    <MudItem xs="6"
+             sm="3">
+        <MudSelect @bind-Value="Model.Kind"
+                   Label="Kind"
+                   Margin="Margin.Dense"
+                   Variant="Variant.Outlined">
+            @foreach (var kind in AssessmentOptions.ExamKinds)
+            {
+                <MudSelectItem Value="@kind">@AssessmentOptions.Label(kind)</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="6"
+             sm="3">
+        <MudNumericField @bind-Value="Model.DurationMinutes"
+                         Label="Duration (Minutes)"
+                         Min="1"
+                         Max="1440"
+                         Margin="Margin.Dense"
+                         Variant="Variant.Outlined" />
+    </MudItem>
+    <MudItem xs="12"
+             sm="3">
+        <MudDatePicker Date="_date"
+                       DateChanged="OnDateChanged"
+                       Label="Exam Date"
+                       Culture="@Presentation.Culture"
+                       DateFormat="@Presentation.PickerDateFormat"
+                       Clearable="true"
+                       Margin="Margin.Dense"
+                       Variant="Variant.Outlined" />
+    </MudItem>
+    <MudItem xs="12">
+        <MudTextField @bind-Value="Model.Instructions"
+                      Label="Instructions"
+                      Lines="3"
+                      Margin="Margin.Dense"
+                      Variant="Variant.Outlined" />
+    </MudItem>
+</MudGrid>
