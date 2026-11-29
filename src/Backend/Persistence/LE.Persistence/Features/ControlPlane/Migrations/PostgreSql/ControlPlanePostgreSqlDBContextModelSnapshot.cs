@@ -730,6 +730,26 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10701"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 8,
+                            Icon = "Quiz",
+                            IsActive = true,
+                            Key = "assessment-exams",
+                            Kind = 0,
+                            ModuleKey = "assessment",
+                            Path = "/assessment/exams",
+                            PermissionKeys = new[] { "exams.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = true,
+                            Title = "Exams",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10402"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1235,6 +1255,106 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10901"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "exams.view",
+                            Kind = 1,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "View exams on offerings you teach, moderate or head.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10902"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "exams.author",
+                            Kind = 1,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Set questions and marking schemes as an offering's lead or assistant lecturer.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10903"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "exams.moderate",
+                            Kind = 1,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Approve or return exams as an offering's moderator or head of department.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10904"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "exams.publish",
+                            Kind = 1,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Publish exams and revise marking schemes as an offering's lead lecturer.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10905"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "exams.manage-all",
+                            Kind = 1,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Exams officer: act on every exam in the workspace.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10801"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1536,6 +1656,46 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000000b1"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "assessment-lecturer",
+                            Kind = 2,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new[] { "exams.view", "exams.author", "exams.moderate", "exams.publish", "course-offerings.view", "staff-directory.search" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Lecturer",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000000b2"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "assessment-exams-officer",
+                            Kind = 2,
+                            ModuleKey = "assessment",
+                            Path = "",
+                            PermissionKeys = new[] { "exams.view", "exams.author", "exams.moderate", "exams.publish", "exams.manage-all", "course-offerings.view", "rosters.view", "staff-directory.search" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Exams Officer",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000021"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1699,6 +1859,19 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             IsRetired = false,
                             Key = "academic-registry",
                             Name = "Academic registry",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000016"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DependencyKeys = new[] { "core" },
+                            Description = "Exams, marking schemes, moderation and answer booklets.",
+                            IsActive = true,
+                            IsRetired = false,
+                            Key = "assessment",
+                            Name = "Assessment",
                             RowVersion = new byte[0]
                         });
                 });
@@ -2292,6 +2465,16 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedBy = "System",
                             IsActive = true,
                             ModuleKey = "academic-registry",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000008"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            IsActive = true,
+                            ModuleKey = "assessment",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });

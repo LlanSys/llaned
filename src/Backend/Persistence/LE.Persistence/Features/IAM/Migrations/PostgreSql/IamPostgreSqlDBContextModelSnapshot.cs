@@ -341,6 +341,27 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10701"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Exams, marking schemes, moderation and booklets.",
+                            DisplayOrder = 8,
+                            Icon = "Quiz",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "assessment-exams",
+                            Placement = "Sidebar",
+                            RequiredModule = "assessment",
+                            RequiredPermissionKey = "exams.view",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Exams",
+                            Url = "/assessment/exams"
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10402"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -941,6 +962,86 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Key = "staff-directory.search",
                             ModuleKey = "iam",
                             Resource = "staff-directory",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10901"),
+                            Action = "view",
+                            Context = "Assessment",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View exams on offerings you teach, moderate or head.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "exams.view",
+                            ModuleKey = "assessment",
+                            Resource = "exams",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10902"),
+                            Action = "author",
+                            Context = "Assessment",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Set questions and marking schemes as an offering's lead or assistant lecturer.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "exams.author",
+                            ModuleKey = "assessment",
+                            Resource = "exams",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10903"),
+                            Action = "moderate",
+                            Context = "Assessment",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approve or return exams as an offering's moderator or head of department.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "exams.moderate",
+                            ModuleKey = "assessment",
+                            Resource = "exams",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10904"),
+                            Action = "publish",
+                            Context = "Assessment",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Publish exams and revise marking schemes as an offering's lead lecturer.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "exams.publish",
+                            ModuleKey = "assessment",
+                            Resource = "exams",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10905"),
+                            Action = "manage-all",
+                            Context = "Assessment",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Exams officer: act on every exam in the workspace.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "exams.manage-all",
+                            ModuleKey = "assessment",
+                            Resource = "exams",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -1889,6 +1990,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Class",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10518"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved MudBlazor icon key.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Quiz",
+                            Label = "Quiz",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -2380,6 +2494,21 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
                             Url = "/academic/offerings"
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10624"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "assessment-exams",
+                            Label = "Exams",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/assessment/exams"
                         });
                 });
 
@@ -2592,6 +2721,58 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Search",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10312"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Write and edit content.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "author",
+                            Label = "Author",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10313"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approve or return work for changes.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "moderate",
+                            Label = "Moderate",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10314"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Release approved work.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "publish",
+                            Label = "Publish",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10315"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Act on every record in the workspace regardless of assignment.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "manage-all",
+                            Label = "Manage all",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -2711,6 +2892,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "Shared",
                             Label = "Shared",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10108"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Exams, questions, marking schemes and moderation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Assessment",
+                            Label = "Assessment",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2899,6 +3093,20 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "staff-directory",
                             Label = "Staff Directory",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10214"),
+                            ContextKey = "Assessment",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Exams with their questions, marking schemes and moderation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "exams",
+                            Label = "Exams",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },

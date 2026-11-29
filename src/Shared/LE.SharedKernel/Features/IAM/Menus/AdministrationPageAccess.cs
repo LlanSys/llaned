@@ -27,6 +27,7 @@ public static class AdministrationPageAccess
             "/academic/structure" or "/academic/terms" => keys.Contains("academic-structure.view"),
             "/academic/offerings" => keys.Contains("course-offerings.view"),
             "/academic/rosters" => keys.Contains("rosters.view"),
+            "/assessment/exams" => keys.Contains("exams.view"),
             _ => true
         };
     }
