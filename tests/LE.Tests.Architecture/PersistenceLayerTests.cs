@@ -143,8 +143,9 @@ public sealed class PersistenceLayerTests
             string.Join(", ", unsafeMembers));
     }
 
-    private static List<Type> GetDeclaredDbSetEntityTypes() =>
-        Types.InAssembly(AssemblyReferences.Persistence)
+    private static List<Type> GetDeclaredDbSetEntityTypes()
+    {
+        return Types.InAssembly(AssemblyReferences.Persistence)
             .That()
             .Inherit(typeof(DbContext))
             .GetTypes()
@@ -155,6 +156,7 @@ public sealed class PersistenceLayerTests
             .Select(p => p.PropertyType.GetGenericArguments()[0])
             .Distinct()
             .ToList();
+    }
 
     private static IEnumerable<Type> GetConfiguredEntityTypes(Type configurationType)
     {
@@ -172,6 +174,7 @@ public sealed class PersistenceLayerTests
                     interfaceType.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>))
                 {
                     var configuredType = interfaceType.GetGenericArguments()[0];
+
                     if (!configuredType.IsGenericParameter)
                     {
                         yield return configuredType;
@@ -218,7 +221,8 @@ public sealed class PersistenceLayerTests
             "LE.Persistence.Features.Shared.DataContext",
             "LE.Persistence.Features.ControlPlane.DataContext",
             "LE.Persistence.Features.AcademicRegistry.DataContext",
-            "LE.Persistence.Features.Assessment.DataContext"
+            "LE.Persistence.Features.Assessment.DataContext",
+            "LE.Persistence.Features.Intake.DataContext"
         };
 
         var misplacedTypes = dbContextTypes
@@ -247,6 +251,7 @@ public sealed class PersistenceLayerTests
         "ControlPlaneDBContext",
             "AcademicRegistryDBContext",
             "AssessmentDBContext",
+            "IntakeDBContext",
         ], because: "the modular monolith requires one DBContext per bounded context.");
     }
 

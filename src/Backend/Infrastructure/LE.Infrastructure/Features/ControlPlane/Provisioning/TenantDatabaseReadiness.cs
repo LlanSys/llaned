@@ -9,6 +9,7 @@ using LE.Domain.Features.ControlPlane.Tenants.Entities;
 using LE.Domain.Shared;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
+using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.SharedKernel.Dtos.Common;
@@ -32,8 +33,9 @@ internal sealed partial class TenantDatabaseReadiness(
             await using var shared = CreateShared(connectionString, provider);
             await using var academicRegistry = CreateAcademicRegistry(connectionString, provider);
             await using var assessment = CreateAssessment(connectionString, provider);
+            await using var intake = CreateIntake(connectionString, provider);
 
-            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment })
+            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -104,6 +106,19 @@ internal sealed partial class TenantDatabaseReadiness(
             return new AssessmentPostgreSqlDBContext(
                 new DbContextOptionsBuilder<AssessmentPostgreSqlDBContext>()
                     .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Assessment")).Options,
+                clock, null!, null!);
+        }
+
+        throw new ArgumentException("Unsupported destination database provider.");
+    }
+
+    private IntakePostgreSqlDBContext CreateIntake(string connection, string provider)
+    {
+        if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
+        {
+            return new IntakePostgreSqlDBContext(
+                new DbContextOptionsBuilder<IntakePostgreSqlDBContext>()
+                    .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Intake")).Options,
                 clock, null!, null!);
         }
 

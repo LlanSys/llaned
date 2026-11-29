@@ -8,6 +8,7 @@ using LE.Domain.Shared;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
+using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -48,13 +49,20 @@ internal sealed class LocalDatabaseTarget
         _connection = connection;
     }
 
-    public string Provider { get; }
+    public string Provider
+    {
+        get;
+    }
 
-    private bool Is(string provider) => DatabaseProviders.Is(Provider, provider);
+    private bool Is(string provider)
+    {
+        return DatabaseProviders.Is(Provider, provider);
+    }
 
     public static LocalDatabaseTarget ResolveForMigrations(string provider)
     {
         var explicitConnection = Environment.GetEnvironmentVariable("ST_DATABASE_CONNECTION");
+
         if (!string.IsNullOrWhiteSpace(explicitConnection))
         {
             return new LocalDatabaseTarget(provider, explicitConnection);
@@ -62,12 +70,14 @@ internal sealed class LocalDatabaseTarget
 
         var apiDirectory = Path.GetFullPath("src/Backend/Api/LE.Api");
         var project = Path.Combine(apiDirectory, "LE.Api.csproj");
+
         if (!File.Exists(project))
         {
             throw new LocalDatabaseOperationException("Run the local database command from the LlanEd repository root.");
         }
 
         var secretsId = XDocument.Load(project).Descendants("UserSecretsId").FirstOrDefault()?.Value;
+
         if (string.IsNullOrWhiteSpace(secretsId))
         {
             throw new LocalDatabaseOperationException("The API project must declare a UserSecretsId for local database configuration.");
@@ -87,16 +97,19 @@ internal sealed class LocalDatabaseTarget
         }
 
         var connection = configuration.GetConnectionString("DefaultConnection");
+
         if (string.IsNullOrWhiteSpace(connection) || connection.StartsWith("SET_VIA_", StringComparison.OrdinalIgnoreCase)
             || connection.StartsWith("REPLACE_VIA_", StringComparison.OrdinalIgnoreCase))
         {
             throw new LocalDatabaseOperationException("Set the API's ConnectionStrings:DefaultConnection in user secrets, or set ST_DATABASE_CONNECTION for this process.");
         }
 
-        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection", "AssessmentConnection"];
+        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection", "AssessmentConnection", "IntakeConnection"];
+
         foreach (var name in contextConnections)
         {
             var scopedConnection = configuration.GetConnectionString(name);
+
             if (scopedConnection is not null && !string.Equals(scopedConnection, connection, StringComparison.Ordinal))
             {
                 throw new LocalDatabaseOperationException($"The API overrides {name}. This local workflow requires matching context connections.");
@@ -151,10 +164,20 @@ internal sealed class LocalDatabaseTarget
         throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
     }
 
+    public IntakeDBContext CreateIntakeContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
+    {
+        if (Is(DatabaseProviders.PostgreSql))
+        {
+            return new IntakePostgreSqlDBContext(CreateOptions<IntakePostgreSqlDBContext>("Intake"), clock, tenant, actor);
+        }
+        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
+    }
+
     public DbContextOptions<TContext> CreateOptions<TContext>(string contextName) where TContext : DbContext
     {
         var options = new DbContextOptionsBuilder<TContext>();
         var historyTable = "__EFMigrationsHistory_" + contextName;
+
         if (Is(DatabaseProviders.PostgreSql))
         {
             options.UseNpgsql(_connection, npgsql => npgsql.MigrationsHistoryTable(historyTable))

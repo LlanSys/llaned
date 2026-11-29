@@ -194,7 +194,7 @@ if ($IncludePostgreSql) {
     $postgresConnection = "Host=localhost;Port=$($environment.POSTGRES_HOST_PORT);Database=$databaseName;Username=postgres;Password=$($environment.POSTGRES_PASSWORD)"
     dotnet user-secrets set 'ConnectionStrings:DefaultConnection' $postgresConnection --project $apiProject
     dotnet user-secrets set 'DatabaseSettings:Provider' 'PostgreSql' --project $apiProject
-    foreach ($name in @('ControlPlaneConnection', 'IamConnection', 'SharedConnection', 'AcademicRegistryConnection', 'AssessmentConnection')) {
+    foreach ($name in @('ControlPlaneConnection', 'IamConnection', 'SharedConnection', 'AcademicRegistryConnection', 'AssessmentConnection', 'IntakeConnection')) {
         dotnet user-secrets set "ConnectionStrings:$name" $postgresConnection --project $apiProject
     }
 }

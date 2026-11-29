@@ -61,6 +61,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="LE.Tests.Integration" />
+    <InternalsVisibleTo Include="LE.Tests.Unit" />
   </ItemGroup>
 
 </Project>
