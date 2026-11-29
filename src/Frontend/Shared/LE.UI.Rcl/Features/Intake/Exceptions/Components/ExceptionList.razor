@@ -1,0 +1,72 @@
+<div class="list-toolbar">
+    <MudSelect T="string"
+               Value="_status"
+               ValueChanged="FilterAsync"
+               Label="Status"
+               Variant="Variant.Outlined"
+               Margin="Margin.Dense">
+        @foreach (var status in IntakeOptions.ExceptionStatuses)
+        {
+            <MudSelectItem T="string"
+                           Value="@status">@IntakeOptions.Label(status)</MudSelectItem>
+        }
+    </MudSelect>
+</div>
+<div class="st-table-scroll">
+    <MudTable Items="_items"
+              Dense="true"
+              Elevation="0"
+              Loading="_loading"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            @if (BatchId is null)
+            {
+                <MudTh>Course</MudTh>
+            }
+            <MudTh>Script</MudTh>
+            <MudTh>Problem</MudTh>
+            <MudTh>Raised</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            @if (BatchId is null)
+            {
+                <MudTd>
+                    <strong>@context.CourseCode</strong>
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.ExamTitle</MudText>
+                </MudTd>
+            }
+            <MudTd>
+                @context.FileName
+                @if (!string.IsNullOrWhiteSpace(context.RegistrationNumber))
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.RegistrationNumber</MudText>
+                }
+            </MudTd>
+            <MudTd>
+                <strong>@IntakeOptions.Label(context.Exception.Kind)</strong>
+                <MudText Typo="Typo.caption"
+                         Class="d-block">@context.Exception.Detail</MudText>
+            </MudTd>
+            <MudTd>@Presentation.FormatInstant(context.Exception.RaisedAt)</MudTd>
+            <MudTd>
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Text"
+                         Color="@IntakeUi.StatusColor(context.Exception.Status)">@IntakeOptions.Label(context.Exception.Status)</MudChip>
+            </MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                               Size="Size.Small"
+                               title="Open"
+                               Href="@($"/intake/scripts/{context.Exception.ScriptId}")" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">No exceptions.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>

@@ -69,6 +69,7 @@ else if (AuthSession.IsAuthenticated)
         _ when CurrentPath.StartsWith("/control-panel", StringComparison.OrdinalIgnoreCase) => "Control Panel",
         _ when CurrentPath.StartsWith("/academic", StringComparison.OrdinalIgnoreCase) => "Academic Registry",
         _ when CurrentPath.StartsWith("/assessment", StringComparison.OrdinalIgnoreCase) => "Assessment",
+        _ when CurrentPath.StartsWith("/intake", StringComparison.OrdinalIgnoreCase) => "Script Intake",
         _ => "Application"
     };
 

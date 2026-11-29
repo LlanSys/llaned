@@ -1,0 +1,13 @@
+@page "/intake/exceptions"
+@attribute [Authorize(Policy = "Page:/intake/exceptions")]
+
+<PageTitle>Intake Exceptions</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Intake Exceptions</h2>
+        </div>
+        <ExceptionList />
+    </MudPaper>
+</section>
