@@ -1,0 +1,186 @@
+@page "/assessment/exams/{ExamId:guid}"
+@attribute [Authorize(Policy = "Page:/assessment/exams")]
+
+<PageTitle>Exam</PageTitle>
+<section class="dashboard-page">
+    <MudButton Href="/assessment/exams"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="px-0 mb-4">Back To Exams</MudButton>
+    @if (_exam is null)
+    {
+        <MudProgressLinear Indeterminate="true"
+                           Color="Color.Success" />
+    }
+    else
+    {
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@_exam.Summary.Title</h2>
+                    <MudText Typo="Typo.caption">
+                        @_exam.Summary.CourseCode · @_exam.Summary.TermName · Group @_exam.Summary.GroupCode ·
+                        @AssessmentOptions.Label(_exam.Summary.Kind) · @AssessmentOptions.Label(_exam.Summary.Status) ·
+                        @_exam.Summary.TotalMarks.ToString("0.##", Presentation.Culture) marks
+                    </MudText>
+                </div>
+                @if (CanEdit)
+                {
+                    <MudButton Variant="Variant.Filled"
+                               Size="Size.Small"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="BeginAddSection">Add Section</MudButton>
+                }
+            </div>
+            <MudTabs Rounded="true"
+                     Elevation="0"
+                     KeepPanelsAlive="true">
+                <MudTabPanel Text="Questions">
+                    @if (CanEdit)
+                    {
+                        <MudExpansionPanels Class="mb-3"
+                                            Elevation="0">
+                            <MudExpansionPanel Text="Exam Details">
+                                <ExamDetailsForm Model="_details" />
+                                <MudButton Class="mt-2"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save"
+                                           OnClick="SaveDetailsAsync">Save</MudButton>
+                            </MudExpansionPanel>
+                        </MudExpansionPanels>
+                    }
+                    @if (_sectionEditing)
+                    {
+                        <MudPaper Outlined="true"
+                                  Elevation="0"
+                                  Class="pa-3 mb-3">
+                            <MudGrid Spacing="2">
+                                <MudItem xs="12"
+                                         sm="5">
+                                    <MudTextField @bind-Value="_section.Title"
+                                                  Label="Section Title"
+                                                  Margin="Margin.Dense"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+                                <MudItem xs="6"
+                                         sm="2">
+                                    <MudNumericField @bind-Value="_section.Order"
+                                                     Label="Order"
+                                                     Margin="Margin.Dense"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+                                <MudItem xs="6"
+                                         sm="5">
+                                    <MudNumericField @bind-Value="_section.RequiredAnswers"
+                                                     Label="Answer Any (Blank For All)"
+                                                     Min="1"
+                                                     Clearable="true"
+                                                     Margin="Margin.Dense"
+                                                     Variant="Variant.Outlined" />
+                                </MudItem>
+                                <MudItem xs="12">
+                                    <MudTextField @bind-Value="_section.Instructions"
+                                                  Label="Instructions"
+                                                  Margin="Margin.Dense"
+                                                  Variant="Variant.Outlined" />
+                                </MudItem>
+                            </MudGrid>
+                            <div class="d-flex gap-2 mt-2">
+                                <MudButton Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save"
+                                           OnClick="SaveSectionAsync">Save</MudButton>
+                                <MudButton Variant="Variant.Text"
+                                           OnClick="@(() => _sectionEditing = false)">Cancel</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    @foreach (var section in _exam.Sections)
+                    {
+                        <MudPaper Outlined="true"
+                                  Elevation="0"
+                                  Class="pa-3 mb-3">
+                            <div class="d-flex align-center justify-space-between flex-wrap gap-2">
+                                <MudText Typo="Typo.subtitle1">
+                                    @section.Title
+                                    @if (section.RequiredAnswers is { } required)
+                                    {
+                                        <span> · Answer any @required of @section.Questions.Count</span>
+                                    }
+                                    <span> · @section.AvailableMarks.ToString("0.##", Presentation.Culture) marks</span>
+                                </MudText>
+                                @if (CanEdit)
+                                {
+                                    <div>
+                                        <MudButton Size="Size.Small"
+                                                   StartIcon="@Icons.Material.Filled.Add"
+                                                   OnClick="@(() => BeginAddQuestion(section))">Add Question</MudButton>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                                       Size="Size.Small"
+                                                       title="Edit section"
+                                                       OnClick="@(() => BeginEditSection(section))" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Size="Size.Small"
+                                                       Color="Color.Error"
+                                                       title="Delete section"
+                                                       OnClick="@(() => DeleteSectionAsync(section.Id))" />
+                                    </div>
+                                }
+                            </div>
+                            @if (_questionSectionId == section.Id && _questionId is null)
+                            {
+                                <QuestionEditor Model="_question"
+                                                Saved="SaveQuestionAsync"
+                                                Cancelled="CancelQuestion" />
+                            }
+                            @foreach (var question in section.Questions)
+                            {
+                                <div class="d-flex justify-space-between align-start mt-2">
+                                    <QuestionView Question="question" />
+                                    @if (CanEdit)
+                                    {
+                                        <div class="d-flex">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                                           Size="Size.Small"
+                                                           title="Edit question"
+                                                           OnClick="@(() => BeginEditQuestion(section, question))" />
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                           Size="Size.Small"
+                                                           Color="Color.Error"
+                                                           title="Delete question"
+                                                           OnClick="@(() => DeleteQuestionAsync(question.Id))" />
+                                        </div>
+                                    }
+                                </div>
+                                @if (_questionId == question.Id)
+                                {
+                                    <QuestionEditor Model="_question"
+                                                    Saved="SaveQuestionAsync"
+                                                    Cancelled="CancelQuestion" />
+                                }
+                            }
+                        </MudPaper>
+                    }
+                    @if (_exam.Sections.Count == 0)
+                    {
+                        <MudText Class="pa-3">Add a section, then its questions.</MudText>
+                    }
+                </MudTabPanel>
+                <MudTabPanel Text="Marking Scheme">
+                    <SchemeEditor Exam="_exam"
+                                  Changed="OnChanged" />
+                </MudTabPanel>
+                <MudTabPanel Text="Moderation">
+                    <ModerationPanel Exam="_exam"
+                                     Changed="OnChanged" />
+                </MudTabPanel>
+                <MudTabPanel Text="Booklets">
+                    <BookletPanel Exam="_exam" />
+                </MudTabPanel>
+            </MudTabs>
+        </MudPaper>
+    }
+</section>

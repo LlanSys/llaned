@@ -1,0 +1,28 @@
+@if (Exam.Summary.Status is not ("Approved" or "Published"))
+{
+    <MudText Class="pa-3">Booklets are available once the exam is approved.</MudText>
+}
+else if (!Exam.Can.Author)
+{
+    <MudText Class="pa-3">Only the offering's lecturers or an exams officer can download booklets.</MudText>
+}
+else
+{
+    <MudText Typo="Typo.body2"
+             Class="mb-2">
+        One booklet per actively enrolled student: a cover with the student and exam, answer spaces sized by question type and
+        marks, and a signed QR code on every page.
+    </MudText>
+    <div class="d-flex align-center gap-2">
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                   Disabled="_busy"
+                   OnClick="GenerateAsync">Generate Roster Booklets</MudButton>
+        @if (_href is not null)
+        {
+            <a href="@_href"
+               download="@_fileName">Save PDF</a>
+        }
+    </div>
+}

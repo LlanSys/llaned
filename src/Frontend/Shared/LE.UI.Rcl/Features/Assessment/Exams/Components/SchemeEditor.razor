@@ -1,0 +1,186 @@
+@if (Exam.Targets.Count == 0)
+{
+    <MudText Class="pa-3">Add questions before writing the marking scheme.</MudText>
+}
+else
+{
+    <MudText Typo="Typo.body2"
+             Class="mb-2">
+        @if (Exam.CurrentScheme is { } scheme)
+        {
+            <span>Version @scheme.Version · @AssessmentOptions.Label(scheme.Status)</span>
+        }
+        else
+        {
+            <span>No scheme saved yet.</span>
+        }
+    </MudText>
+    @foreach (var row in _rows)
+    {
+        <MudPaper Outlined="true"
+                  Elevation="0"
+                  Class="pa-2 mb-2">
+            <MudText Typo="Typo.subtitle2">@row.Target.Label · @AssessmentOptions.Label(row.Target.Type) · @row.Target.MaxMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) marks</MudText>
+            @switch (row.Target.Type)
+            {
+                case "Mcq":
+                case "MultiSelect":
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var option in row.Target.OptionLabels)
+                    {
+                        <MudCheckBox T="bool"
+                                     Value="@row.Correct.Contains(option)"
+                                     ValueChanged="@(value => Toggle(row, option, value))"
+                                     Disabled="ReadOnly"
+                                     Label="@option" />
+                    }
+                    @if (row.Target.Type == "MultiSelect")
+                    {
+                        <MudCheckBox @bind-Value="row.Answer.AllowPartialCredit"
+                                     Disabled="ReadOnly"
+                                     Label="Partial Credit" />
+                    }
+                </div>
+                break;
+                case "TrueFalse":
+                <MudSelect T="string"
+                           Value="@row.Correct.FirstOrDefault()"
+                           ValueChanged="@(value => SetSingle(row, value))"
+                           Disabled="ReadOnly"
+                           Label="Correct Answer"
+                           Placeholder="Select answer"
+                           Margin="Margin.Dense"
+                           Variant="Variant.Outlined">
+                    <MudSelectItem T="string"
+                                   Value="@("True")">True</MudSelectItem>
+                    <MudSelectItem T="string"
+                                   Value="@("False")">False</MudSelectItem>
+                </MudSelect>
+                break;
+                case "ShortText":
+                <MudTextField @bind-Value="row.Accepted"
+                              Label="Accepted Answers (One Per Line)"
+                              Lines="2"
+                              Disabled="ReadOnly"
+                              Margin="Margin.Dense"
+                              Variant="Variant.Outlined" />
+                <MudCheckBox @bind-Value="row.Answer.CaseSensitive"
+                             Disabled="ReadOnly"
+                             Label="Case Sensitive" />
+                break;
+                case "Numeric":
+                <div class="d-flex gap-2">
+                    <MudNumericField @bind-Value="row.Answer.NumericValue"
+                                     Label="Value"
+                                     Disabled="ReadOnly"
+                                     Margin="Margin.Dense"
+                                     Variant="Variant.Outlined" />
+                    <MudNumericField @bind-Value="row.Answer.Tolerance"
+                                     Label="± Tolerance"
+                                     Disabled="ReadOnly"
+                                     Margin="Margin.Dense"
+                                     Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="row.Answer.Unit"
+                                  Label="Unit"
+                                  Disabled="ReadOnly"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" />
+                </div>
+                break;
+                default:
+                <MudTextField @bind-Value="row.Answer.ModelAnswer"
+                              Label="Model Answer"
+                              Lines="3"
+                              Disabled="ReadOnly"
+                              Margin="Margin.Dense"
+                              Variant="Variant.Outlined" />
+                <MudText Typo="Typo.caption">Rubric criteria (marks must add up to @row.Target.MaxMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))</MudText>
+                @foreach (var criterion in row.Criteria)
+                {
+                    <div class="d-flex gap-2 align-center">
+                        <MudTextField @bind-Value="criterion.Description"
+                                      Label="Criterion"
+                                      Disabled="ReadOnly"
+                                      Margin="Margin.Dense"
+                                      Variant="Variant.Outlined" />
+                        <MudNumericField @bind-Value="criterion.MaxMarks"
+                                         Label="Marks"
+                                         Disabled="ReadOnly"
+                                         Style="max-width: 120px"
+                                         Margin="Margin.Dense"
+                                         Variant="Variant.Outlined" />
+                        @if (!ReadOnly)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           title="Remove criterion"
+                                           OnClick="@(() => row.Criteria.Remove(criterion))" />
+                        }
+                    </div>
+                }
+                @if (!ReadOnly)
+                {
+                    <MudButton Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@(() => row.Criteria.Add(new RubricCriterionRequest { QuestionId = row.Target.QuestionId, PartId = row.Target.PartId }))">Add Criterion</MudButton>
+                }
+                break;
+            }
+        </MudPaper>
+    }
+    @if (CanSaveDraft)
+    {
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Success"
+                   StartIcon="@Icons.Material.Filled.Save"
+                   OnClick="SaveAsync">Save</MudButton>
+    }
+    @if (CanRevise)
+    {
+        <MudPaper Outlined="true"
+                  Elevation="0"
+                  Class="pa-3 mt-3">
+            <MudText Typo="Typo.subtitle2">Revise The Published Scheme</MudText>
+            <MudCheckBox @bind-Value="_revising"
+                         Label="Edit answers above for a new version" />
+            <MudTextField @bind-Value="_reason"
+                          Label="Reason (Required)"
+                          Disabled="@(!_revising)"
+                          Margin="Margin.Dense"
+                          Variant="Variant.Outlined" />
+            <MudButton Class="mt-2"
+                       Variant="Variant.Filled"
+                       Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="@(!_revising)"
+                       OnClick="ReviseAsync">Save New Version</MudButton>
+        </MudPaper>
+    }
+    @if (_history.Count > 0)
+    {
+        <MudText Typo="Typo.subtitle2"
+                 Class="mt-4">Version History</MudText>
+        <MudSimpleTable Dense="true"
+                        Elevation="0">
+            <thead>
+                <tr>
+                    <th>Version</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                    <th>Saved</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var version in _history)
+                {
+                    <tr>
+                        <td>@version.Version</td>
+                        <td>@version.Status</td>
+                        <td>@version.Reason</td>
+                        <td>@Presentation.FormatInstant(version.AuthoredAt)</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+}

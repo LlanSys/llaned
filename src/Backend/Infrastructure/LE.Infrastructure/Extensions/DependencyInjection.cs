@@ -1,5 +1,7 @@
 using LE.Application.Features.AcademicRegistry.Rosters.Contracts;
 using LE.Infrastructure.Features.AcademicRegistry.RosterImport;
+using LE.Application.Features.Assessment.Booklets.Contracts;
+using LE.Infrastructure.Features.Assessment.Booklets;
 using LE.Domain.Shared;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -109,6 +111,9 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IRosterFileParser, CsvRosterParser>();
+        services.AddOptions<AssessmentBookletSettings>().Bind(configuration.GetSection(AssessmentBookletSettings.SectionName));
+        services.AddSingleton<IBookletQrSigner, HmacBookletQrSigner>();
+        services.AddSingleton<IExamBookletRenderer, QuestPdfBookletRenderer>();
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")

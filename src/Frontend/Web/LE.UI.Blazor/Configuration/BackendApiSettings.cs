@@ -40,6 +40,14 @@ internal sealed class BackendApiEndpoints
 
     [Required]
     public AcademicRegistryEndpointSettings AcademicRegistry { get; init; } = new();
+
+    [Required]
+    public AssessmentEndpointSettings Assessment { get; init; } = new();
+}
+
+internal sealed class AssessmentEndpointSettings
+{
+    public string Root { get; init; } = "api/v{version}/assessment";
 }
 
 internal sealed class AcademicRegistryEndpointSettings

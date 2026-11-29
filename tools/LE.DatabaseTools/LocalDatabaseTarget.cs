@@ -7,6 +7,7 @@ using Npgsql;
 using LE.Domain.Shared;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
+using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -92,7 +93,7 @@ internal sealed class LocalDatabaseTarget
             throw new LocalDatabaseOperationException("Set the API's ConnectionStrings:DefaultConnection in user secrets, or set ST_DATABASE_CONNECTION for this process.");
         }
 
-        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection"];
+        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection", "AssessmentConnection"];
         foreach (var name in contextConnections)
         {
             var scopedConnection = configuration.GetConnectionString(name);
@@ -137,6 +138,15 @@ internal sealed class LocalDatabaseTarget
         if (Is(DatabaseProviders.PostgreSql))
         {
             return new AcademicRegistryPostgreSqlDBContext(CreateOptions<AcademicRegistryPostgreSqlDBContext>("AcademicRegistry"), clock, tenant, actor);
+        }
+        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
+    }
+
+    public AssessmentDBContext CreateAssessmentContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
+    {
+        if (Is(DatabaseProviders.PostgreSql))
+        {
+            return new AssessmentPostgreSqlDBContext(CreateOptions<AssessmentPostgreSqlDBContext>("Assessment"), clock, tenant, actor);
         }
         throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
     }

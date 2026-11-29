@@ -25,6 +25,7 @@ internal static class MenuItemSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10601", null, "academic-structure", "Academic Structure", "Faculties, departments, programmes and courses.", "/academic/structure", "School", "Sidebar", "academic-structure.view", "academic-registry", 5),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10602", null, "academic-terms", "Academic Terms", "Semesters, trimesters and terms.", "/academic/terms", "CalendarMonth", "Sidebar", "academic-structure.view", "academic-registry", 6),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10603", null, "academic-offerings", "Course Offerings", "Courses taught each term, lecturers and rosters.", "/academic/offerings", "Class", "Sidebar", "course-offerings.view", "academic-registry", 7),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10701", null, "assessment-exams", "Exams", "Exams, marking schemes, moderation and booklets.", "/assessment/exams", "Quiz", "Sidebar", "exams.view", "assessment", 8),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10402", Guid.Parse("018fd81d-2c94-7ad0-a4a3-f1edb9c10401"), "features-payments", "Payments", "Test card and mobile-money payment flows.", "/payments", "CreditCard", "Features", "payments.view", "Payments", 10),
 
 

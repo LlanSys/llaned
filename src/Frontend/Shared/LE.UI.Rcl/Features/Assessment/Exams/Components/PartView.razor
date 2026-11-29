@@ -1,0 +1,16 @@
+<div style="@($"margin-left: {Depth * 16}px")">
+    <MudText Typo="Typo.body2">
+        <strong>(@Part.Label)</strong> @Part.Stem
+        <span class="mud-text-secondary"> [@Part.MaxMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) · @AssessmentOptions.Label(Part.Type)]</span>
+    </MudText>
+    @foreach (var option in Part.Options)
+    {
+        <MudText Typo="Typo.caption"
+                 Class="d-block ml-4">@option.Label. @option.Text</MudText>
+    }
+    @foreach (var child in Part.Children)
+    {
+        <PartView Part="child"
+                  Depth="Depth + 1" />
+    }
+</div>

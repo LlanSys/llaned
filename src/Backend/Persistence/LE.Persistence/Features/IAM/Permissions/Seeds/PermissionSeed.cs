@@ -41,6 +41,11 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10703", "Shared", "payments", "admin", "Manage M-Pesa payment administration actions."),
         Create("0194f700-0000-7000-8000-000000000092", "Shared", "tasks", "assign", "Assign operational tasks within this workspace."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10301", "IAM", "staff-directory", "search", "Search active workspace users by name or email for pickers."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10901", "Assessment", "exams", "view", "View exams on offerings you teach, moderate or head."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10902", "Assessment", "exams", "author", "Set questions and marking schemes as an offering's lead or assistant lecturer."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10903", "Assessment", "exams", "moderate", "Approve or return exams as an offering's moderator or head of department."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10904", "Assessment", "exams", "publish", "Publish exams and revise marking schemes as an offering's lead lecturer."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10905", "Assessment", "exams", "manage-all", "Exams officer: act on every exam in the workspace."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10801", "AcademicRegistry", "academic-structure", "view", "View faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10802", "AcademicRegistry", "academic-structure", "manage", "Manage faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10803", "AcademicRegistry", "course-offerings", "view", "View course offerings and their lecturers."),
@@ -91,6 +96,7 @@ internal static class PermissionSeed
         {
             "payments" => "payments",
             "academic-structure" or "course-offerings" or "rosters" => "academic-registry",
+            "exams" => "assessment",
             _ => "iam"
         };
     }

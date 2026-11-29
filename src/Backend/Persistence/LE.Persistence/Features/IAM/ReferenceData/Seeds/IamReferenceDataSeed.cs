@@ -15,6 +15,7 @@ internal static class IamReferenceDataSeed
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10104", "Platform", "Platform", "Cross-cutting platform configuration and navigation."),
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10106", "ControlPlane", "Control Plane", "Tenant approval and deployment administration."),
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10105", "Shared", "Shared", "Cross-cutting platform services and reusable capability showcases."),
+        CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10108", "Assessment", "Assessment", "Exams, questions, marking schemes and moderation."),
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10107", "AcademicRegistry", "Academic Registry", "Teaching structure, terms, course offerings and student rosters.")
     ];
 
@@ -30,6 +31,7 @@ internal static class IamReferenceDataSeed
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10209", "control_plane", "Control Plane", "ControlPlane", "Tenant and stamp administration."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10208", "payments", "Payments", "Shared", "Payment checkout, status, and provider administration." ),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10213", "staff-directory", "Staff Directory", "IAM", "Read-only names and emails of active workspace users."),
+        CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10214", "exams", "Exams", "Assessment", "Exams with their questions, marking schemes and moderation."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10210", "academic-structure", "Academic Structure", "AcademicRegistry", "Faculties, departments, programmes, courses and terms."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10211", "course-offerings", "Course Offerings", "AcademicRegistry", "Courses taught in a term and their lecturers."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10212", "rosters", "Rosters", "AcademicRegistry", "Students enrolled on course offerings.")
@@ -47,7 +49,11 @@ internal static class IamReferenceDataSeed
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10309", "manage", "Manage", "Manage a platform capability."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10308", "admin", "Administer", "Perform restricted provider administration actions."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10310", "import", "Import", "Import records from a file."),
-        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10311", "search", "Search", "Look up records for selection.")
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10311", "search", "Search", "Look up records for selection."),
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10312", "author", "Author", "Write and edit content."),
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10313", "moderate", "Moderate", "Approve or return work for changes."),
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10314", "publish", "Publish", "Release approved work."),
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10315", "manage-all", "Manage all", "Act on every record in the workspace regardless of assignment.")
     ];
 
     internal static IReadOnlyList<MenuPlacement> MenuPlacements =>
@@ -75,7 +81,8 @@ internal static class IamReferenceDataSeed
         CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10514", "Dns", "DNS/platform"),
         CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10515", "School", "School"),
         CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10516", "CalendarMonth", "Calendar"),
-        CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10517", "Class", "Class")
+        CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10517", "Class", "Class"),
+        CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10518", "Quiz", "Quiz")
     ];
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
@@ -102,7 +109,8 @@ internal static class IamReferenceDataSeed
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10620", "admin-iam", "Identity & Access", "/admin/iam", "AdminCenter"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10621", "academic-structure", "Academic Structure", "/academic/structure", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10622", "academic-terms", "Academic Terms", "/academic/terms", "Sidebar"),
-        CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10623", "academic-offerings", "Course Offerings", "/academic/offerings", "Sidebar")
+        CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10623", "academic-offerings", "Course Offerings", "/academic/offerings", "Sidebar"),
+        CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10624", "assessment-exams", "Exams", "/assessment/exams", "Sidebar")
     ];
 
     private static PermissionContext CreateContext(string id, string key, string label, string description)

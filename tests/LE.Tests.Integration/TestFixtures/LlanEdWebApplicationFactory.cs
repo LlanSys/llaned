@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
+using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -189,6 +190,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 RewireDbContext<IamDBContext, IamPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<SharedDBContext, SharedPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<AcademicRegistryDBContext, AcademicRegistryPostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<AssessmentDBContext, AssessmentPostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -274,6 +276,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<IamDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
+        await CreateTablesAsync(sp.GetRequiredService<AssessmentDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 

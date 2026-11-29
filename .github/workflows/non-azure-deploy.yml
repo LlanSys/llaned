@@ -169,12 +169,14 @@ jobs:
           export ConnectionStrings__IamConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__SharedConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__AcademicRegistryConnection="$DESIGN_CONNECTION"
+          export ConnectionStrings__AssessmentConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__ControlPlaneConnection="$DESIGN_CONNECTION"
 
 
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Iam${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-iam --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Shared${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-shared --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context AcademicRegistry${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-academicregistry --configuration Release
+          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Assessment${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-assessment --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ControlPlane${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-controlplane --configuration Release
 
       - name: Upload Migration Artifacts
@@ -217,12 +219,14 @@ jobs:
           export ConnectionStrings__IamConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__SharedConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__AcademicRegistryConnection="$TARGET_CONNECTION_STRING"
+          export ConnectionStrings__AssessmentConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__DefaultConnection="$TARGET_CONNECTION_STRING"
 
           chmod +x ./db-migrations/efbundle-controlplane
           chmod +x ./db-migrations/efbundle-iam
           chmod +x ./db-migrations/efbundle-shared
           chmod +x ./db-migrations/efbundle-academicregistry
+          chmod +x ./db-migrations/efbundle-assessment
 
           run_bundle() {
             local bundle="$1"
@@ -262,6 +266,7 @@ jobs:
           run_bundle efbundle-iam
           run_bundle efbundle-shared
           run_bundle efbundle-academicregistry
+          run_bundle efbundle-assessment
         env:
           DATABASE_PROVIDER: ${{ needs.build-migrations.outputs.database_provider }}
           POSTGRES_CONNECTION_STRING: ${{ secrets.POSTGRES_CONNECTION_STRING }}
