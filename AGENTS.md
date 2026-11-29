@@ -33,7 +33,8 @@ This file is the canonical source of truth and working contract for AI coding to
 - Target framework: `.NET 10`
 - Architecture: modular monolith with Clean Architecture boundaries and bounded-context feature folders.
 - Retained platform contexts: `IAM`, `Shared`, and `ControlPlane`. Application business contexts belong in downstream clones.
-- Product contexts: `AcademicRegistry` (roadmap Phase 1, the reference vertical slice; see docs/architecture/academic-registry.md). Apply migrations in the order ControlPlane, IAM, Shared, AcademicRegistry.
+- Product contexts: `AcademicRegistry` (roadmap Phase 1, the reference vertical slice; see docs/architecture/academic-registry.md), `Assessment` (Phase 2, docs/architecture/assessment.md) and `Intake` (Phase 3, docs/architecture/intake.md). Apply migrations in the order ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake. A new product context joins `LocalMigrationWorkflow.ContextsAddedAfterBaseline`.
+- Uploaded files that are processed later stay unread until the shared `IFileScanner` (ClamAV) clears their exact stored bytes. Intake OCR vendor keys (`Intake:Extraction:IronOcr:LicenseKey`, Azure Document Intelligence endpoint/key) are secrets; CI and tests use the Fake extractor and a scanner stand-in. Ignore() every computed collection in EF configuration.
 
 ## Architecture Rules
 
