@@ -13,6 +13,12 @@ namespace LE.Infrastructure.Features.Intake.Reading;
 /// </summary>
 internal sealed class ScriptPdfReader
 {
+    /// <summary>
+    /// PDFium is not thread-safe: two documents rendered at the same time can crash the process (seen on Linux when
+    /// two test classes rendered in parallel). Every Docnet call goes through this lock.
+    /// </summary>
+    private static readonly Lock PdfiumLock = new();
+
     /// <summary>Counts pages, or throws <see cref="InvalidDataException"/> when the file is not a readable PDF.</summary>
     public int CountPages(byte[] pdf)
     {
@@ -45,15 +51,19 @@ internal sealed class ScriptPdfReader
     internal static List<(byte[] Gray, int Width, int Height)> RenderGray(byte[] pdf, int dpi, int maxPages)
     {
         var pages = new List<(byte[] Gray, int Width, int Height)>();
-        using var document = DocLib.Instance.GetDocReader(pdf, new PageDimensions(dpi / 72d));
-        var count = Math.Min(document.GetPageCount(), maxPages);
 
-        for (var index = 0; index < count; index++)
+        lock (PdfiumLock)
         {
-            using var page = document.GetPageReader(index);
-            var width = page.GetPageWidth();
-            var height = page.GetPageHeight();
-            pages.Add((Flatten(page.GetImage(RenderFlags.RenderAnnotations), width, height), width, height));
+            using var document = DocLib.Instance.GetDocReader(pdf, new PageDimensions(dpi / 72d));
+            var count = Math.Min(document.GetPageCount(), maxPages);
+
+            for (var index = 0; index < count; index++)
+            {
+                using var page = document.GetPageReader(index);
+                var width = page.GetPageWidth();
+                var height = page.GetPageHeight();
+                pages.Add((Flatten(page.GetImage(RenderFlags.RenderAnnotations), width, height), width, height));
+            }
         }
 
         return pages;

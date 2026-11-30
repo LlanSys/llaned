@@ -1,21 +1,9 @@
 namespace LE.Application.Features.Intake.Extraction;
 
-/// <summary>A line found by the printed-text pass, with its vertical extent in page pixels.</summary>
-public sealed record PrintedLineBox(string Text, decimal Confidence, int Top, int Bottom);
-
-/// <summary>A line found by the handwriting pass, with its position in page pixels.</summary>
-public sealed record HandwrittenLineBox(string Text, decimal Confidence, int Top, int Bottom, int Left);
-
-/// <summary>A full-width horizontal strip of the page, in page pixels, that holds no confident printed text.</summary>
-public sealed record AnswerBand(int Top, int Bottom)
-{
-    public int Height => Bottom - Top;
-}
-
 /// <summary>
 /// Plans the handwriting pass for a booklet page. The printed pass reads the booklet's own text (headers, question
 /// labels and stems) reliably; handwriting readers do not. Lines the printed pass reads confidently are kept as printed
-/// text, and the strips between them are where students write, so only those strips go to the handwriting reader.
+/// text, and the strips between them are where students write, so only handwriting-pass lines inside those strips are kept.
 /// Printed-pass lines below the confidence floor are usually handwriting misread as print, so their area stays in a band.
 /// </summary>
 public static class AnswerBandPlanner
