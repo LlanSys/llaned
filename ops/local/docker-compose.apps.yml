@@ -52,6 +52,9 @@ services:
       IntakeScripts__Provider: Azurite
       IntakeScripts__ContainerName: intake-scripts
       IntakeScripts__ConnectionString: DefaultEndpointsProtocol=http;AccountName=${AZURITE_ACCOUNT_NAME:?Set AZURITE_ACCOUNT_NAME in ops/local/.env};AccountKey=${AZURITE_ACCOUNT_KEY:?Set AZURITE_ACCOUNT_KEY in ops/local/.env};BlobEndpoint=http://azurite:10000/${AZURITE_ACCOUNT_NAME};
+      # IronOCR runs only when a licence key is set; otherwise typed PDFs use the free text-layer reader.
+      Intake__Extraction__IronOcr__LicenseKey: ${APP_INTAKE_IRONOCR_LICENSE_KEY:-}
+      Intake__Extraction__PreferTextLayer: ${APP_INTAKE_PREFER_TEXT_LAYER:-true}
       # Optional OTLP export (e.g. Grafana Cloud). Off unless APP_OBSERVABILITY_ENABLED=true and an endpoint is set.
       Observability__Enabled: ${APP_OBSERVABILITY_ENABLED:-false}
       Observability__Otlp__Endpoint: ${APP_OTLP_ENDPOINT:-}
