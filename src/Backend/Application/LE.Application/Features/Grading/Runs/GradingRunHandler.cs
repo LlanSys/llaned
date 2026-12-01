@@ -1,0 +1,169 @@
+using LE.Application.Features.Grading.Common;
+using LE.Application.Features.Grading.Contracts;
+using LE.Application.Features.Intake.Grading;
+using LE.Domain.Features.Grading.Contracts;
+using LE.Domain.Features.Grading.Runs.Enums;
+using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.Grading.Runs.Dtos;
+using MediatR;
+
+namespace LE.Application.Features.Grading.Runs;
+
+/// <summary>
+/// Run lists, details and lifecycle. Every request checks the actor's standing on the run's offering through the
+/// named AcademicRegistry operation, and reads batches and exams through the named Intake and Assessment operations.
+/// </summary>
+internal sealed class GradingRunHandler(
+    IGradingUnitOfWork unit,
+    ISender sender,
+    IGradingModel model,
+    IGradingConfiguration configuration,
+    TimeProvider clock)
+    : IRequestHandler<GetMyGradingRunsQuery, AppResponse<IReadOnlyList<GradingRunSummaryResponse>>>,
+        IRequestHandler<GetGradingRunQuery, AppResponse<GradingRunDetailResponse>>,
+        IRequestHandler<GetGradableBatchesQuery, AppResponse<IReadOnlyList<GradableBatchResponse>>>,
+        IRequestHandler<StartGradingRunCommand, AppResponse<GradingRunDetailResponse>>,
+        IRequestHandler<CancelGradingRunCommand, AppResponse<GradingRunDetailResponse>>,
+        IRequestHandler<ResumeGradingRunCommand, AppResponse<GradingRunDetailResponse>>
+{
+    public async Task<AppResponse<IReadOnlyList<GradingRunSummaryResponse>>> Handle(GetMyGradingRunsQuery request, CancellationToken cancellationToken)
+    {
+        GradingRunStatus? status = Enum.TryParse<GradingRunStatus>(request.Status, true, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
+        var runs = await unit.Runs.ListAsync(query =>
+        {
+            var filtered = status is { } wanted ? query.Where(item => item.Status == wanted) : query;
+            return filtered.OrderByDescending(item => item.QueuedAt).ThenByDescending(item => item.Id).Take(500);
+        }, cancellationToken).ConfigureAwait(false);
+
+        var offerings = await GradingViews.OfferingsAsync(sender, runs.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
+            cancellationToken).ConfigureAwait(false);
+
+        var visible = runs.Where(run => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(run.CourseOfferingId))).ToList();
+        var titles = await GradingViews.ExamTitlesAsync(sender, visible.Select(run => run.ExamId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<GradingRunSummaryResponse> result = visible
+            .Select(run => GradingViews.ToSummary(run, offerings.GetValueOrDefault(run.CourseOfferingId), titles.GetValueOrDefault(run.ExamId)))
+            .ToList();
+
+        return AppResponses.Success(result);
+    }
+
+    public async Task<AppResponse<GradingRunDetailResponse>> Handle(GetGradingRunQuery request, CancellationToken cancellationToken)
+    {
+        var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, request.Actor, request.RunId, cancellationToken).ConfigureAwait(false);
+
+        if (problem is not null)
+        {
+            return AppResponses.Failure<GradingRunDetailResponse>(problem);
+        }
+
+        return AppResponses.Success(await GradingViews.RunDetailAsync(unit, sender, run!, offering, request.Actor, configuration.MaxRunCostUsd,
+            cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task<AppResponse<IReadOnlyList<GradableBatchResponse>>> Handle(GetGradableBatchesQuery request, CancellationToken cancellationToken)
+    {
+        var batches = (await sender.Send(new GetReadyBatchesForGradingQuery(), cancellationToken).ConfigureAwait(false)).Data ?? [];
+        var offerings = await GradingViews.OfferingsAsync(sender, batches.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
+            cancellationToken).ConfigureAwait(false);
+
+        var visible = batches.Where(batch => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId))).ToList();
+        var batchIds = visible.Select(batch => batch.BatchId).ToList();
+        var graded = (await unit.Runs.ListAsync(query => query.Where(run => batchIds.Contains(run.BatchId) && run.Status != GradingRunStatus.Cancelled)
+            .Select(run => run.BatchId), cancellationToken).ConfigureAwait(false)).ToHashSet();
+
+        var titles = await GradingViews.ExamTitlesAsync(sender, visible.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
+            .ConfigureAwait(false);
+
+        IReadOnlyList<GradableBatchResponse> result = visible.Select(batch =>
+        {
+            var offering = offerings.GetValueOrDefault(batch.CourseOfferingId);
+            return new GradableBatchResponse(batch.BatchId, batch.ExamId, titles.GetValueOrDefault(batch.ExamId) ?? "Exam", offering?.CourseCode ?? string.Empty,
+                offering?.CourseTitle ?? string.Empty, offering?.TermName ?? string.Empty, offering?.GroupCode ?? string.Empty, batch.SchemeVersion,
+                batch.ReadyScripts, batch.ReadyAt, graded.Contains(batch.BatchId));
+        }).ToList();
+
+        return AppResponses.Success(result);
+    }
+
+    public Task<AppResponse<GradingRunDetailResponse>> Handle(StartGradingRunCommand request, CancellationToken cancellationToken)
+    {
+        return GradingOutcome.RunAsync(async () =>
+        {
+            var batch = await GradingRunFactory.ReadBatchAsync(sender, request.Request.BatchId, cancellationToken).ConfigureAwait(false);
+
+            if (batch is null)
+            {
+                return AppResponses.NotFound<GradingRunDetailResponse>("Batch not found.");
+            }
+
+            var offering = await GradingViews.OfferingAsync(sender, batch.CourseOfferingId, request.Actor.UserId, cancellationToken).ConfigureAwait(false);
+
+            if (!GradingAccessRules.Allows(request.Actor, offering))
+            {
+                return AppResponses.NotFound<GradingRunDetailResponse>("Batch not found.");
+            }
+
+            if (await GradingRunFactory.HasOpenRunAsync(unit, batch.BatchId, cancellationToken).ConfigureAwait(false))
+            {
+                return AppResponses.Failure<GradingRunDetailResponse>("This batch is already being graded. Cancel that run first.");
+            }
+
+            var (run, problem) = await GradingRunFactory.CreateAsync(unit, batch, batch.SchemeVersion, GradingTrigger.Manual, model.Provider, model.Model,
+                request.Actor.UserId, clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+
+            if (run is null)
+            {
+                return AppResponses.Failure<GradingRunDetailResponse>(problem!);
+            }
+
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await GradingViews.RunDetailAsync(unit, sender, run, offering, request.Actor, configuration.MaxRunCostUsd, cancellationToken)
+                .ConfigureAwait(false);
+
+            return AppResponses.Success("Grading queued.", detail);
+        });
+    }
+
+    public Task<AppResponse<GradingRunDetailResponse>> Handle(CancelGradingRunCommand request, CancellationToken cancellationToken)
+    {
+        return GradingOutcome.RunAsync(async () =>
+        {
+            var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, request.Actor, request.RunId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (problem is not null)
+            {
+                return AppResponses.Failure<GradingRunDetailResponse>(problem);
+            }
+
+            run!.Cancel(request.Actor.UserId, clock.GetUtcNow());
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await GradingViews.RunDetailAsync(unit, sender, run, offering, request.Actor, configuration.MaxRunCostUsd, cancellationToken)
+                .ConfigureAwait(false);
+
+            return AppResponses.Success("Run cancelled.", detail);
+        });
+    }
+
+    public Task<AppResponse<GradingRunDetailResponse>> Handle(ResumeGradingRunCommand request, CancellationToken cancellationToken)
+    {
+        return GradingOutcome.RunAsync(async () =>
+        {
+            var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, request.Actor, request.RunId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (problem is not null)
+            {
+                return AppResponses.Failure<GradingRunDetailResponse>(problem);
+            }
+
+            run!.Resume();
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await GradingViews.RunDetailAsync(unit, sender, run, offering, request.Actor, configuration.MaxRunCostUsd, cancellationToken)
+                .ConfigureAwait(false);
+
+            return AppResponses.Success("Run resumed.", detail);
+        });
+    }
+}

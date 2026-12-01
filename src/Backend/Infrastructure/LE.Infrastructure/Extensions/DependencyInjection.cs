@@ -15,6 +15,7 @@ using LE.Infrastructure.Features.Intake.Storage;
 using LE.Infrastructure.Features.Intake.Grading;
 using LE.Infrastructure.Features.Grading;
 using LE.Infrastructure.Features.Grading.Models;
+using LE.Infrastructure.Features.Grading.Processing;
 using LE.Infrastructure.Contracts.Implementations.Common.Aws;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Grading.Processing;
@@ -324,6 +325,8 @@ public static class DependencyInjection
         services.AddScoped<IGradingModel, GradingModelRouter>();
         services.AddScoped<IGradingPageSource, IntakeGradingPageSource>();
         services.AddScoped<ScriptGradingPipeline>();
+        services.AddSingleton<IScriptGradingProcessor, ScriptGradingProcessor>();
+        services.AddHostedService<GradingWorker>();
     }
 
     private static bool IsValid(object settings)

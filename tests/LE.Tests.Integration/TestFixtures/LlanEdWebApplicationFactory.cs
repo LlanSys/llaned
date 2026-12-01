@@ -2,6 +2,7 @@ using Microsoft.Extensions.Hosting;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Application.Contracts.Interfaces.Common;
 using LE.Infrastructure.Features.Intake.Processing;
+using LE.Infrastructure.Features.Grading.Processing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Security.Cryptography;
 using DotNet.Testcontainers.Builders;
@@ -154,7 +155,14 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             ["IntakeScripts:LocalRootPath"] = _intakeRoot,
             ["Intake:Processing:Enabled"] = "false",
             ["Intake:Extraction:Provider"] = "Fake",
-            ["Intake:Extraction:PreferTextLayer"] = "false"
+            ["Intake:Extraction:PreferTextLayer"] = "false",
+            ["Grading:Processing:Enabled"] = "false",
+            ["Grading:Provider"] = "Fake",
+            ["Grading:MaxRunCostUsd"] = "25",
+            ["Grading:MonthlyBudgetUsd"] = "100000",
+            // Each Fake script is estimated at $10 (8,000 output tokens), so a run of three meets the $25 limit.
+            ["Grading:PricePerMTok:fake-grader:InputPerMillion"] = "0",
+            ["Grading:PricePerMTok:fake-grader:OutputPerMillion"] = "1250"
         }));
 
         builder.ConfigureTestServices(services =>
@@ -162,7 +170,8 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             // Storage tests explicitly drain the durable processor with their own isolated scanner/storage.
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
-                && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker))).ToArray())
+                && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker)
+                || item.ImplementationType == typeof(GradingWorker))).ToArray())
             {
                 services.Remove(hosted);
             }

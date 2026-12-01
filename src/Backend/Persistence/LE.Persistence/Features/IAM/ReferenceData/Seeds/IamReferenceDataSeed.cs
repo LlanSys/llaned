@@ -17,6 +17,7 @@ internal static class IamReferenceDataSeed
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10105", "Shared", "Shared", "Cross-cutting platform services and reusable capability showcases."),
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10108", "Assessment", "Assessment", "Exams, questions, marking schemes and moderation."),
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10109", "Intake", "Intake", "Returned scripts: upload, student matching, answer reading and exceptions."),
+        CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10110", "Grading", "Grading", "Script marking against the scheme: deterministic scores, model readings, review flags and audit."),
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10107", "AcademicRegistry", "Academic Registry", "Teaching structure, terms, course offerings and student rosters.")
     ];
 
@@ -34,6 +35,7 @@ internal static class IamReferenceDataSeed
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10213", "staff-directory", "Staff Directory", "IAM", "Read-only names and emails of active workspace users."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10214", "exams", "Exams", "Assessment", "Exams with their questions, marking schemes and moderation."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10215", "intake", "Script Intake", "Intake", "Script batches, matched students, transcribed answers and exceptions."),
+        CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10216", "grading", "Grading", "Grading", "Grading runs, script grades, criterion scores and grading audit."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10210", "academic-structure", "Academic Structure", "AcademicRegistry", "Faculties, departments, programmes, courses and terms."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10211", "course-offerings", "Course Offerings", "AcademicRegistry", "Courses taught in a term and their lecturers."),
         CreateResource("018fd81d-2c94-7ad0-a4a3-f1edb9d10212", "rosters", "Rosters", "AcademicRegistry", "Students enrolled on course offerings.")
@@ -57,7 +59,8 @@ internal static class IamReferenceDataSeed
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10314", "publish", "Publish", "Release approved work."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10315", "manage-all", "Manage all", "Act on every record in the workspace regardless of assignment."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10316", "upload", "Upload", "Upload files for processing."),
-        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10317", "resolve", "Resolve", "Work through exceptions that need a person.")
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10317", "resolve", "Resolve", "Work through exceptions that need a person."),
+        CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10318", "run", "Run", "Start, cancel or repeat a processing run.")
     ];
 
     internal static IReadOnlyList<MenuPlacement> MenuPlacements =>
@@ -88,7 +91,8 @@ internal static class IamReferenceDataSeed
         CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10517", "Class", "Class"),
         CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10518", "Quiz", "Quiz"),
         CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10519", "DocumentScanner", "Document scanner"),
-        CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10520", "ReportProblem", "Report problem")
+        CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10520", "ReportProblem", "Report problem"),
+        CreateIcon("018fd81d-2c94-7ad0-a4a3-f1edb9d10521", "Grading", "Grading")
     ];
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
@@ -118,7 +122,8 @@ internal static class IamReferenceDataSeed
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10623", "academic-offerings", "Course Offerings", "/academic/offerings", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10624", "assessment-exams", "Exams", "/assessment/exams", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10625", "intake-batches", "Script Intake", "/intake/batches", "Sidebar"),
-        CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10626", "intake-exceptions", "Intake Exceptions", "/intake/exceptions", "Sidebar")
+        CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10626", "intake-exceptions", "Intake Exceptions", "/intake/exceptions", "Sidebar"),
+        CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10627", "grading-runs", "Grading", "/grading/runs", "Sidebar")
     ];
 
     private static PermissionContext CreateContext(string id, string key, string label, string description)

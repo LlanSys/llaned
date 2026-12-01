@@ -3,7 +3,7 @@ namespace LE.SharedKernel.Features.ControlPlane.Modules;
 // A deployment declares code bindings here. Database records can configure them but cannot create executable pages.
 public static class DeployedModuleManifest
 {
-    public static IReadOnlySet<string> Modules { get; } = new[] { "core", "iam", "payments", "showcase", "academic-registry", "assessment", "intake" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlySet<string> Modules { get; } = new[] { "core", "iam", "payments", "showcase", "academic-registry", "assessment", "intake", "grading" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     public static IReadOnlyDictionary<string, string> Pages
     {
         get;
@@ -27,6 +27,7 @@ public static class DeployedModuleManifest
         ["/academic/rosters"] = "academic-registry",
         ["/assessment/exams"] = "assessment",
         ["/intake/batches"] = "intake",
-        ["/intake/exceptions"] = "intake"
+        ["/intake/exceptions"] = "intake",
+        ["/grading/runs"] = "grading"
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 }
