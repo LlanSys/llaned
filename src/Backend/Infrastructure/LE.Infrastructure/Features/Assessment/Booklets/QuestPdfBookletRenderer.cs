@@ -1,5 +1,6 @@
 using System.Globalization;
 using LE.Application.Features.Assessment.Booklets.Contracts;
+using LE.Infrastructure.Utilities;
 using QRCoder;
 using QuestPDF.Elements;
 using QuestPDF.Fluent;
@@ -18,7 +19,12 @@ public sealed class QuestPdfBookletRenderer(IBookletQrSigner signer) : IExamBook
     {
         ArgumentNullException.ThrowIfNull(document);
         var documents = document.Students.Select(student => (IDocument)Document.Create(container => Compose(container, document, student))).ToList();
-        return Document.Merge(documents).UseOriginalPageNumbers().GeneratePdf();
+
+        // Skia must not run alongside PDFium; see NativePdfLock.
+        lock (NativePdfLock.Instance)
+        {
+            return Document.Merge(documents).UseOriginalPageNumbers().GeneratePdf();
+        }
     }
 
     private void Compose(IDocumentContainer container, BookletDocument document, BookletStudent student)
@@ -34,6 +40,7 @@ public sealed class QuestPdfBookletRenderer(IBookletQrSigner signer) : IExamBook
                 column.Item().Text($"{document.TermName} · Group {document.GroupCode} · {Kind(document.ExamKind)}");
                 column.Item().Text($"Duration: {document.DurationMinutes} minutes · Total marks: {Marks(document.TotalMarks)}"
                     + (document.ScheduledOn is null ? string.Empty : $" · Date: {document.ScheduledOn}"));
+
                 column.Item().PaddingTop(16).Border(1).Padding(10).Column(box =>
                 {
                     box.Item().Text("Candidate").SemiBold();
@@ -93,8 +100,10 @@ public sealed class QuestPdfBookletRenderer(IBookletQrSigner signer) : IExamBook
                 column.Item().Text($"{document.CourseCode} · {document.ExamTitle}").SemiBold();
                 column.Item().Text($"{student.RegistrationNumber} · {student.FullName}").FontSize(9);
             });
+
             row.ConstantItem(64).Dynamic(new PageQr(signer, document, student, 64));
         });
+
         page.Footer().AlignCenter().Text(text =>
         {
             text.Span("Page ");
@@ -113,6 +122,7 @@ public sealed class QuestPdfBookletRenderer(IBookletQrSigner signer) : IExamBook
                 text.Span(question.Label + " ").SemiBold();
                 text.Span(question.Stem);
             });
+
             row.ConstantItem(60).AlignRight().Text($"[{Marks(question.Marks)}]");
         });
 

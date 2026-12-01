@@ -9,6 +9,7 @@ namespace LE.Tests.Unit.Features.Intake;
 /// annotations. Such a page must not count as a text-layer page, or the text reader would see only the printed
 /// questions and the script would be graded as blank.
 /// </summary>
+[Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
 public sealed class InkPageTextLayerTests
 {
     [Fact]

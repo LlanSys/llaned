@@ -73,7 +73,7 @@ workspaces without the intake module. Give an exams officer intake rights by als
    the shared `IFileScanner` (the KYC scanner delegates to the same code). A script is never rendered or read
    until it scans clean. Unsafe or unscannable files raise `MalwareDetected` and stay quarantined; they cannot be
    reprocessed.
-3. **Match.** PDFium (Docnet.Core) rasterises each page to BGRA, which is flattened to greyscale on white; ZXing
+3. **Match.** PDFium (through PDFtoImage) rasterises each page, annotations included, which is flattened to greyscale on white; ZXing
    decodes the QR from those raw bytes (header band first, then the whole page) and PdfPig reads any text layer.
    Greyscale PNGs are stored for review. QR rules (`QrConsistencyRules`): every page must carry a QR whose
    signature verifies; all pages must name this workspace, this exam, one scheme version no newer than the

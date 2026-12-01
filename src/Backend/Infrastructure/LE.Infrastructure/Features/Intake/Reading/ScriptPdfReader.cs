@@ -1,5 +1,6 @@
-using Docnet.Core;
-using Docnet.Core.Models;
+using LE.Infrastructure.Utilities;
+using PDFtoImage;
+using SkiaSharp;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 using ZXing;
@@ -8,17 +9,12 @@ using ZXing.Common;
 namespace LE.Infrastructure.Features.Intake.Reading;
 
 /// <summary>
-/// Reads script PDFs without System.Drawing: PDFium (Docnet.Core) rasterises pages to BGRA, which is flattened to
-/// greyscale on white; ZXing decodes the booklet QR from those raw bytes; PdfPig reads any embedded text layer.
+/// Reads script PDFs without System.Drawing: PDFium (through PDFtoImage) rasterises pages, annotations included, which
+/// are flattened to greyscale on white; ZXing decodes the booklet QR from those raw bytes; PdfPig reads any embedded
+/// text layer. Docnet was replaced because it crashed the process on Linux while closing documents.
 /// </summary>
 internal sealed class ScriptPdfReader
 {
-    /// <summary>
-    /// PDFium is not thread-safe: two documents rendered at the same time can crash the process (seen on Linux when
-    /// two test classes rendered in parallel). Every Docnet call goes through this lock.
-    /// </summary>
-    private static readonly Lock PdfiumLock = new();
-
     /// <summary>Counts pages, or throws <see cref="InvalidDataException"/> when the file is not a readable PDF.</summary>
     public int CountPages(byte[] pdf)
     {
@@ -50,19 +46,28 @@ internal sealed class ScriptPdfReader
     /// </summary>
     internal static List<(byte[] Gray, int Width, int Height)> RenderGray(byte[] pdf, int dpi, int maxPages)
     {
-        var pages = new List<(byte[] Gray, int Width, int Height)>();
-
-        lock (PdfiumLock)
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {
-            using var document = DocLib.Instance.GetDocReader(pdf, new PageDimensions(dpi / 72d));
-            var count = Math.Min(document.GetPageCount(), maxPages);
+            throw new PlatformNotSupportedException("Script pages can only be rendered on Windows, Linux or macOS.");
+        }
 
-            for (var index = 0; index < count; index++)
+        var pages = new List<(byte[] Gray, int Width, int Height)>();
+        var options = new RenderOptions { Dpi = dpi, WithAnnotations = true, BackgroundColor = SKColors.White };
+
+        // PDFium must not run alongside QuestPDF's Skia; see NativePdfLock. PDFtoImage serialises PDFium itself.
+        lock (NativePdfLock.Instance)
+        {
+            // CA1416: the platform check above throws first on anything that is not Windows, Linux or macOS.
+#pragma warning disable CA1416
+            var count = Math.Min(Conversion.GetPageCount(pdf, password: null), maxPages);
+
+            foreach (var bitmap in Conversion.ToImages(pdf, ..count, password: null, options))
+#pragma warning restore CA1416
             {
-                using var page = document.GetPageReader(index);
-                var width = page.GetPageWidth();
-                var height = page.GetPageHeight();
-                pages.Add((Flatten(page.GetImage(RenderFlags.RenderAnnotations), width, height), width, height));
+                using (bitmap)
+                {
+                    pages.Add((ToGray(bitmap), bitmap.Width, bitmap.Height));
+                }
             }
         }
 
@@ -83,17 +88,29 @@ internal sealed class ScriptPdfReader
         return header?.Text ?? reader.Decode(new RGBLuminanceSource(gray, width, height, RGBLuminanceSource.BitmapFormat.Gray8))?.Text;
     }
 
-    /// <summary>PDFium leaves unpainted areas transparent; composite onto white, then take luminance.</summary>
-    private static byte[] Flatten(byte[] bgra, int width, int height)
+    /// <summary>
+    /// Luminance of each pixel, composited onto white. Pages are rendered on a white background, so alpha is normally
+    /// opaque; compositing keeps any transparent area white. Rows may be padded, so each row starts at RowBytes.
+    /// </summary>
+    private static byte[] ToGray(SKBitmap bitmap)
     {
-        var gray = new byte[width * height];
+        using var bgra = bitmap.ColorType == SKColorType.Bgra8888 ? null : bitmap.Copy(SKColorType.Bgra8888);
+        var source = bgra ?? bitmap;
+        var pixels = source.GetPixelSpan();
+        var width = source.Width;
+        var gray = new byte[width * source.Height];
 
-        for (var pixel = 0; pixel < gray.Length; pixel++)
+        for (var y = 0; y < source.Height; y++)
         {
-            var offset = pixel * 4;
-            var alpha = bgra[offset + 3];
-            var luminance = (bgra[offset + 2] * 299 + bgra[offset + 1] * 587 + bgra[offset] * 114) / 1000;
-            gray[pixel] = (byte)((luminance * alpha + 255 * (255 - alpha)) / 255);
+            var row = y * source.RowBytes;
+
+            for (var x = 0; x < width; x++)
+            {
+                var offset = row + (x * 4);
+                var alpha = pixels[offset + 3];
+                var luminance = (pixels[offset + 2] * 299 + pixels[offset + 1] * 587 + pixels[offset] * 114) / 1000;
+                gray[(y * width) + x] = (byte)((luminance * alpha + 255 * (255 - alpha)) / 255);
+            }
         }
 
         return gray;
