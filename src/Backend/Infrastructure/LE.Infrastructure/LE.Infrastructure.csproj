@@ -8,7 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="Anthropic.Bedrock" />
+    <PackageReference Include="Anthropic.Foundry" />
+    <PackageReference Include="AWSSDK.BedrockRuntime" />
     <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="AWSSDK.Textract" />
     <PackageReference Include="Azure.AI.DocumentIntelligence" />
     <PackageReference Include="Azure.Communication.Email" />
     <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" />

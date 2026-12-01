@@ -42,7 +42,7 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
                 new GradingAudit(model.Provider, model.Model, GradingPrompt.Version, null, 0, 0, 0m, 0, null));
         }
 
-        var request = new GradingModelRequest(GradingPrompt.Build(scheme, targets, pages.Count), pages);
+        var request = new GradingModelRequest(GradingPrompt.Build(scheme, targets, pages.Count), pages, targets);
         long input = 0;
         long output = 0;
         string? requestId = null;

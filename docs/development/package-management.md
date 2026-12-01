@@ -14,6 +14,8 @@ All project targets remain net10.0. The root SDK selector is lowercase global.js
 
 Intake adds Docnet.Core (PDFium rasterising, MIT), ZXing.Net (QR decoding from raw bytes, Apache-2.0), PdfPig (text layers, Apache-2.0; the stable package id is `PdfPig`, not `UglyToad.PdfPig`), Azure.AI.DocumentIntelligence and IronOCR. IronOCR is commercial (licence key from configuration) and ships OS-specific natives in separate packages with one managed assembly, so LE.Infrastructure references `IronOcr.Linux` when building on Linux and `IronOcr` elsewhere. Its graph brings SixLabors.ImageSharp 4.x, whose Six Labors Split Licence applies alongside IronOCR's own terms. No System.Drawing dependency is used.
 
+Grading adds the official Anthropic C# SDK (`Anthropic`) with its `Anthropic.Bedrock` (Bedrock Mantle client) and `Anthropic.Foundry` packages, `AWSSDK.BedrockRuntime` (Nova through the Converse API) and `AWSSDK.Textract` (an extra Intake reader). Keep the AWSSDK packages on the shared 4.x family. `AWSSDK.Textract` stays on 4.0.100.24, the last release without `AWSSDK.Extensions.CborProtocol`: later releases require `System.Formats.Cbor` 11.x, which conflicts with the reviewed 9.0.x CBOR pin and the .NET 10 package policy. `Anthropic.Bedrock` sets the minimum `Anthropic` version, so update the three Anthropic packages together.
+
 ## Restore and verify
 
 Run from the repository root after completing package edits:
