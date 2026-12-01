@@ -1,0 +1,57 @@
+<div class="st-table-scroll">
+    <MudTable Items="Items"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Student</MudTh>
+            <MudTh>Marks</MudTh>
+            <MudTh>Review Flags</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <strong>@(context.RegistrationNumber ?? "Student")</strong>
+                @if (!string.IsNullOrWhiteSpace(context.StudentName))
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.StudentName</MudText>
+                }
+            </MudTd>
+            <MudTd>
+                @if (context.Status is "Graded" or "NeedsReview")
+                {
+                    <span>@GradingUi.Marks(context.TotalMarks) / @GradingUi.Marks(context.MaxMarks)</span>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </MudTd>
+            <MudTd>
+                @context.ReviewCount
+                @if (!string.IsNullOrWhiteSpace(context.StatusDetail))
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.StatusDetail</MudText>
+                }
+            </MudTd>
+            <MudTd>
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Text"
+                         Color="@GradingUi.StatusColor(context.Status)">@GradingUi.Label(context.Status)</MudChip>
+            </MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                               Size="Size.Small"
+                               title="Open"
+                               Href="@($"/grading/scripts/{context.Id}")" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">No scripts here.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>

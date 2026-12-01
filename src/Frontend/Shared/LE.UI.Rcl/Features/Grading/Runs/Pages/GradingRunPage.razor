@@ -1,0 +1,149 @@
+@page "/grading/runs/{RunId:guid}"
+@attribute [Authorize(Policy = "Page:/grading/runs")]
+
+<PageTitle>Grading Run</PageTitle>
+<section class="dashboard-page">
+    <MudButton Href="/grading/runs"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="px-0 mb-4">Back To Grading</MudButton>
+    @if (_run is null)
+    {
+        <MudProgressLinear Indeterminate="true"
+                           Color="Color.Success" />
+    }
+    else
+    {
+        var run = _run.Run;
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@run.CourseCode · @run.ExamTitle</h2>
+                    <MudText Typo="Typo.caption">
+                        @run.TermName · Group @run.GroupCode · Scheme v@(run.SchemeVersion) · @GradingUi.Label(run.Trigger) ·
+                        @GradingUi.Label(run.Status)
+                    </MudText>
+                    @if (!string.IsNullOrWhiteSpace(run.StatusDetail))
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block mud-warning-text">@run.StatusDetail</MudText>
+                    }
+                </div>
+                <div class="d-flex gap-2">
+                    <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                   Size="Size.Small"
+                                   title="Refresh"
+                                   OnClick="LoadAsync" />
+                    @if (_run.Can.CanRun && run.Status == "Paused")
+                    {
+                        <MudButton Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.PlayArrow"
+                                   Disabled="_busy"
+                                   OnClick="ResumeAsync">Resume Run</MudButton>
+                    }
+                    else if (_run.Can.CanRun && run.Status is "Queued" or "Running")
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.Cancel"
+                                   Disabled="_busy"
+                                   OnClick="CancelAsync">Cancel Run</MudButton>
+                    }
+                </div>
+            </div>
+            <MudTabs Rounded="true"
+                     Elevation="0"
+                     KeepPanelsAlive="true">
+                <MudTabPanel Text="Scripts">
+                    <ScriptGradeTable Items="_run.Scripts" />
+                </MudTabPanel>
+                <MudTabPanel Text="@($"Needs Review ({_review.Count})")">
+                    <ScriptGradeTable Items="_review" />
+                </MudTabPanel>
+                <MudTabPanel Text="Summary">
+                    <MudGrid Spacing="3"
+                             Class="pa-2">
+                        <MudItem xs="12"
+                                 md="6">
+                            <MudText Typo="Typo.subtitle2"
+                                     Class="mb-2">Mark Distribution</MudText>
+                            @foreach (var bucket in _run.Distribution)
+                            {
+                                <div class="d-flex align-center gap-2 mb-1">
+                                    <MudText Typo="Typo.caption"
+                                             Style="min-width: 72px;">@bucket.Label</MudText>
+                                    <MudProgressLinear Value="@BarValue(bucket.Count)"
+                                                       Color="Color.Primary"
+                                                       Size="Size.Medium"
+                                                       Class="flex-grow-1" />
+                                    <MudText Typo="Typo.caption"
+                                             Style="min-width: 24px; text-align: right;">@bucket.Count</MudText>
+                                </div>
+                            }
+                            @if (_run.Usage.AveragePercent is { } average)
+                            {
+                                <MudText Typo="Typo.body2"
+                                         Class="mt-2">Average mark: @GradingUi.Marks(average)%</MudText>
+                            }
+                        </MudItem>
+                        <MudItem xs="12"
+                                 md="6">
+                            <MudText Typo="Typo.subtitle2"
+                                     Class="mb-2">Model and Cost</MudText>
+                            <MudSimpleTable Dense="true"
+                                            Elevation="0">
+                                <tbody>
+                                    <tr>
+                                        <td>Provider</td>
+                                        <td>@GradingUi.Label(run.Provider)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Model</td>
+                                        <td>@run.Model</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Scripts</td>
+                                        <td>@run.GradedScripts graded · @run.ReviewScripts need review · @run.FailedScripts failed · @run.TotalScripts total</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Input Tokens</td>
+                                        <td>@GradingUi.Tokens(_run.Usage.InputTokens)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Output Tokens</td>
+                                        <td>@GradingUi.Tokens(_run.Usage.OutputTokens)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Estimated Cost</td>
+                                        <td>
+                                            @GradingUi.Money(_run.Usage.EstimatedCostUsd)
+                                            @if (_run.Usage.MaxRunCostUsd is { } limit)
+                                            {
+                                                <span> of @GradingUi.Money(limit) limit</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Queued</td>
+                                        <td>@Presentation.FormatInstant(run.QueuedAt)</td>
+                                    </tr>
+                                    @if (run.CompletedAt is { } completed)
+                                    {
+                                        <tr>
+                                            <td>Finished</td>
+                                            <td>@Presentation.FormatInstant(completed)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+            </MudTabs>
+        </MudPaper>
+    }
+</section>
