@@ -19,6 +19,7 @@ using LE.Infrastructure.Middleware;
 using LE.Persistence.Features.AcademicRegistry.Extensions;
 using LE.Persistence.Features.Assessment.Extensions;
 using LE.Persistence.Features.Intake.Extensions;
+using LE.Persistence.Features.Grading.Extensions;
 using LE.Persistence.Features.ControlPlane.Extensions;
 using LE.Persistence.Features.Shared.Extensions;
 
@@ -126,6 +127,7 @@ try
     builder.Services.AddAcademicRegistryPersistence(builder.Configuration, builder.Environment);
     builder.Services.AddAssessmentPersistence(builder.Configuration, builder.Environment);
     builder.Services.AddIntakePersistence(builder.Configuration, builder.Environment);
+    builder.Services.AddGradingPersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();
 

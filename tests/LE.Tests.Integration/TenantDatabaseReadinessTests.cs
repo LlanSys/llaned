@@ -23,6 +23,7 @@ using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
+using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.Tests.Integration.TestFixtures;
 
@@ -219,6 +220,11 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             TimeProvider.System, null!, null!);
 
         await intake.Database.MigrateAsync();
+        await using var grading = new GradingPostgreSqlDBContext(new DbContextOptionsBuilder<GradingPostgreSqlDBContext>()
+            .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Grading")).Options,
+            TimeProvider.System, null!, null!);
+
+        await grading.Database.MigrateAsync();
     }
 
     private static SharedDBContext CreateShared(string connection, string provider)

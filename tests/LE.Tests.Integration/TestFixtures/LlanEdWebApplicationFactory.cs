@@ -14,6 +14,7 @@ using Microsoft.Extensions.Configuration;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
+using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -207,6 +208,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 RewireDbContext<AcademicRegistryDBContext, AcademicRegistryPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<AssessmentDBContext, AssessmentPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<IntakeDBContext, IntakePostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<GradingDBContext, GradingPostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -294,6 +296,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AssessmentDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<IntakeDBContext>());
+        await CreateTablesAsync(sp.GetRequiredService<GradingDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 

@@ -1,6 +1,6 @@
 # Database Migrations Workflow
 
-Each bounded context (IAM, Shared, ControlPlane, AcademicRegistry, Assessment, Intake and later product contexts) owns its own migrations and migration history table (`__EFMigrationsHistory_<Context>`, for example `__EFMigrationsHistory_AcademicRegistry`). The template ships SQL Server and PostgreSQL migrations side by side. A fork keeps only the provider chosen at rename time; see [database provider selection](../architecture/database-provider-selection.md). Every provider kept in the repository needs a migration for every schema change.
+Each bounded context (IAM, Shared, ControlPlane, AcademicRegistry, Assessment, Intake, Grading and later product contexts) owns its own migrations and migration history table (`__EFMigrationsHistory_<Context>`, for example `__EFMigrationsHistory_AcademicRegistry`). The template ships SQL Server and PostgreSQL migrations side by side. A fork keeps only the provider chosen at rename time; see [database provider selection](../architecture/database-provider-selection.md). Every provider kept in the repository needs a migration for every schema change.
 
 ## Core Principles
 
@@ -35,7 +35,7 @@ dotnet ef migrations add AddNewProperty `
 ```
 
 ## Applying Migrations in CI/CD
-The GitHub Actions workflow `deploy-azure.yml` uses the `efbundle` tool to apply migrations for the configured provider. It executes a bundle per bounded context in the order ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake (`efbundle-controlplane`, `efbundle-iam`, `efbundle-shared`, `efbundle-academicregistry`, `efbundle-assessment`, `efbundle-intake`). `non-azure-deploy.yml` builds and runs the same six bundles.
+The GitHub Actions workflow `deploy-azure.yml` uses the `efbundle` tool to apply migrations for the configured provider. It executes a bundle per bounded context in the order ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading (`efbundle-controlplane`, `efbundle-iam`, `efbundle-shared`, `efbundle-academicregistry`, `efbundle-assessment`, `efbundle-intake`, `efbundle-grading`). `non-azure-deploy.yml` builds and runs the same seven bundles.
 
 If the pipeline reports a missing table or object, it usually means:
 - The migration was accidentally generated against the base `DbContext` rather than the provider-specific `DbContext`.

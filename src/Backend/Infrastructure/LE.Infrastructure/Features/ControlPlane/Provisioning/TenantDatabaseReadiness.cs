@@ -10,6 +10,7 @@ using LE.Domain.Shared;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
+using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.SharedKernel.Dtos.Common;
@@ -34,8 +35,9 @@ internal sealed partial class TenantDatabaseReadiness(
             await using var academicRegistry = CreateAcademicRegistry(connectionString, provider);
             await using var assessment = CreateAssessment(connectionString, provider);
             await using var intake = CreateIntake(connectionString, provider);
+            await using var grading = CreateGrading(connectionString, provider);
 
-            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake })
+            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake, grading })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -119,6 +121,19 @@ internal sealed partial class TenantDatabaseReadiness(
             return new IntakePostgreSqlDBContext(
                 new DbContextOptionsBuilder<IntakePostgreSqlDBContext>()
                     .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Intake")).Options,
+                clock, null!, null!);
+        }
+
+        throw new ArgumentException("Unsupported destination database provider.");
+    }
+
+    private GradingPostgreSqlDBContext CreateGrading(string connection, string provider)
+    {
+        if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
+        {
+            return new GradingPostgreSqlDBContext(
+                new DbContextOptionsBuilder<GradingPostgreSqlDBContext>()
+                    .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Grading")).Options,
                 clock, null!, null!);
         }
 
