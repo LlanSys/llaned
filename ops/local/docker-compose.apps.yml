@@ -55,6 +55,8 @@ services:
       # IronOCR runs only when a licence key is set; otherwise typed PDFs use the free text-layer reader.
       Intake__Extraction__IronOcr__LicenseKey: ${APP_INTAKE_IRONOCR_LICENSE_KEY:-}
       Intake__Extraction__PreferTextLayer: ${APP_INTAKE_PREFER_TEXT_LAYER:-true}
+      # Handwriting reader: Auto (IronOCR when licensed, then Azure, then Textract), or IronOcr, AzureDocumentIntelligence, AwsTextract.
+      Intake__Extraction__Provider: ${APP_INTAKE_EXTRACTION_PROVIDER:-Auto}
       # AWS Textract reads handwriting when APP_TEXTRACT_ENABLED=true and AWS credentials are set below.
       Intake__Extraction__AwsTextract__Enabled: ${APP_TEXTRACT_ENABLED:-false}
       Intake__Extraction__AwsTextract__Region: ${APP_AWS_REGION:-us-east-1}
@@ -62,6 +64,9 @@ services:
       Grading__Provider: ${APP_GRADING_PROVIDER:-Fake}
       Grading__Model: ${APP_GRADING_MODEL:-}
       Grading__Processing__Enabled: "true"
+      # Low local spend caps so trial credit is never used up by a test run; the cost guard pauses the run first.
+      Grading__MaxRunCostUsd: ${APP_GRADING_MAX_RUN_COST_USD:-2}
+      Grading__MonthlyBudgetUsd: ${APP_GRADING_MONTHLY_BUDGET_USD:-10}
       Grading__BedrockClaude__Enabled: "true"
       Grading__BedrockClaude__Region: ${APP_AWS_REGION:-us-east-1}
       Grading__BedrockNova__Enabled: "true"

@@ -99,6 +99,12 @@ internal sealed class ScriptPdfReader
         return gray;
     }
 
+    /// <summary>
+    /// Reads each page's embedded text. A page that carries markup annotations (pen or tablet ink, typed comments,
+    /// stamps, filled form fields) reports no text layer: its answers live in the annotations, not the page text, so it
+    /// must go to a reader that sees the rendered page. Otherwise a printed booklet written on digitally would be read
+    /// from its printed questions alone and graded as blank.
+    /// </summary>
     private static Dictionary<int, string> ReadText(byte[] pdf, int maxPages)
     {
         var texts = new Dictionary<int, string>();
@@ -106,6 +112,11 @@ internal sealed class ScriptPdfReader
 
         foreach (var page in document.GetPages().Take(maxPages))
         {
+            if (HasMarkup(page))
+            {
+                continue;
+            }
+
             var text = ContentOrderTextExtractor.GetText(page);
 
             if (!string.IsNullOrWhiteSpace(text))
@@ -115,5 +126,12 @@ internal sealed class ScriptPdfReader
         }
 
         return texts;
+    }
+
+    /// <summary>Links and pop-up notes carry no answer content; any other annotation does.</summary>
+    internal static bool HasMarkup(UglyToad.PdfPig.Content.Page page)
+    {
+        return page.GetAnnotations().Any(annotation =>
+            annotation.Type is not (UglyToad.PdfPig.Annotations.AnnotationType.Link or UglyToad.PdfPig.Annotations.AnnotationType.Popup));
     }
 }

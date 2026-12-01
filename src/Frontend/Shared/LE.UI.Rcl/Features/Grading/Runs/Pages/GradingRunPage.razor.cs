@@ -7,11 +7,17 @@ using MudBlazor;
 
 namespace LE.UI.Rcl.Features.Grading.Runs.Pages;
 
-/// <summary>One run: its scripts, the scripts that need review, and a summary of marks, model, tokens and cost.</summary>
-public partial class GradingRunPage
+/// <summary>
+/// One run: its scripts, the scripts that need review, and a summary of marks, model, tokens and cost. While the run is
+/// queued or running the page refreshes itself, so marks appear as the worker grades each script.
+/// </summary>
+public partial class GradingRunPage : IAsyncDisposable
 {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
+    private readonly CancellationTokenSource _lifetime = new();
     private GradingRunDetailResponse? _run;
     private IReadOnlyList<ScriptGradeSummaryResponse> _review = [];
+    private Task? _refreshTask;
     private bool _busy;
 
     [Parameter]
@@ -58,6 +64,56 @@ public partial class GradingRunPage
     {
         _run = run;
         _review = run.Scripts.Where(script => script.Status is "NeedsReview" or "Failed").ToList();
+
+        if (IsInProgress && _refreshTask is null && !_lifetime.IsCancellationRequested)
+        {
+            _refreshTask = RefreshWhileInProgressAsync();
+        }
+    }
+
+    private bool IsInProgress => _run?.Run.Status is "Queued" or "Running";
+
+    private async Task RefreshWhileInProgressAsync()
+    {
+        using var timer = new PeriodicTimer(RefreshInterval);
+
+        try
+        {
+            while (IsInProgress && await timer.WaitForNextTickAsync(_lifetime.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    var response = await Client.GetRunAsync(RunId);
+
+                    if (response.IsSuccess && response.Data is not null)
+                    {
+                        _run = response.Data;
+                        _review = response.Data.Scripts.Where(script => script.Status is "NeedsReview" or "Failed").ToList();
+                        StateHasChanged();
+                    }
+                });
+            }
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            _refreshTask = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _lifetime.CancelAsync();
+
+        if (_refreshTask is not null)
+        {
+            await _refreshTask;
+        }
+
+        _lifetime.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private async Task CancelAsync()
