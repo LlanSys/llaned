@@ -55,6 +55,31 @@ services:
       # IronOCR runs only when a licence key is set; otherwise typed PDFs use the free text-layer reader.
       Intake__Extraction__IronOcr__LicenseKey: ${APP_INTAKE_IRONOCR_LICENSE_KEY:-}
       Intake__Extraction__PreferTextLayer: ${APP_INTAKE_PREFER_TEXT_LAYER:-true}
+      # Handwriting reader: Auto (IronOCR when licensed, then Azure, then Textract), or IronOcr, AzureDocumentIntelligence, AwsTextract.
+      Intake__Extraction__Provider: ${APP_INTAKE_EXTRACTION_PROVIDER:-Auto}
+      # AWS Textract reads handwriting when APP_TEXTRACT_ENABLED=true and AWS credentials are set below.
+      Intake__Extraction__AwsTextract__Enabled: ${APP_TEXTRACT_ENABLED:-false}
+      Intake__Extraction__AwsTextract__Region: ${APP_AWS_REGION:-us-east-1}
+      # Grading uses the Fake model until APP_GRADING_PROVIDER names a real provider with credentials.
+      Grading__Provider: ${APP_GRADING_PROVIDER:-Fake}
+      Grading__Model: ${APP_GRADING_MODEL:-}
+      Grading__Processing__Enabled: "true"
+      # Low local spend caps so trial credit is never used up by a test run; the cost guard pauses the run first.
+      Grading__MaxRunCostUsd: ${APP_GRADING_MAX_RUN_COST_USD:-2}
+      Grading__MonthlyBudgetUsd: ${APP_GRADING_MONTHLY_BUDGET_USD:-10}
+      Grading__BedrockClaude__Enabled: "true"
+      Grading__BedrockClaude__Region: ${APP_AWS_REGION:-us-east-1}
+      Grading__BedrockNova__Enabled: "true"
+      Grading__BedrockNova__Region: ${APP_AWS_REGION:-us-east-1}
+      Grading__FoundryClaude__Enabled: "true"
+      Grading__FoundryClaude__Resource: ${APP_FOUNDRY_RESOURCE:-}
+      Grading__FoundryClaude__ApiKey: ${APP_FOUNDRY_API_KEY:-}
+      Grading__AnthropicApi__Enabled: "true"
+      Grading__AnthropicApi__ApiKey: ${APP_ANTHROPIC_API_KEY:-}
+      # Standard AWS variables, read by the AWS default credential chain (Bedrock and Textract). Leave blank to skip AWS.
+      AWS_REGION: ${APP_AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${APP_AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${APP_AWS_SECRET_ACCESS_KEY:-}
       # Optional OTLP export (e.g. Grafana Cloud). Off unless APP_OBSERVABILITY_ENABLED=true and an endpoint is set.
       Observability__Enabled: ${APP_OBSERVABILITY_ENABLED:-false}
       Observability__Otlp__Endpoint: ${APP_OTLP_ENDPOINT:-}

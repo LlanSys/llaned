@@ -131,6 +131,18 @@ Profile uses a compact identity summary, readable account-status badges, a style
 
 Navigation Item Module is a selector of available implemented modules, followed by filtered registered Page choices. The registered page owns its module; editing a catalog-owned page cannot move it to another module. The dropdown does not grant module entitlement or route/API access.
 
+### Errors shown to users
+
+Expected failures are handled where they happen: an API failure returns an `AppResponse` whose message is shown as a MudBlazor notification, and a failed item in a list (for example one upload) shows Failed with a plain reason while the page keeps working. Users never see exception text, types or stack traces.
+
+Anything that escapes a page is caught by `PageErrorBoundary`, which wraps every page in `MainLayout` and `ControlPlaneLayout` and keeps the menu, header and sign-in usable. `PageErrorMessages` picks the message by kind of failure:
+
+- Passing failures (timeouts, an unreachable service, a dropped browser connection) offer **Try Again**.
+- Failures that retrying cannot fix offer only **OK**, which leaves the page for the dashboard. Missing access says to ask the administrator.
+- Faults that need technical attention also show a reference such as `7F3K-92QD`. `LoggedErrorBoundary` logs the full exception with that reference, so an administrator can find it by searching the logs.
+
+Add a new kind of failure to `PageErrorMessages` (with a test in `PageErrorMessagesTests`) rather than showing raw exception messages.
+
 ### UI polish verification on 2026-11-13
 
 The final Blazor revision compiled with zero errors; 147 existing dependency/analyzer warnings remain. All 217 unit tests and 74 architecture tests passed during this pass. The focused source formatter covered 66 files, its 19 Razor preservation/idempotence fixtures passed, and the later browser-driven corrections passed their own focused formatting and whitespace checks.

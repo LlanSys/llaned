@@ -3,6 +3,7 @@ using LE.SharedKernel.Features.Shared.Reporting.Dtos;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using LE.Infrastructure.Utilities;
 
 namespace LE.Infrastructure.Features.Shared.Reporting.Contracts.Implementations;
 
@@ -51,7 +52,14 @@ internal sealed class QuestPdfReportService : IPdfReportService
             });
         });
 
-        var content = document.GeneratePdf();
+        byte[] content;
+
+        // Skia must not run alongside PDFium; see NativePdfLock.
+        lock (NativePdfLock.Instance)
+        {
+            content = document.GeneratePdf();
+        }
+
         var safeFileName = request.Title
             .Replace(" ", "-", StringComparison.Ordinal)
             .ToLowerInvariant();

@@ -73,7 +73,7 @@ workspaces without the intake module. Give an exams officer intake rights by als
    the shared `IFileScanner` (the KYC scanner delegates to the same code). A script is never rendered or read
    until it scans clean. Unsafe or unscannable files raise `MalwareDetected` and stay quarantined; they cannot be
    reprocessed.
-3. **Match.** PDFium (Docnet.Core) rasterises each page to BGRA, which is flattened to greyscale on white; ZXing
+3. **Match.** PDFium (through PDFtoImage) rasterises each page, annotations included, which is flattened to greyscale on white; ZXing
    decodes the QR from those raw bytes (header band first, then the whole page) and PdfPig reads any text layer.
    Greyscale PNGs are stored for review. QR rules (`QrConsistencyRules`): every page must carry a QR whose
    signature verifies; all pages must name this workspace, this exam, one scheme version no newer than the
@@ -93,10 +93,11 @@ workspaces without the intake module. Give an exams officer intake rights by als
 
 | Value | Adapter |
 |---|---|
-| `Auto` (default) | IronOCR when its licence key is set, else Azure Document Intelligence when enabled and configured, else PdfText. |
+| `Auto` (default) | IronOCR when its licence key is set, else Azure Document Intelligence, else AWS Textract when enabled and configured, else PdfText. |
 | `PdfText` | PdfPig text layer. No vendor call; full confidence. Also used for any script whose every page has a text layer while `PreferTextLayer` is true. |
 | `IronOcr` | IronOCR, locally (no network call). `Mode` is `Handwriting` (the default) or `Printed`. Handwriting mode reads each page twice: a printed pass finds the booklet's labels and stems with their positions, then one handwriting pass over the page keeps only the lines in the strips between them (`AnswerBandPlanner`). IronOCR's handwriting reader alone misses the printed labels, so every answer would come back empty. `Printed` uses the printed pass only. |
 | `AzureDocumentIntelligence` | `prebuilt-read` on the original PDF; each line's lowest word confidence. Off unless `Enabled`. |
+| `AwsTextract` | Amazon Textract `DetectDocumentText` on each rendered page image (printed and handwritten lines with their confidence), AWS default credential chain. Off unless `Enabled`; `Auto` tries it after Azure. |
 | `Fake` | Deterministic answers for tests and CI. |
 
 CI and the integration tests always use `Fake` with a scanner stand-in; IronOCR and Azure are never called there.
@@ -126,6 +127,7 @@ extractor, so vendor usage can be reconciled.
 | `Intake:Extraction:*` | see above | `LowConfidenceThreshold` 0.6, `RenderDpi` 200. |
 | `Intake:Extraction:IronOcr:LicenseKey` | empty | **Secret.** User-secrets locally; Key Vault or app settings when deployed. |
 | `Intake:Extraction:AzureDocumentIntelligence:Endpoint`, `Key` | empty | **Secret.** Also set `Enabled` to `true`. |
+| `Intake:Extraction:AwsTextract:Enabled`, `Region` | false, `us-east-1` | Credentials from the AWS default chain (IAM role, or `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`). |
 
 The scanner reuses `KycDocumentSafety:Host`/`Port`/`UseTls` (one ClamAV daemon per environment). The booklet QR
 key is `AssessmentBooklets:QrSigningKey`; intake verifies with the same key, so it must not change while booklets

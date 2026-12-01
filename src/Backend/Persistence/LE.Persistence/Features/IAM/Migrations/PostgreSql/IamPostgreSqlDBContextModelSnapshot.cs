@@ -404,6 +404,27 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10901"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Grading runs: marks, review flags, cost and audit for each batch.",
+                            DisplayOrder = 11,
+                            Icon = "Grading",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "grading-runs",
+                            Placement = "Sidebar",
+                            RequiredModule = "grading",
+                            RequiredPermissionKey = "grading.view",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Grading",
+                            Url = "/grading/runs"
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10402"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1148,6 +1169,54 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Key = "intake.manage-all",
                             ModuleKey = "intake",
                             Resource = "intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b01"),
+                            Action = "view",
+                            Context = "Grading",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View grading runs and script grades on offerings you lecture.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "grading.view",
+                            ModuleKey = "grading",
+                            Resource = "grading",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b02"),
+                            Action = "run",
+                            Context = "Grading",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Start, cancel, resume and re-grade on offerings you lecture.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "grading.run",
+                            ModuleKey = "grading",
+                            Resource = "grading",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b03"),
+                            Action = "manage-all",
+                            Context = "Grading",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Exams clerk: grade scripts for every offering in the workspace.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "grading.manage-all",
+                            ModuleKey = "grading",
+                            Resource = "grading",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2135,6 +2204,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Report problem",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10521"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved MudBlazor icon key.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Grading",
+                            Label = "Grading",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -2671,6 +2753,21 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
                             Url = "/intake/exceptions"
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10627"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "grading-runs",
+                            Label = "Grading",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/grading/runs"
                         });
                 });
 
@@ -2961,6 +3058,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Resolve",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10318"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Start, cancel or repeat a processing run.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "run",
+                            Label = "Run",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -3106,6 +3216,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "Intake",
                             Label = "Intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10110"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Script marking against the scheme: deterministic scores, model readings, review flags and audit.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Grading",
+                            Label = "Grading",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -3322,6 +3445,20 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "intake",
                             Label = "Script Intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10216"),
+                            ContextKey = "Grading",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Grading runs, script grades, criterion scores and grading audit.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "grading",
+                            Label = "Grading",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },

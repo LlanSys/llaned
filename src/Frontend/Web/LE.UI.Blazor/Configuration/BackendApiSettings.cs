@@ -49,6 +49,14 @@ internal sealed class BackendApiEndpoints
 
     [Required]
     public IntakeEndpointSettings Intake { get; init; } = new();
+
+    [Required]
+    public GradingEndpointSettings Grading { get; init; } = new();
+}
+
+internal sealed class GradingEndpointSettings
+{
+    public string Root { get; init; } = "api/v{version}/grading";
 }
 
 internal sealed class IntakeEndpointSettings

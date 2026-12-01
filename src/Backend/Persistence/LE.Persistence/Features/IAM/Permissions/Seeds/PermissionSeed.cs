@@ -50,6 +50,9 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10a02", "Intake", "intake", "upload", "Open batches and upload scripts as an offering's lead or assistant lecturer."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10a03", "Intake", "intake", "resolve", "Resolve intake exceptions and reprocess scripts on offerings you lecture."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10a04", "Intake", "intake", "manage-all", "Exams clerk: take in scripts for every offering in the workspace."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10b01", "Grading", "grading", "view", "View grading runs and script grades on offerings you lecture."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10b02", "Grading", "grading", "run", "Start, cancel, resume and re-grade on offerings you lecture."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10b03", "Grading", "grading", "manage-all", "Exams clerk: grade scripts for every offering in the workspace."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10801", "AcademicRegistry", "academic-structure", "view", "View faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10802", "AcademicRegistry", "academic-structure", "manage", "Manage faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10803", "AcademicRegistry", "course-offerings", "view", "View course offerings and their lecturers."),
@@ -102,6 +105,7 @@ internal static class PermissionSeed
             "academic-structure" or "course-offerings" or "rosters" => "academic-registry",
             "exams" => "assessment",
             "intake" => "intake",
+            "grading" => "grading",
             _ => "iam"
         };
     }

@@ -1,0 +1,123 @@
+@page "/grading/runs"
+@attribute [Authorize(Policy = "Page:/grading/runs")]
+
+<PageTitle>Grading</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Grading</h2>
+            @if (Access.Can(GradingAccess.Run))
+            {
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Grading"
+                           OnClick="BeginStartAsync">Grade Batch</MudButton>
+            }
+        </div>
+        <div class="list-toolbar">
+            <MudSelect T="string"
+                       Value="_status"
+                       ValueChanged="FilterAsync"
+                       Label="Status"
+                       Placeholder="All statuses"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var status in GradingUi.RunStatuses)
+                {
+                    <MudSelectItem T="string"
+                                   Value="@status">@GradingUi.Label(status)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        @if (_starting)
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">Grade Batch</MudText>
+                <MudSelect T="Guid"
+                           @bind-Value="_batchId"
+                           Label="Batch Ready For Grading"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var batch in _batches)
+                    {
+                        <MudSelectItem T="Guid"
+                                       Value="@batch.BatchId">@BatchLabel(batch)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_batches.Count == 0)
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block mt-2">No batches are ready for grading on offerings you grade.</MudText>
+                }
+                <div class="d-flex gap-2 mt-3">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="@(_saving || _batchId == Guid.Empty)"
+                               OnClick="StartAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => _starting = false)">Cancel</MudButton>
+                </div>
+            </MudPaper>
+        }
+        <div class="st-table-scroll">
+            <MudTable Items="_items"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Course</MudTh>
+                    <MudTh>Exam</MudTh>
+                    <MudTh>Scripts</MudTh>
+                    <MudTh>Needs Review</MudTh>
+                    <MudTh>Model</MudTh>
+                    <MudTh>Queued</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <strong>@context.CourseCode</strong>
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@context.TermName · Group @context.GroupCode</MudText>
+                    </MudTd>
+                    <MudTd>
+                        @context.ExamTitle
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">Scheme v@(context.SchemeVersion) · @GradingUi.Label(context.Trigger)</MudText>
+                    </MudTd>
+                    <MudTd>@(context.GradedScripts + context.ReviewScripts) / @context.TotalScripts</MudTd>
+                    <MudTd>@context.ReviewScripts</MudTd>
+                    <MudTd>
+                        @context.Model
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@GradingUi.Label(context.Provider)</MudText>
+                    </MudTd>
+                    <MudTd>@Presentation.FormatInstant(context.QueuedAt)</MudTd>
+                    <MudTd>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="@GradingUi.StatusColor(context.Status)">@GradingUi.Label(context.Status)</MudChip>
+                    </MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       title="Open"
+                                       Href="@($"/grading/runs/{context.Id}")" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No grading runs yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</section>

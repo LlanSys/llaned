@@ -70,6 +70,7 @@ else if (AuthSession.IsAuthenticated)
         _ when CurrentPath.StartsWith("/academic", StringComparison.OrdinalIgnoreCase) => "Academic Registry",
         _ when CurrentPath.StartsWith("/assessment", StringComparison.OrdinalIgnoreCase) => "Assessment",
         _ when CurrentPath.StartsWith("/intake", StringComparison.OrdinalIgnoreCase) => "Script Intake",
+        _ when CurrentPath.StartsWith("/grading", StringComparison.OrdinalIgnoreCase) => "Grading",
         _ => "Application"
     };
 

@@ -66,8 +66,10 @@ jobs:
       - name: Build API
         run: dotnet build src/Backend/Api/LE.Api/LE.Api.csproj --configuration Release --no-restore
 
+      # A crashed test host used to look like a 45-minute hang. Blame names the test that was running and fails fast.
       - name: Run unit tests
-        run: dotnet test tests/LE.Tests.Unit/LE.Tests.Unit.csproj --configuration Release --no-restore --logger trx
+        timeout-minutes: 20
+        run: dotnet test tests/LE.Tests.Unit/LE.Tests.Unit.csproj --configuration Release --no-restore --logger trx --blame-crash --blame-hang --blame-hang-timeout 5m
 
       - name: Run integration tests
         run: dotnet test tests/LE.Tests.Integration/LE.Tests.Integration.csproj --configuration Release --no-restore --logger trx

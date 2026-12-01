@@ -12,6 +12,13 @@ using LE.Infrastructure.Features.Intake.Extraction;
 using LE.Infrastructure.Features.Intake.Processing;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Infrastructure.Features.Intake.Storage;
+using LE.Infrastructure.Features.Intake.Grading;
+using LE.Infrastructure.Features.Grading;
+using LE.Infrastructure.Features.Grading.Models;
+using LE.Infrastructure.Features.Grading.Processing;
+using LE.Infrastructure.Contracts.Implementations.Common.Aws;
+using LE.Application.Features.Grading.Contracts;
+using LE.Application.Features.Grading.Processing;
 using LE.Domain.Shared;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -123,6 +130,7 @@ public static class DependencyInjection
         services.AddSingleton<IBookletQrSigner, HmacBookletQrSigner>();
         services.AddSingleton<IExamBookletRenderer, QuestPdfBookletRenderer>();
         AddIntake(services, configuration);
+        AddGrading(services, configuration);
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")
@@ -271,10 +279,11 @@ public static class DependencyInjection
                 "Intake settings are out of range.")
             .Validate(settings => Enum.TryParse<IntakeExtractionProvider>(settings.Extraction.Provider, true, out var provider) && Enum.IsDefined(provider)
                 && !int.TryParse(settings.Extraction.Provider, out _),
-                "Intake:Extraction:Provider must be Auto, Fake, PdfText, IronOcr or AzureDocumentIntelligence.")
+                "Intake:Extraction:Provider must be Auto, Fake, PdfText, IronOcr, AzureDocumentIntelligence or AwsTextract.")
             .ValidateOnStart();
 
         services.AddScoped<IModuleTenantDirectory, ModuleTenantDirectory>();
+        services.TryAddSingleton<IAwsServiceClientFactory, AwsServiceClientFactory>();
         services.AddScoped<IIntakeScriptStorage, IntakeScriptStorage>();
         services.AddSingleton<IFileScanner>(provider => new ClamAvFileScanner(
             ClamAvKycDocumentScanner.Connection(provider.GetRequiredService<IOptions<KycDocumentSafetySettings>>().Value),
@@ -285,9 +294,39 @@ public static class DependencyInjection
         services.AddScoped<PdfTextExtractor>();
         services.AddScoped<IronOcrExtractor>();
         services.AddScoped<AzureDocumentIntelligenceExtractor>();
+        services.AddScoped<TextractExtractor>();
         services.AddScoped<IScriptExtractor, ScriptExtractorRouter>();
         services.AddSingleton<IIntakeScriptProcessor, IntakeScriptProcessor>();
         services.AddHostedService<IntakeProcessingWorker>();
+    }
+
+    private static void AddGrading(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<GradingSettings>()
+            .Bind(configuration.GetSection(GradingSettings.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Fake) && IsValid(settings.DefaultPrice)
+                && settings.PricePerMTok.Values.All(IsValid), "Grading settings are out of range.")
+            .Validate(settings => Enum.TryParse<GradingProvider>(settings.Provider, true, out var provider) && Enum.IsDefined(provider)
+                && !int.TryParse(settings.Provider, out _),
+                "Grading:Provider must be Auto, Fake, AnthropicApi, BedrockClaude, BedrockNova or FoundryClaude.")
+            .Validate(settings => settings.Effort.Trim().ToLowerInvariant() is "low" or "medium" or "high" or "xhigh" or "max",
+                "Grading:Effort must be low, medium, high, xhigh or max.")
+            .ValidateOnStart();
+
+        services.TryAddSingleton<IAwsServiceClientFactory, AwsServiceClientFactory>();
+        services.AddSingleton<IClaudeClientFactory, ClaudeClientFactory>();
+        services.AddSingleton<IGradingConfiguration, GradingConfiguration>();
+        services.AddScoped<FakeGradingModel>();
+        services.AddScoped<AnthropicApiGradingModel>();
+        services.AddScoped<BedrockClaudeGradingModel>();
+        services.AddScoped<NovaGradingModel>();
+        services.AddScoped<FoundryClaudeGradingModel>();
+        services.AddScoped<IGradingModel, GradingModelRouter>();
+        services.AddScoped<IGradingPageSource, IntakeGradingPageSource>();
+        services.AddScoped<ScriptGradingPipeline>();
+        services.AddSingleton<IScriptGradingProcessor, ScriptGradingProcessor>();
+        services.AddHostedService<GradingWorker>();
     }
 
     private static bool IsValid(object settings)

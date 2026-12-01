@@ -277,6 +277,7 @@ public class Script : IntakeEntity, IHasDomainEvents
         Extractor = IntakeText.Clip(extractor, 64);
         ExtractedAt = now;
         Status = ScriptStatus.Extracted;
+        StatusDetail = null; // A successful read clears any note left by an earlier failed attempt.
         RaiseDomainEvent(new AnswersTranscribedEvent(Id, BatchId, _answers.Count, Extractor, now));
 
         foreach (var answer in _answers.Where(answer => answer.Confidence < lowConfidenceThreshold))

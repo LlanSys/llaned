@@ -2,6 +2,7 @@ using Microsoft.Extensions.Hosting;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Application.Contracts.Interfaces.Common;
 using LE.Infrastructure.Features.Intake.Processing;
+using LE.Infrastructure.Features.Grading.Processing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Security.Cryptography;
 using DotNet.Testcontainers.Builders;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
+using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -153,7 +155,14 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             ["IntakeScripts:LocalRootPath"] = _intakeRoot,
             ["Intake:Processing:Enabled"] = "false",
             ["Intake:Extraction:Provider"] = "Fake",
-            ["Intake:Extraction:PreferTextLayer"] = "false"
+            ["Intake:Extraction:PreferTextLayer"] = "false",
+            ["Grading:Processing:Enabled"] = "false",
+            ["Grading:Provider"] = "Fake",
+            ["Grading:MaxRunCostUsd"] = "25",
+            ["Grading:MonthlyBudgetUsd"] = "100000",
+            // Each Fake script is estimated at $10 (8,000 output tokens), so a run of three meets the $25 limit.
+            ["Grading:PricePerMTok:fake-grader:InputPerMillion"] = "0",
+            ["Grading:PricePerMTok:fake-grader:OutputPerMillion"] = "1250"
         }));
 
         builder.ConfigureTestServices(services =>
@@ -161,7 +170,8 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             // Storage tests explicitly drain the durable processor with their own isolated scanner/storage.
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
-                && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker))).ToArray())
+                && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker)
+                || item.ImplementationType == typeof(GradingWorker))).ToArray())
             {
                 services.Remove(hosted);
             }
@@ -207,6 +217,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 RewireDbContext<AcademicRegistryDBContext, AcademicRegistryPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<AssessmentDBContext, AssessmentPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<IntakeDBContext, IntakePostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<GradingDBContext, GradingPostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -294,6 +305,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AssessmentDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<IntakeDBContext>());
+        await CreateTablesAsync(sp.GetRequiredService<GradingDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 

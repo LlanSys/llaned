@@ -6,5 +6,6 @@ internal enum IntakeExtractionProvider
     Fake = 2,
     PdfText = 3,
     IronOcr = 4,
-    AzureDocumentIntelligence = 5
+    AzureDocumentIntelligence = 5,
+    AwsTextract = 6
 }

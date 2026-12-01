@@ -3,8 +3,9 @@ using System.ComponentModel.DataAnnotations;
 namespace LE.Infrastructure.Configuration;
 
 /// <summary>
-/// Intake:Extraction. Provider is Auto, Fake, PdfText, IronOcr or AzureDocumentIntelligence. Auto uses IronOCR when
-/// its licence key is configured, then Azure Document Intelligence when enabled and configured, otherwise PdfText.
+/// Intake:Extraction. Provider is Auto, Fake, PdfText, IronOcr, AzureDocumentIntelligence or AwsTextract. Auto uses IronOCR
+/// when its licence key is configured, then Azure Document Intelligence, then AWS Textract when enabled and configured,
+/// otherwise PdfText.
 /// Scripts whose every page has a text layer use PdfText when PreferTextLayer is true.
 /// </summary>
 public sealed class IntakeExtractionSettings
@@ -29,6 +30,8 @@ public sealed class IntakeExtractionSettings
     public IronOcrSettings IronOcr { get; init; } = new();
 
     public AzureDocumentIntelligenceSettings AzureDocumentIntelligence { get; init; } = new();
+
+    public AwsTextractSettings AwsTextract { get; init; } = new();
 
     public FakeExtractorSettings Fake { get; init; } = new();
 }

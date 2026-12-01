@@ -65,11 +65,33 @@ public partial class ScriptUploadPanel
         {
             row.State = "Uploading";
             StateHasChanged();
-            await using var stream = row.File.OpenReadStream(IntakeUi.MaxUploadBytes);
-            var response = await Client.UploadScriptAsync(BatchId, stream, row.File.Name, registrationNumber);
-            row.State = response.IsSuccess ? "Uploaded" : "Failed";
-            row.Message = response.IsSuccess ? null : response.Message ?? "The script could not be uploaded.";
-            uploaded += response.IsSuccess ? 1 : 0;
+
+            try
+            {
+                // Read the whole file from the browser first, then send it. Streaming the browser file straight into the
+                // API request stalls: the request makes its own browser call (the sign-in token) before it reads the
+                // file, and the browser file stream times out waiting.
+                using var buffer = new MemoryStream((int)row.File.Size);
+
+                await using (var stream = row.File.OpenReadStream(IntakeUi.MaxUploadBytes))
+                {
+                    await stream.CopyToAsync(buffer);
+                }
+
+                buffer.Position = 0;
+                var response = await Client.UploadScriptAsync(BatchId, buffer, row.File.Name, registrationNumber);
+                row.State = response.IsSuccess ? "Uploaded" : "Failed";
+                row.Message = response.IsSuccess ? null : response.Message ?? "The script could not be uploaded.";
+                uploaded += response.IsSuccess ? 1 : 0;
+            }
+            catch (Exception exception) when (exception is TimeoutException or IOException or InvalidOperationException or OperationCanceledException)
+            {
+                // The browser stopped sending the file (a hidden or throttled tab, a dropped connection). Fail this file
+                // and keep the page alive so it can be retried, instead of crashing the circuit.
+                row.State = "Failed";
+                row.Message = "The browser stopped sending this file. Keep the page open and visible, then try again.";
+            }
+
             StateHasChanged();
         }
 

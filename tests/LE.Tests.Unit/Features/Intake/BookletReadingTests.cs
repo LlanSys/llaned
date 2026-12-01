@@ -13,6 +13,7 @@ using QuestPDF.Infrastructure;
 namespace LE.Tests.Unit.Features.Intake;
 
 /// <summary>Phase 2 follow-ups proved end to end: booklet QR codes decode from a rendered PDF, and answer space grows with marks.</summary>
+[Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
 public sealed class BookletReadingTests
 {
     private static readonly HmacBookletQrSigner Signer = new(Options.Create(new AssessmentBookletSettings

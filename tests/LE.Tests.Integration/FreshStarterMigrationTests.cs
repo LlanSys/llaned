@@ -6,6 +6,7 @@ using LE.Domain.Shared;
 using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
+using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -55,6 +56,7 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
             services.AddDbContext<AcademicRegistryPostgreSqlDBContext>(options => Configure(options, "AcademicRegistry"));
             services.AddDbContext<AssessmentPostgreSqlDBContext>(options => Configure(options, "Assessment"));
             services.AddDbContext<IntakePostgreSqlDBContext>(options => Configure(options, "Intake"));
+            services.AddDbContext<GradingPostgreSqlDBContext>(options => Configure(options, "Grading"));
         }
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
@@ -62,7 +64,7 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
 
         if (DatabaseProviders.Is(dbProvider, DatabaseProviders.PostgreSql))
         {
-            contexts = [typeof(ControlPlanePostgreSqlDBContext), typeof(IamPostgreSqlDBContext), typeof(SharedPostgreSqlDBContext), typeof(AcademicRegistryPostgreSqlDBContext), typeof(AssessmentPostgreSqlDBContext), typeof(IntakePostgreSqlDBContext)];
+            contexts = [typeof(ControlPlanePostgreSqlDBContext), typeof(IamPostgreSqlDBContext), typeof(SharedPostgreSqlDBContext), typeof(AcademicRegistryPostgreSqlDBContext), typeof(AssessmentPostgreSqlDBContext), typeof(IntakePostgreSqlDBContext), typeof(GradingPostgreSqlDBContext)];
         }
 
         var legacyKycId = Guid.CreateVersion7();
@@ -178,7 +180,7 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
             Assert.Empty(await context.Database.GetPendingMigrationsAsync());
             await context.Database.MigrateAsync();
             string script = context.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
-            Assert.Contains(context is AcademicRegistryDBContext ? "InitialAcademicRegistry" : context is AssessmentDBContext ? "InitialAssessment" : context is IntakeDBContext ? "InitialIntake" : "InitialStarter", script, StringComparison.Ordinal);
+            Assert.Contains(context is AcademicRegistryDBContext ? "InitialAcademicRegistry" : context is AssessmentDBContext ? "InitialAssessment" : context is IntakeDBContext ? "InitialIntake" : context is GradingDBContext ? "InitialGrading" : "InitialStarter", script, StringComparison.Ordinal);
             var batches = new[] { script };
 
             foreach (var batch in batches.Where(batch => !string.IsNullOrWhiteSpace(batch)))

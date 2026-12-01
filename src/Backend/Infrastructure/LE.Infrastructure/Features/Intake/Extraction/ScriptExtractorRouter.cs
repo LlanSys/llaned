@@ -13,7 +13,8 @@ internal sealed class ScriptExtractorRouter(
     FakeExtractor fake,
     PdfTextExtractor pdfText,
     IronOcrExtractor ironOcr,
-    AzureDocumentIntelligenceExtractor azure) : IScriptExtractor
+    AzureDocumentIntelligenceExtractor azure,
+    TextractExtractor textract) : IScriptExtractor
 {
     private readonly IntakeExtractionProvider _provider = Resolve(options.Value.Extraction);
 
@@ -31,20 +32,21 @@ internal sealed class ScriptExtractorRouter(
             IntakeExtractionProvider.PdfText => pdfText,
             IntakeExtractionProvider.IronOcr => ironOcr,
             IntakeExtractionProvider.AzureDocumentIntelligence => azure,
+            IntakeExtractionProvider.AwsTextract => textract,
             _ => throw new InvalidOperationException($"Unsupported extraction provider '{_provider}'.")
         };
 
         return extractor.ExtractAsync(input, cancellationToken);
     }
 
-    /// <summary>Auto: IronOCR when licensed, then Azure Document Intelligence when enabled and configured, otherwise PdfText.</summary>
+    /// <summary>Auto: IronOCR when licensed, then Azure Document Intelligence, then AWS Textract when enabled and configured, otherwise PdfText.</summary>
     internal static IntakeExtractionProvider Resolve(IntakeExtractionSettings settings)
     {
         if (!Enum.TryParse<IntakeExtractionProvider>(settings.Provider, true, out var provider) || !Enum.IsDefined(provider)
             || int.TryParse(settings.Provider, out _))
         {
             throw new InvalidOperationException(
-                $"Intake:Extraction:Provider '{settings.Provider}' is not supported. Supported values: Auto, Fake, PdfText, IronOcr, AzureDocumentIntelligence.");
+                $"Intake:Extraction:Provider '{settings.Provider}' is not supported. Supported values: Auto, Fake, PdfText, IronOcr, AzureDocumentIntelligence, AwsTextract.");
         }
 
         if (provider != IntakeExtractionProvider.Auto)
@@ -54,6 +56,7 @@ internal sealed class ScriptExtractorRouter(
 
         return settings.IronOcr.IsConfigured ? IntakeExtractionProvider.IronOcr
             : settings.AzureDocumentIntelligence.IsConfigured ? IntakeExtractionProvider.AzureDocumentIntelligence
+            : settings.AwsTextract.IsConfigured ? IntakeExtractionProvider.AwsTextract
             : IntakeExtractionProvider.PdfText;
     }
 }

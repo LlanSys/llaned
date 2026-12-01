@@ -1,0 +1,149 @@
+@page "/grading/scripts/{ScriptGradeId:guid}"
+@attribute [Authorize(Policy = "Page:/grading/runs")]
+
+<PageTitle>Script Grade</PageTitle>
+<section class="dashboard-page">
+    @if (_grade is null)
+    {
+        <MudProgressLinear Indeterminate="true"
+                           Color="Color.Success" />
+    }
+    else
+    {
+        var summary = _grade.Grade;
+        <MudButton Href="@($"/grading/runs/{summary.RunId}")"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Run</MudButton>
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@(summary.RegistrationNumber ?? "Script")@(string.IsNullOrWhiteSpace(summary.StudentName) ? string.Empty : " · " + summary.StudentName)</h2>
+                    <MudText Typo="Typo.caption">
+                        @GradingUi.Marks(summary.TotalMarks) / @GradingUi.Marks(summary.MaxMarks) · Scheme v@(summary.SchemeVersion) ·
+                        @GradingUi.Label(summary.Status)@(summary.IsCurrent ? string.Empty : " · earlier grade")
+                    </MudText>
+                    @if (!string.IsNullOrWhiteSpace(summary.StatusDetail))
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@summary.StatusDetail</MudText>
+                    }
+                </div>
+                @if (_grade.Can.CanRun)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Replay"
+                               Disabled="@(_busy || summary.Status == "Pending")"
+                               OnClick="RegradeAsync">Grade Again</MudButton>
+                }
+            </div>
+            <MudGrid Spacing="3">
+                <MudItem xs="12"
+                         md="6">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @for (var number = 1; number <= summary.PageCount; number++)
+                        {
+                            var pageNumber = number;
+                            <MudButton Size="Size.Small"
+                                       Variant="@(pageNumber == _page ? Variant.Filled : Variant.Outlined)"
+                                       OnClick="@(() => ShowPageAsync(pageNumber))">@pageNumber</MudButton>
+                        }
+                    </div>
+                    @if (_image is not null)
+                    {
+                        <img src="@_image"
+                             alt="@($"Page {_page}")"
+                             style="width: 100%; border: 1px solid var(--mud-palette-lines-default);" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption">No page image is available.</MudText>
+                    }
+                </MudItem>
+                <MudItem xs="12"
+                         md="6">
+                    @foreach (var answer in _grade.Answers)
+                    {
+                        <MudPaper Outlined="true"
+                                  Elevation="0"
+                                  Class="pa-3 mb-3">
+                            <div class="d-flex justify-space-between align-center">
+                                <MudText Typo="Typo.subtitle2">@answer.Label</MudText>
+                                <MudText Typo="Typo.subtitle2">@GradingUi.Marks(answer.Score) / @GradingUi.Marks(answer.MaxMarks)</MudText>
+                            </div>
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block mb-1">
+                                @(answer.Method == "Model" ? "Scored by model" : "Scored against the scheme") ·
+                                read with @GradingUi.Percent(answer.Confidence) confidence@(string.IsNullOrWhiteSpace(answer.PageRefs) ? string.Empty : " · page " + answer.PageRefs)
+                                @if (answer.HasDiagram)
+                                {
+                                    <span> · contains a diagram</span>
+                                }
+                            </MudText>
+                            @if (!string.IsNullOrWhiteSpace(answer.ChosenOptions))
+                            {
+                                <MudText Typo="Typo.body2">Chose: @answer.ChosenOptions</MudText>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(answer.Reading))
+                            {
+                                <MudText Typo="Typo.body2"
+                                         Style="white-space: pre-wrap;">@answer.Reading</MudText>
+                            }
+                            @if (answer.NeedsReview)
+                            {
+                                <MudAlert Severity="Severity.Warning"
+                                          Dense="true"
+                                          Class="mt-2">@(answer.ReviewReason ?? "Needs review.")</MudAlert>
+                            }
+                            @if (answer.Criteria.Count > 0)
+                            {
+                                <MudSimpleTable Dense="true"
+                                                Elevation="0"
+                                                Class="mt-2">
+                                    <tbody>
+                                        @foreach (var criterion in answer.Criteria)
+                                        {
+                                            <tr>
+                                                <td>@criterion.Description</td>
+                                                <td style="white-space: nowrap;">@GradingUi.Marks(criterion.Score) / @GradingUi.Marks(criterion.MaxMarks)</td>
+                                                <td>@criterion.Reason</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </MudSimpleTable>
+                            }
+                        </MudPaper>
+                    }
+                    <MudText Typo="Typo.subtitle2"
+                             Class="mb-1">Audit</MudText>
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">
+                        @GradingUi.Label(_grade.Audit.Provider) · @_grade.Audit.Model · prompt @_grade.Audit.PromptVersion ·
+                        @GradingUi.Tokens(_grade.Audit.InputTokens) in / @GradingUi.Tokens(_grade.Audit.OutputTokens) out ·
+                        @GradingUi.Money(_grade.Audit.EstimatedCostUsd) · @_grade.Audit.DurationMs ms · attempt @_grade.Audit.Attempts
+                        @if (summary.GradedAt is { } graded)
+                        {
+                            <span> · @Presentation.FormatInstant(graded)</span>
+                        }
+                    </MudText>
+                    @if (_history.Count > 1)
+                    {
+                        <MudText Typo="Typo.subtitle2"
+                                 Class="mt-3 mb-1">History</MudText>
+                        @foreach (var item in _history)
+                        {
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">
+                                <MudLink Href="@($"/grading/scripts/{item.Id}")">Scheme v@(item.SchemeVersion)</MudLink>
+                                · @GradingUi.Marks(item.TotalMarks) / @GradingUi.Marks(item.MaxMarks) · @GradingUi.Label(item.Status)@(item.IsCurrent ? " · current" : string.Empty)
+                            </MudText>
+                        }
+                    }
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    }
+</section>

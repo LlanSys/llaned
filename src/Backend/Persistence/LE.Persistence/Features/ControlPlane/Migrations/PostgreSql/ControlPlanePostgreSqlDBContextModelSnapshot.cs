@@ -790,6 +790,26 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10901"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 11,
+                            Icon = "Grading",
+                            IsActive = true,
+                            Key = "grading-runs",
+                            Kind = 0,
+                            ModuleKey = "grading",
+                            Path = "/grading/runs",
+                            PermissionKeys = new[] { "grading.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = true,
+                            Title = "Grading",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10402"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1475,6 +1495,66 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b01"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "grading.view",
+                            Kind = 1,
+                            ModuleKey = "grading",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "View grading runs and script grades on offerings you lecture.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b02"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "grading.run",
+                            Kind = 1,
+                            ModuleKey = "grading",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Start, cancel, resume and re-grade on offerings you lecture.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b03"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "grading.manage-all",
+                            Kind = 1,
+                            ModuleKey = "grading",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Exams clerk: grade scripts for every offering in the workspace.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10801"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1846,12 +1926,32 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "intake",
                             Path = "",
-                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.manage-all", "course-offerings.view", "rosters.view" },
+                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.manage-all", "grading.view", "grading.run", "grading.manage-all", "course-offerings.view", "rosters.view" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Exams Clerk",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000000d1"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "grading-lecturer",
+                            Kind = 2,
+                            ModuleKey = "grading",
+                            Path = "",
+                            PermissionKeys = new[] { "grading.view", "grading.run", "course-offerings.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Grading Lecturer",
                             Version = 1
                         },
                         new
@@ -2045,6 +2145,19 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             IsRetired = false,
                             Key = "intake",
                             Name = "Script intake",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000018"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DependencyKeys = new[] { "core" },
+                            Description = "Mark scripts against the marking scheme: objective answers in code, written answers by a vision model, with review flags and audit.",
+                            IsActive = true,
+                            IsRetired = false,
+                            Key = "grading",
+                            Name = "Grading",
                             RowVersion = new byte[0]
                         });
                 });
@@ -2658,6 +2771,16 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedBy = "System",
                             IsActive = true,
                             ModuleKey = "intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000000a"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            IsActive = true,
+                            ModuleKey = "grading",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });

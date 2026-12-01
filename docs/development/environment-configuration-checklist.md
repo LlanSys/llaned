@@ -374,6 +374,15 @@ Follow [Azure CI/CD Configuration](azure-cicd-configuration.md) for the complete
 
 Configure `KycDocumentSafety` for the central API host. Local native defaults are `localhost:13315`; Compose supplies private `clamav:3310`. Keep the host port loopback-only, persistent current signatures, UTC, encrypted/limit alerts and fail-closed outcomes. The platform-owning runtime processes the queue; dedicated customer runtimes cannot claim it. A deployed storage container alone does not provide scanning. Review [configuration, upgrade and failure handling](account-admission-and-kyc-safety.md) before deploying or renaming a downstream application.
 
+## Grading
+
+Grading runs in the API host when `Grading:Processing:Enabled` is true. Choose `Grading:Provider` (`Auto`,
+`BedrockClaude`, `BedrockNova`, `FoundryClaude`, `AnthropicApi`; `Fake` only for development and CI) and enable the
+matching section. Secrets belong in user-secrets or Key Vault (`Grading--AnthropicApi--ApiKey`,
+`Grading--FoundryClaude--ApiKey`, `Grading--FoundryClaude--Resource`); Bedrock uses the AWS default credential chain,
+so prefer an IAM role on AWS. Set `Grading:MaxRunCostUsd`, `Grading:MonthlyBudgetUsd` and `Grading:PricePerMTok` for
+the deployment's prices. See [grading.md](../architecture/grading.md).
+
 ## Intake scripts and extraction
 
 Intake reuses the `KycDocumentSafety` ClamAV daemon for script scans; scripts stay unread until they scan clean. Configure `IntakeScripts` storage per environment (`Local` only for Development, `Azurite` with `ConnectionString`, or `AzureBlob` with `ContainerUri` and managed identity on a private container). `Intake:Processing:Enabled` runs the background worker. Extraction secrets are optional and belong in user-secrets or Key Vault (`Intake--Extraction--IronOcr--LicenseKey`, `Intake--Extraction--AzureDocumentIntelligence--Endpoint`, `...--Key` with `Enabled=true`). With neither set, `Provider=Auto` reads only text-layer PDFs and every handwritten answer goes to the exception queue. See [intake.md](../architecture/intake.md).

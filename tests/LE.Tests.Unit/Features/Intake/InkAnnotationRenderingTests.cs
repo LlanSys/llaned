@@ -8,6 +8,7 @@ namespace LE.Tests.Unit.Features.Intake;
 /// Scripts edited with a pen or tablet carry their handwriting as ink annotations, not page content. They must be
 /// rendered, or the handwriting reader sees blank answer lines.
 /// </summary>
+[Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
 public sealed class InkAnnotationRenderingTests
 {
     [Fact]

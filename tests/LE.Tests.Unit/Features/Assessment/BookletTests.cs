@@ -7,6 +7,7 @@ using QuestPDF.Infrastructure;
 
 namespace LE.Tests.Unit.Features.Assessment;
 
+[Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
 public sealed partial class BookletTests
 {
     private const string Key = "unit-test-booklet-signing-key-0123456789";
