@@ -1,4 +1,3 @@
-using System.Globalization;
 using LE.Application.Contracts.Interfaces.Common;
 using LE.Application.Features.Assessment.Grading;
 using LE.Application.Features.Grading.Common;
@@ -131,19 +130,9 @@ internal sealed partial class ScriptGradingProcessor(
             var estimate = candidate.Attempts >= settings.MaxAttempts ? 0m : configuration.PriceFor(run.Model).Cost(input, output);
             var spent = runSpent.GetValueOrDefault(run.Id) + reservedRun.GetValueOrDefault(run.Id);
 
-            if (configuration.MaxRunCostUsd is { } runLimit && spent + estimate > runLimit)
+            if (GradingCostGuard.Check(spent, monthSpent + reservedMonth, estimate, configuration.MaxRunCostUsd, configuration.MonthlyBudgetUsd) is { } reason)
             {
-                pauses[run.Id] = string.Create(CultureInfo.InvariantCulture,
-                    $"Paused before going over the run cost limit of ${runLimit:0.##} (spent ${spent:0.##}). Raise Grading:MaxRunCostUsd, then resume.");
-
-                continue;
-            }
-
-            if (configuration.MonthlyBudgetUsd is { } monthLimit && monthSpent + reservedMonth + estimate > monthLimit)
-            {
-                pauses[run.Id] = string.Create(CultureInfo.InvariantCulture,
-                    $"Paused before going over the monthly grading budget of ${monthLimit:0.##}. Raise Grading:MonthlyBudgetUsd, then resume.");
-
+                pauses[run.Id] = reason;
                 continue;
             }
 
@@ -281,7 +270,7 @@ internal sealed partial class ScriptGradingProcessor(
         }
 
         var batch = (await sender.Send(new GetScriptsForGradingQuery(grade.BatchId, [grade.ScriptId]), cancellationToken).ConfigureAwait(false)).Data;
-        var script = batch?.Scripts.FirstOrDefault();
+        var script = batch is { Scripts.Count: > 0 } ? batch.Scripts[0] : null;
 
         if (script is null)
         {

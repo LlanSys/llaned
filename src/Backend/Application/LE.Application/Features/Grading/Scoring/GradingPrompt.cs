@@ -140,7 +140,9 @@ public static class GradingPrompt
 
     private static string ComputeVersion()
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(SystemText + "\n" + Rules + "\n" + Schema));
+        // The schema literal takes the checkout's line endings; hash it with \n so the version is the same everywhere.
+        var text = SystemText + "\n" + Rules + "\n" + Schema.ReplaceLineEndings("\n");
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return "g1-" + Convert.ToHexString(hash)[..12].ToLowerInvariant();
     }
 }

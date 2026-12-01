@@ -39,11 +39,11 @@ internal static class ClaudeGradingCall
 
         var input = message.Usage.InputTokens + (message.Usage.CacheCreationInputTokens ?? 0) + (message.Usage.CacheReadInputTokens ?? 0);
         var output = message.Usage.OutputTokens;
-        var stop = message.StopReason?.ToString();
+        var stop = message.StopReason?.Raw();
 
         if (string.Equals(stop, "refusal", StringComparison.OrdinalIgnoreCase))
         {
-            var category = message.StopDetails?.Category?.ToString();
+            var category = message.StopDetails?.Category?.Raw();
             return new GradingModelResult(GradingModelOutcome.Refused, null, message.ID, input, output,
                 string.IsNullOrWhiteSpace(category) ? "refusal" : category);
         }

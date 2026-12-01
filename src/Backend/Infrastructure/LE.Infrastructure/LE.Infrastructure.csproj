@@ -82,6 +82,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="LE.Tests.Integration" />
     <InternalsVisibleTo Include="LE.Tests.Unit" />
+    <InternalsVisibleTo Include="LE.GradingEval" />
   </ItemGroup>
 
 </Project>

@@ -275,9 +275,20 @@ walkthrough in the plan, and a manual IronOCR smoke check against the sandbox li
 
 ### Phase 4: Grading
 
-- [ ] Deterministic grading.
-- [ ] Semantic Kernel rubric grading with structured output, confidence and audit records.
-- [ ] Re-grade on scheme revision.
+- [x] Deterministic grading.
+- [x] Rubric grading from page images with structured output, confidence and audit records.
+- [x] Re-grade on scheme revision.
+
+Built as planned in [phase-4-grading-plan.md](phase-4-grading-plan.md), with the model, providers, cost guard and
+secrets in [grading.md](grading.md). Scripts are graded from their page images by a vision model through the
+official Anthropic C# SDK (Anthropic API, Bedrock Mantle, Foundry) or Amazon Nova on Bedrock, not through Semantic
+Kernel; objective questions are scored in C# and the model only reads them. AWS Textract joins Intake as an extra
+reader.
+
+*Gate (2026-12-01, automated part):* architecture, unit (Windows and Linux) and integration tests pass; package
+policy and format checks are clean. Still open before merge: the local Docker stack refresh with `InitialGrading`
+and the GradingModule migrations, the browser walkthrough with the Fake model, and the live provider checks in the
+plan (AWS first).
 
 ### Phase 5: Review And Offline
 
@@ -298,7 +309,7 @@ walkthrough in the plan, and a manual IronOCR smoke check against the sandbox li
 | Decision | Needed by |
 |---|---|
 | OCR/handwriting provider and per-page cost limits | Phase 3 (resolved: IronOCR now, Azure Document Intelligence ready; see intake.md) |
-| AI model provider and data region | Phase 4 |
+| AI model provider and data region | Phase 4 (built behind settings: Bedrock Claude, Bedrock Nova, Foundry Claude, Anthropic API; chosen with tools/LE.GradingEval on real marked scripts; no Claude option processes data in Africa, see grading.md) |
 | Offline roles, retention and wipe policy | Phase 5 |
 | Moderation workflow detail (sampling, second marking) | Phase 5 |
 | ERP export formats per institution | Phase 6 |

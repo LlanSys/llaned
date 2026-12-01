@@ -69,7 +69,7 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
         }
 
         var batch = (await sender.Send(new GetScriptsForGradingQuery(grade!.BatchId, [grade.ScriptId]), cancellationToken).ConfigureAwait(false)).Data;
-        var script = batch?.Scripts.FirstOrDefault();
+        var script = batch is { Scripts.Count: > 0 } ? batch.Scripts[0] : null;
         var page = script is null ? null : await pageSource.LoadPageAsync(script, request.PageNumber, cancellationToken).ConfigureAwait(false);
 
         return page is null
@@ -101,7 +101,7 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
                 ?? throw new InvalidOperationException("The grade's run is missing.");
 
             var batch = (await sender.Send(new GetScriptsForGradingQuery(grade.BatchId, [grade.ScriptId]), cancellationToken).ConfigureAwait(false)).Data;
-            var script = batch?.Scripts.FirstOrDefault();
+            var script = batch is { Scripts.Count: > 0 } ? batch.Scripts[0] : null;
 
             if (script is null)
             {

@@ -34,7 +34,11 @@ internal sealed class FakeGradingModel(IOptions<GradingSettings> options) : IGra
         }
 
         var answers = request.Targets.Select(target => Read(target, options.Value.Fake.Confidence)).ToList();
-        var json = JsonSerializer.Serialize(new { answers });
+        var json = JsonSerializer.Serialize(new
+        {
+            answers
+        });
+
         return Task.FromResult(new GradingModelResult(GradingModelOutcome.Completed, json, requestId, input, 300, null));
     }
 

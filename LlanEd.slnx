@@ -53,6 +53,9 @@
     <Project Path="tools/LE.DatabaseTools/LE.DatabaseTools.csproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
+    <Project Path="tools/LE.GradingEval/LE.GradingEval.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LE.Tests.Architecture/LE.Tests.Architecture.csproj" Id="afbfcfb9-8957-4dd9-aa96-2c10799e8e61">
