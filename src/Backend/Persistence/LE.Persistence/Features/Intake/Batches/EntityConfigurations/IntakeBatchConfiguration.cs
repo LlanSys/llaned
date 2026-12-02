@@ -1,4 +1,5 @@
 using LE.Domain.Features.Intake.Batches.Entities;
+using LE.Domain.Features.Intake.Batches.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,6 +14,9 @@ internal sealed class IntakeBatchConfiguration : IEntityTypeConfiguration<Intake
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Ignore(x => x.DomainEvents);
         builder.Ignore(x => x.AcceptsUploads);
+        builder.Ignore(x => x.IsStudentWindow);
+        builder.Ignore(x => x.ClosesAt);
+        builder.Property(x => x.Source).HasMaxLength(32).HasDefaultValue(IntakeBatchSource.StaffUpload);
         builder.Property(x => x.PaperKind).HasMaxLength(32);
         builder.Property(x => x.Status).HasMaxLength(32);
         builder.Property(x => x.Venue).HasMaxLength(IntakeBatch.VenueMaxLength);
@@ -24,5 +28,8 @@ internal sealed class IntakeBatchConfiguration : IEntityTypeConfiguration<Intake
         builder.HasIndex(x => new { x.TenantId, x.CourseOfferingId });
         builder.HasIndex(x => new { x.TenantId, x.ExamId });
         builder.HasIndex(x => new { x.TenantId, x.Status });
+
+        // The window worker finds open student windows whose deadline has passed.
+        builder.HasIndex(x => new { x.TenantId, x.Source, x.Status, x.DueAt });
     }
 }

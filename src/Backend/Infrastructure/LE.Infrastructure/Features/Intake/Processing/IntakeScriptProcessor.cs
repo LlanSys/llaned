@@ -289,7 +289,7 @@ internal sealed partial class IntakeScriptProcessor(
     {
         var unit = services.GetRequiredService<IIntakeUnitOfWork>();
         var duplicate = await unit.Scripts.AnyAsync(item => item.BatchId == script.BatchId && item.Id != script.Id && item.StudentId == studentId
-            && item.Status != ScriptStatus.Excluded, cancellationToken).ConfigureAwait(false);
+            && item.Status != ScriptStatus.Excluded && item.Status != ScriptStatus.Superseded, cancellationToken).ConfigureAwait(false);
 
         if (duplicate)
         {

@@ -13,6 +13,6 @@ internal static class IntakeClaims
 
         var permissions = user.FindAll("permission").Select(claim => claim.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return new IntakeActor(userId, permissions.Contains(IntakeAccess.ManageAll), permissions.Contains(IntakeAccess.Upload),
-            permissions.Contains(IntakeAccess.Resolve));
+            permissions.Contains(IntakeAccess.Resolve), permissions.Contains(IntakeAccess.Windows));
     }
 }

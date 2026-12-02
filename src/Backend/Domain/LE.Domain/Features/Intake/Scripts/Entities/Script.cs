@@ -49,6 +49,18 @@ public class Script : IntakeEntity, IHasDomainEvents
     {
         get; private set;
     }
+
+    /// <summary>Student uploads only: the roster student whose account uploaded the script. That account is the authority for matching.</summary>
+    public Guid? SubmittedByStudentId
+    {
+        get; private set;
+    }
+
+    /// <summary>Student uploads only: uploaded after the window's deadline, within its grace period.</summary>
+    public bool IsLate
+    {
+        get; private set;
+    }
     public string FileName { get; private set; } = string.Empty;
     public string StorageKey { get; private set; } = string.Empty;
     public string Sha256 { get; private set; } = string.Empty;
@@ -119,7 +131,7 @@ public class Script : IntakeEntity, IHasDomainEvents
 
     public IEnumerable<IntakeException> OpenExceptions => _exceptions.Where(item => item.IsOpen);
 
-    public bool IsActive => Status != ScriptStatus.Excluded;
+    public bool IsActive => Status is not (ScriptStatus.Excluded or ScriptStatus.Superseded);
 
     public static Script Create(
         Guid batchId,
@@ -156,6 +168,52 @@ public class Script : IntakeEntity, IHasDomainEvents
             Status = ScriptStatus.Uploaded,
             NextAttemptAt = now
         };
+    }
+
+    /// <summary>A student's own upload to a submission window. It is matched to the uploading student's account.</summary>
+    public static Script CreateStudentUpload(
+        Guid batchId,
+        string fileName,
+        string storageKey,
+        string sha256,
+        long sizeBytes,
+        int pageCount,
+        Guid studentId,
+        bool isLate,
+        string uploadedBy,
+        DateTimeOffset now)
+    {
+        if (studentId == Guid.Empty)
+        {
+            throw new IntakeRuleException("Choose a student.");
+        }
+
+        var script = Create(batchId, fileName, storageKey, sha256, sizeBytes, pageCount, null, uploadedBy, now);
+        script.SubmittedByStudentId = studentId;
+        script.IsLate = isLate;
+        return script;
+    }
+
+    /// <summary>
+    /// A later upload from the same student replaces this one. The file and its record stay for audit; the script
+    /// is never processed further or graded.
+    /// </summary>
+    public void Supersede(string actorId, DateTimeOffset now)
+    {
+        if (!IsActive)
+        {
+            return;
+        }
+
+        foreach (var item in OpenExceptions.ToList())
+        {
+            item.Close(IntakeExceptionStatus.Dismissed, "Superseded", actorId, null, now);
+        }
+
+        Status = ScriptStatus.Superseded;
+        StatusDetail = "Replaced by a later upload.";
+        Release();
+        NextAttemptAt = null;
     }
 
     /// <summary>Takes the processing lease when the script is due. Returns false when it is not due or another worker owns it.</summary>
@@ -210,6 +268,11 @@ public class Script : IntakeEntity, IHasDomainEvents
         ScannedAt = now;
         ScanEngine = IntakeText.Clip(engine, 64);
         StatusDetail = null;
+
+        if (SubmittedByStudentId is { } studentId)
+        {
+            RaiseDomainEvent(new StudentScriptAcceptedEvent(Id, BatchId, studentId, FileName, PageCount, Sha256, IsLate, UploadedAt, now));
+        }
     }
 
     /// <summary>The scanner found unsafe or unscannable content. The script stays quarantined and is never read.</summary>
@@ -398,13 +461,18 @@ public class Script : IntakeEntity, IHasDomainEvents
             throw new IntakeRuleException("An excluded script cannot be reprocessed.");
         }
 
+        if (Status is ScriptStatus.Superseded)
+        {
+            throw new IntakeRuleException("A replaced script cannot be reprocessed.");
+        }
+
         if (LeaseUntil is { } until && until > now)
         {
             throw new IntakeRuleException("The script is being processed. Try again shortly.");
         }
 
         foreach (var item in OpenExceptions.Where(item => item.Kind is IntakeExceptionKind.ExtractionFailed or IntakeExceptionKind.LowConfidence
-            || (item.IsMatchProblem && MatchMethod != Enums.MatchMethod.Resolved)).ToList())
+            || (item.IsMatchProblem && !KeepsStudentOnReprocess)).ToList())
         {
             item.Close(IntakeExceptionStatus.Resolved, "Reprocess", actorId, null, now);
         }
@@ -413,7 +481,7 @@ public class Script : IntakeEntity, IHasDomainEvents
         ExtractedAt = null;
         Extractor = null;
 
-        if (MatchMethod != Enums.MatchMethod.Resolved)
+        if (!KeepsStudentOnReprocess)
         {
             StudentId = null;
             RegistrationNumber = null;
@@ -452,10 +520,13 @@ public class Script : IntakeEntity, IHasDomainEvents
         RaiseDomainEvent(new ScriptMatchedEvent(Id, BatchId, studentId, method.ToString(), now));
     }
 
+    /// <summary>A person's choice, or the uploading student's account, is kept when the script is read again.</summary>
+    private bool KeepsStudentOnReprocess => MatchMethod is Enums.MatchMethod.Resolved or Enums.MatchMethod.Account;
+
     /// <summary>Recomputes the status from open exceptions and progress.</summary>
     private void Settle(DateTimeOffset now)
     {
-        if (Status == ScriptStatus.Excluded)
+        if (!IsActive)
         {
             return;
         }

@@ -56,7 +56,8 @@ internal static class IntakeViews
             .OrderBy(script => script.UploadedAt).ThenBy(script => script.Id)
             .Select(script => new ScriptRow(script.Id, script.BatchId, script.FileName, script.Status, script.StatusDetail, script.StudentId,
                 script.RegistrationNumber, script.MatchMethod, script.PageCount,
-                script.Exceptions.Count(item => item.Status == IntakeExceptionStatus.Open), script.UploadedAt)), cancellationToken);
+                script.Exceptions.Count(item => item.Status == IntakeExceptionStatus.Open), script.UploadedAt, script.SubmittedByStudentId, script.IsLate)),
+            cancellationToken);
     }
 
     public static BatchSummaryResponse ToSummary(
@@ -65,11 +66,12 @@ internal static class IntakeViews
         string? examTitle,
         IReadOnlyCollection<ScriptRow> scripts)
     {
-        var active = scripts.Where(script => script.Status != ScriptStatus.Excluded).ToList();
+        var active = scripts.Where(script => IntakeBatch.IsActiveStatus(script.Status)).ToList();
         return new BatchSummaryResponse(batch.Id, batch.ExamId, examTitle ?? "Exam", batch.CourseOfferingId, offering?.CourseCode ?? string.Empty,
             offering?.CourseTitle ?? string.Empty, offering?.TermName ?? string.Empty, offering?.GroupCode ?? string.Empty, batch.PaperKind.ToString(),
             batch.Venue, batch.SittingDate, batch.ExpectedScriptCount, active.Count, active.Sum(script => script.OpenExceptions),
-            batch.Status.ToString(), batch.SchemeVersion, batch.Revision, batch.CreatedAt);
+            batch.Status.ToString(), batch.SchemeVersion, batch.Revision, batch.CreatedAt, batch.Source.ToString(), batch.OpensAt, batch.DueAt,
+            batch.GraceMinutes);
     }
 
     public static async Task<BatchDetailResponse> BatchDetailAsync(
@@ -84,8 +86,11 @@ internal static class IntakeViews
         var roster = await IntakeOfferingReader.RosterAsync(sender, batch.CourseOfferingId, cancellationToken).ConfigureAwait(false);
         var titles = await ExamTitlesAsync(sender, [batch.ExamId], cancellationToken).ConfigureAwait(false);
         var students = roster.ToDictionary(item => item.StudentId);
-        var active = scripts.Where(script => script.Status != ScriptStatus.Excluded).ToList();
-        var matched = active.Where(script => script.StudentId is not null).Select(script => script.StudentId!.Value).ToHashSet();
+        var active = scripts.Where(script => IntakeBatch.IsActiveStatus(script.Status)).ToList();
+        // A student window counts a student as submitted from their own upload, before it is matched.
+        var matched = active.Where(script => script.StudentId is not null).Select(script => script.StudentId!.Value)
+            .Concat(active.Where(script => script.SubmittedByStudentId is not null).Select(script => script.SubmittedByStudentId!.Value)).ToHashSet();
+
         var missing = roster.Where(student => !matched.Contains(student.StudentId))
             .Select(student => new MissingStudentResponse(student.StudentId, student.RegistrationNumber, student.FullName)).ToList();
 
@@ -112,7 +117,7 @@ internal static class IntakeViews
         var roster = await IntakeOfferingReader.RosterAsync(sender, batch.CourseOfferingId, cancellationToken).ConfigureAwait(false);
         var students = roster.ToDictionary(item => item.StudentId);
         var row = new ScriptRow(script.Id, script.BatchId, script.FileName, script.Status, script.StatusDetail, script.StudentId, script.RegistrationNumber,
-            script.MatchMethod, script.PageCount, script.OpenExceptions.Count(), script.UploadedAt);
+            script.MatchMethod, script.PageCount, script.OpenExceptions.Count(), script.UploadedAt, script.SubmittedByStudentId, script.IsLate);
 
         var pages = script.OrderedPages.Select(page => new ScriptPageResponse(page.PageNumber, page.QrPayloadVerified, page.QrStudentId, page.QrPage,
             page.ImageKey is not null)).ToList();
@@ -133,14 +138,15 @@ internal static class IntakeViews
 
     public static ScriptSummaryResponse ToSummary(ScriptRow script, IReadOnlyDictionary<Guid, RosterStudentResponse> students)
     {
-        var student = script.StudentId is { } id ? students.GetValueOrDefault(id) : null;
+        var student = (script.StudentId ?? script.SubmittedByStudentId) is { } id ? students.GetValueOrDefault(id) : null;
         return new ScriptSummaryResponse(script.Id, script.BatchId, script.FileName, script.Status.ToString(), script.StatusDetail, script.StudentId,
             script.RegistrationNumber ?? student?.RegistrationNumber, student?.FullName, script.MatchMethod?.ToString(), script.PageCount,
-            script.OpenExceptions, script.UploadedAt);
+            script.OpenExceptions, script.UploadedAt, script.IsLate, script.SubmittedByStudentId is not null);
     }
 
     private static IntakePermissionsResponse Permissions(IntakeActor actor, IntakeBatch batch)
     {
-        return new IntakePermissionsResponse(actor.CanUpload && batch.Status == IntakeBatchStatus.Open, actor.CanResolve);
+        return new IntakePermissionsResponse(actor.CanUpload && batch.Status == IntakeBatchStatus.Open, actor.CanResolve,
+            actor.CanManageWindows && batch.IsStudentWindow && batch.Status == IntakeBatchStatus.Open);
     }
 }

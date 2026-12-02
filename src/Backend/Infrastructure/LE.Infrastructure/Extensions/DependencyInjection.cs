@@ -275,7 +275,8 @@ public static class DependencyInjection
 
         services.AddOptions<IntakeSettings>()
             .Bind(configuration.GetSection(IntakeSettings.SectionName))
-            .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Extraction) && IsValid(settings.Extraction.Fake),
+            .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Extraction) && IsValid(settings.Extraction.Fake)
+                && IsValid(settings.Windows),
                 "Intake settings are out of range.")
             .Validate(settings => Enum.TryParse<IntakeExtractionProvider>(settings.Extraction.Provider, true, out var provider) && Enum.IsDefined(provider)
                 && !int.TryParse(settings.Extraction.Provider, out _),
@@ -298,6 +299,8 @@ public static class DependencyInjection
         services.AddScoped<IScriptExtractor, ScriptExtractorRouter>();
         services.AddSingleton<IIntakeScriptProcessor, IntakeScriptProcessor>();
         services.AddHostedService<IntakeProcessingWorker>();
+        services.AddSingleton<ISubmissionWindowCloser, SubmissionWindowCloser>();
+        services.AddHostedService<SubmissionWindowWorker>();
     }
 
     private static void AddGrading(IServiceCollection services, IConfiguration configuration)

@@ -45,14 +45,23 @@ namespace LE.Persistence.Features.Intake.Migrations.PostgreSql
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ExamId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("ExpectedScriptCount")
                         .HasColumnType("integer");
 
+                    b.Property<int>("GraceMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("OpensAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PaperKind")
                         .IsRequired()
@@ -76,6 +85,13 @@ namespace LE.Persistence.Features.Intake.Migrations.PostgreSql
 
                     b.Property<DateOnly>("SittingDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("StaffUpload");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -119,6 +135,8 @@ namespace LE.Persistence.Features.Intake.Migrations.PostgreSql
                     b.HasIndex("TenantId", "ExamId");
 
                     b.HasIndex("TenantId", "Status");
+
+                    b.HasIndex("TenantId", "Source", "Status", "DueAt");
 
                     b.ToTable("IntakeBatches", (string)null);
                 });
@@ -259,6 +277,9 @@ namespace LE.Persistence.Features.Intake.Migrations.PostgreSql
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsLate")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("LeaseId")
                         .HasColumnType("uuid");
 
@@ -320,6 +341,9 @@ namespace LE.Persistence.Features.Intake.Migrations.PostgreSql
                     b.Property<Guid?>("StudentId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SubmittedByStudentId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -348,6 +372,8 @@ namespace LE.Persistence.Features.Intake.Migrations.PostgreSql
                     b.HasIndex("TenantId", "BatchId", "Sha256");
 
                     b.HasIndex("TenantId", "BatchId", "StudentId");
+
+                    b.HasIndex("TenantId", "BatchId", "SubmittedByStudentId");
 
                     b.ToTable("Scripts", (string)null);
                 });

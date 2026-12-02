@@ -14,4 +14,6 @@ internal sealed record ScriptRow(
     MatchMethod? MatchMethod,
     int PageCount,
     int OpenExceptions,
-    DateTimeOffset UploadedAt);
+    DateTimeOffset UploadedAt,
+    Guid? SubmittedByStudentId = null,
+    bool IsLate = false);

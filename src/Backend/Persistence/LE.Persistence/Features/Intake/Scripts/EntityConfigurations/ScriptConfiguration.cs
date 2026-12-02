@@ -35,6 +35,7 @@ internal sealed class ScriptConfiguration : IEntityTypeConfiguration<Script>
         builder.HasOne<IntakeBatch>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.TenantId, x.BatchId, x.Sha256 });
         builder.HasIndex(x => new { x.TenantId, x.BatchId, x.StudentId });
+        builder.HasIndex(x => new { x.TenantId, x.BatchId, x.SubmittedByStudentId });
         builder.HasIndex(x => new { x.Status, x.NextAttemptAt });
         builder.HasMany(x => x.Pages).WithOne().HasForeignKey(x => x.ScriptId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Answers).WithOne().HasForeignKey(x => x.ScriptId).OnDelete(DeleteBehavior.Cascade);
