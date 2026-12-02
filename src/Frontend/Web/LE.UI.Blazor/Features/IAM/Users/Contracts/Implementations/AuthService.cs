@@ -58,6 +58,39 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
         return response;
     }
 
+    public Task<AppResponse<StudentSignInChallengeResponse>> RequestStudentCodeAsync(StudentSignInCodeRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return apiClient.SendAsync<StudentSignInChallengeResponse>(
+            HttpMethod.Post,
+            Format(_apiSettings.Endpoints.Iam.Auth.StudentRequestCode),
+            request,
+            requiresAuthentication: false,
+            unavailableMessage: "The sign-in service is unavailable. Please try again.",
+            timeoutMessage: "The sign-in service timed out. Please try again.");
+    }
+
+    public async Task<AppResponse<LoginResponse>> VerifyStudentCodeAsync(VerifyStudentSignInCodeRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var response = await apiClient.SendAsync<LoginResponse>(
+            HttpMethod.Post,
+            Format(_apiSettings.Endpoints.Iam.Auth.StudentVerifyCode),
+            request,
+            requiresAuthentication: false,
+            unavailableMessage: "The sign-in service is unavailable. Please try again.",
+            timeoutMessage: "The sign-in service timed out. Please try again.").ConfigureAwait(false);
+
+        if (response.IsSuccess && response.Data is { IsAuthenticated: true } login)
+        {
+            await storage.SaveAsync(login.Token, login.RefreshToken, login.SessionId).ConfigureAwait(false);
+        }
+
+        return response;
+    }
+
     public async Task<AppResponse<RefreshTokenResponse>> RefreshTokenAsync(RefreshTokenRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -116,10 +149,14 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     public Task<AppResponse<CurrentUserResponse>> GetCurrentUserAsync()
-        => SendWithRefreshAsync<CurrentUserResponse>(HttpMethod.Get, Format(_apiSettings.Endpoints.Iam.Auth.CurrentUser));
+    {
+        return SendWithRefreshAsync<CurrentUserResponse>(HttpMethod.Get, Format(_apiSettings.Endpoints.Iam.Auth.CurrentUser));
+    }
 
     public Task<AppResponse<FileContentResponse>> GetProfilePictureAsync()
-        => SendFileWithRefreshAsync(Format(_apiSettings.Endpoints.Iam.Auth.ProfilePictureContent));
+    {
+        return SendFileWithRefreshAsync(Format(_apiSettings.Endpoints.Iam.Auth.ProfilePictureContent));
+    }
 
     public Task<AppResponse<ProfilePictureResponse>> UpdateProfilePictureAsync(byte[] content, string fileName, string contentType)
     {
@@ -140,7 +177,9 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     public Task<AppResponse<TwoFactorSetupInfo>> InitiateTotpSetupAsync()
-        => SendWithRefreshAsync<TwoFactorSetupInfo>(HttpMethod.Post, Format(_apiSettings.Endpoints.Iam.Users.InitiateTotpSetup));
+    {
+        return SendWithRefreshAsync<TwoFactorSetupInfo>(HttpMethod.Post, Format(_apiSettings.Endpoints.Iam.Users.InitiateTotpSetup));
+    }
 
     public Task<AppResponse<VerifyOtpResponse>> VerifyTotpAsync(VerifyOtpRequest request)
     {
@@ -156,9 +195,11 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     public Task<AppResponse<bool>> DisableTotpAsync()
-        => SendWithRefreshAsync<bool>(
-            HttpMethod.Post,
-            Format(_apiSettings.Endpoints.Iam.Users.DisableTotp));
+    {
+        return SendWithRefreshAsync<bool>(
+                HttpMethod.Post,
+                Format(_apiSettings.Endpoints.Iam.Users.DisableTotp));
+    }
 
     public Task<AppResponse<OtpStatusResponse>> GetTotpStatusAsync(string userId)
     {
@@ -170,7 +211,9 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     public Task<AppResponse<JsonElement>> RequestPasskeyRegistrationOptionsAsync()
-        => SendWithRefreshAsync<JsonElement>(HttpMethod.Post, Format(_apiSettings.Endpoints.Iam.Auth.PasskeyRegistrationOptions));
+    {
+        return SendWithRefreshAsync<JsonElement>(HttpMethod.Post, Format(_apiSettings.Endpoints.Iam.Auth.PasskeyRegistrationOptions));
+    }
 
     public Task<AppResponse<bool>> RegisterPasskeyAsync(RegisterPasskeyRequest request)
     {
@@ -216,9 +259,11 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     public Task<AppResponse<IReadOnlyList<PasskeyResponse>>> GetPasskeysAsync()
-        => SendWithRefreshAsync<IReadOnlyList<PasskeyResponse>>(
-            HttpMethod.Get,
-            Format(_apiSettings.Endpoints.Iam.Auth.Passkeys));
+    {
+        return SendWithRefreshAsync<IReadOnlyList<PasskeyResponse>>(
+                HttpMethod.Get,
+                Format(_apiSettings.Endpoints.Iam.Auth.Passkeys));
+    }
 
     public async Task<AppResponse<bool>> LogoutAsync()
     {
@@ -238,18 +283,21 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     private async Task<AppResponse<T>> SendWithRefreshAsync<T>(HttpMethod method, string endpoint)
     {
         var response = await SendAuthenticatedAsync<T>(method, endpoint).ConfigureAwait(false);
+
         if (response.Error?.Type != ErrorType.Unauthorized)
         {
             return response;
         }
 
         var (accessToken, refreshToken, _) = await storage.GetAsync().ConfigureAwait(false);
+
         if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
         {
             return response;
         }
 
         var refreshResponse = await RefreshTokenAsync(new RefreshTokenRequest(accessToken, refreshToken)).ConfigureAwait(false);
+
         if (!refreshResponse.IsSuccess)
         {
             await storage.ClearAsync().ConfigureAwait(false);
@@ -260,12 +308,14 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     private Task<AppResponse<T>> SendAuthenticatedAsync<T>(HttpMethod method, string endpoint)
-        => apiClient.SendAsync<T>(
-            method,
-            endpoint,
-            requiresAuthentication: true,
-            unavailableMessage: "The identity service is unavailable. Please try again.",
-            timeoutMessage: "The identity service timed out. Please try again.");
+    {
+        return apiClient.SendAsync<T>(
+                method,
+                endpoint,
+                requiresAuthentication: true,
+                unavailableMessage: "The identity service is unavailable. Please try again.",
+                timeoutMessage: "The identity service timed out. Please try again.");
+    }
 
     private async Task<AppResponse<T>> SendWithRefreshDataAsync<T>(HttpMethod method, string endpoint, object data)
     {
@@ -283,12 +333,14 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
         }
 
         var (accessToken, refreshToken, _) = await storage.GetAsync().ConfigureAwait(false);
+
         if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
         {
             return response;
         }
 
         var refreshResponse = await RefreshTokenAsync(new RefreshTokenRequest(accessToken, refreshToken)).ConfigureAwait(false);
+
         if (!refreshResponse.IsSuccess)
         {
             await storage.ClearAsync().ConfigureAwait(false);
@@ -305,13 +357,15 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     private Task<AppResponse<T>> SendRecoveryAsync<T>(string endpoint, object request)
-        => apiClient.SendAsync<T>(
-            HttpMethod.Post,
-            endpoint,
-            request,
-            requiresAuthentication: false,
-            unavailableMessage: "Password recovery is temporarily unavailable. Please try again.",
-            timeoutMessage: "Password recovery timed out. Please try again.");
+    {
+        return apiClient.SendAsync<T>(
+                HttpMethod.Post,
+                endpoint,
+                request,
+                requiresAuthentication: false,
+                unavailableMessage: "Password recovery is temporarily unavailable. Please try again.",
+                timeoutMessage: "Password recovery timed out. Please try again.");
+    }
 
     private async Task<AppResponse<T>> SendMultipartWithRefreshAsync<T>(
         string endpoint,
@@ -332,12 +386,14 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
         }
 
         var (accessToken, refreshToken, _) = await storage.GetAsync().ConfigureAwait(false);
+
         if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
         {
             return response;
         }
 
         var refreshResponse = await RefreshTokenAsync(new RefreshTokenRequest(accessToken, refreshToken)).ConfigureAwait(false);
+
         if (!refreshResponse.IsSuccess)
         {
             await storage.ClearAsync().ConfigureAwait(false);
@@ -367,12 +423,14 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
         }
 
         var (accessToken, refreshToken, _) = await storage.GetAsync().ConfigureAwait(false);
+
         if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
         {
             return response;
         }
 
         var refreshResponse = await RefreshTokenAsync(new RefreshTokenRequest(accessToken, refreshToken)).ConfigureAwait(false);
+
         if (!refreshResponse.IsSuccess)
         {
             await storage.ClearAsync().ConfigureAwait(false);
@@ -386,5 +444,7 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
     }
 
     private string Format(string endpoint, params (string Key, string Value)[] parameters)
-        => EndpointFormatter.Format(endpoint, _apiSettings.Version, parameters.ToDictionary(static item => item.Key, static item => item.Value));
+    {
+        return EndpointFormatter.Format(endpoint, _apiSettings.Version, parameters.ToDictionary(static item => item.Key, static item => item.Value));
+    }
 }

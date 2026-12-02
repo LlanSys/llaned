@@ -44,6 +44,10 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
 
         builder.Property(u => u.Kind).HasConversion<string>().HasMaxLength(100);
 
+        // One student account per roster student in a workspace. Staff and proxy accounts leave StudentId null.
+        builder.HasIndex(u => new { u.TenantId, u.StudentId }).IsUnique()
+            .HasDatabaseName("UX_AppUsers_Tenant_Student");
+
         builder.HasIndex(u => u.TenantId)
             .HasDatabaseName("IX_AppUsers_TenantId");
 

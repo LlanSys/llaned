@@ -42,6 +42,16 @@ internal sealed class IntakeClient(IBackendApiClient api, IOptions<BackendApiSet
         return api.SendAsync<BatchDetailResponse>(HttpMethod.Post, Path($"batches/{id:D}/submit"), cancellationToken: ct);
     }
 
+    public Task<AppResponse<BatchDetailResponse>> ExtendWindowAsync(Guid id, ExtendWindowRequest request, CancellationToken ct = default)
+    {
+        return api.SendAsync<BatchDetailResponse>(HttpMethod.Post, Path($"batches/{id:D}/window/extend"), request, cancellationToken: ct);
+    }
+
+    public Task<AppResponse<BatchDetailResponse>> CloseWindowAsync(Guid id, CancellationToken ct = default)
+    {
+        return api.SendAsync<BatchDetailResponse>(HttpMethod.Post, Path($"batches/{id:D}/window/close"), cancellationToken: ct);
+    }
+
     public async Task<AppResponse<ScriptSummaryResponse>> UploadScriptAsync(Guid batchId, Stream content, string fileName, string? registrationNumber,
         CancellationToken ct = default)
     {

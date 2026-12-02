@@ -60,6 +60,20 @@ public sealed class IntakeBatchesController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new SubmitBatchCommand(IntakeClaims.Actor(User), id), ct).ConfigureAwait(false));
     }
 
+    [HttpPost("{id:guid}/window/extend")]
+    [RequirePermission(IntakeAccess.Windows)]
+    public async Task<IActionResult> ExtendWindow(Guid id, [FromBody] ExtendWindowRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ExtendWindowCommand(IntakeClaims.Actor(User), id, request), ct).ConfigureAwait(false));
+    }
+
+    [HttpPost("{id:guid}/window/close")]
+    [RequirePermission(IntakeAccess.Windows)]
+    public async Task<IActionResult> CloseWindow(Guid id, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new CloseWindowCommand(IntakeClaims.Actor(User), id), ct).ConfigureAwait(false));
+    }
+
     [HttpPost("{id:guid}/scripts")]
     [EnableRateLimiting("FileUploadPolicy")]
     [RequestSizeLimit(UploadLimit)]

@@ -1,0 +1,48 @@
+@inherits LayoutComponentBase
+@using LE.SharedKernel.Features.Submissions
+@implements IDisposable
+@inject IAuthSession AuthSession
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+<MudProviderHost />
+
+<div class="student-shell">
+    <header class="student-top-row px-4">
+        <a class="student-brand"
+           href="/student">
+            <span class="workspace-kicker">Student</span>
+            <strong>My Exams</strong>
+        </a>
+        <div class="d-flex align-center gap-3">
+            @if (AuthSession.CurrentUser is { } user)
+            {
+                <span class="student-name">@($"{user.FirstName} {user.LastName}".Trim())</span>
+            }
+            <MudButton Variant="Variant.Outlined"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Logout"
+                       Disabled="_signingOut"
+                       OnClick="SignOutAsync">Sign Out</MudButton>
+        </div>
+    </header>
+
+    <article class="student-content px-4">
+        <RequireAuthenticated SignInPath="@SubmissionsAccess.SignInPage">
+            <PresentationHost>
+                <PageErrorBoundary>
+                    @Body
+                </PageErrorBoundary>
+            </PresentationHost>
+        </RequireAuthenticated>
+    </article>
+</div>
+
+<SessionLifecycle SignInPath="@SubmissionsAccess.SignInPage" />
+
+<div id="blazor-error-ui"
+     data-nosnippet>
+    An unhandled error has occurred.
+    <a href="."
+       class="reload">Reload</a>
+</div>

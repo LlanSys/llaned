@@ -37,6 +37,76 @@ public class AppUser : IdentityUser, ISoftDeletable, IHasDomainEvents
         Kind = AccountKind.DemoProxy;
     }
 
+    /// <summary>The roster student a Student account signs in for. Set only when Kind is Student.</summary>
+    public Guid? StudentId
+    {
+        get; private set;
+    }
+
+    /// <summary>
+    /// A student's sign-in account, created on first sign-in. The roster is the authority for the email, so it is
+    /// confirmed; there is no password and the account holds no staff seat.
+    /// </summary>
+    public static AppUser CreateStudentAccount(DateTimeOffset now, Guid tenantId, Guid studentId, string fullName, string email, string createdBy)
+    {
+        if (tenantId == Guid.Empty || studentId == Guid.Empty)
+        {
+            throw new ArgumentException("A student account requires a tenant and a roster student.", nameof(studentId));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        var user = CreateSystemUser(now, tenantId, $"student-{studentId:N}", email.Trim(), createdBy);
+        user.Kind = AccountKind.Student;
+        user.StudentId = studentId;
+        user.EmailConfirmed = true;
+        user.IsActive = true;
+        user.ActivatedAt = now;
+        user.ActivatedBy = createdBy;
+        user.ApplyStudentName(fullName);
+        return user;
+    }
+
+    /// <summary>Keeps a student account in step with its roster record. Returns true when anything changed.</summary>
+    public bool SyncStudentDetails(DateTimeOffset now, string fullName, string email, string updatedBy)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
+        if (Kind != AccountKind.Student)
+        {
+            throw new DomainException("Only student accounts follow the roster.");
+        }
+
+        var (first, last) = SplitName(fullName);
+        var changed = !string.Equals(Email, email.Trim(), StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(FirstName, first, StringComparison.Ordinal) || !string.Equals(LastName, last, StringComparison.Ordinal)
+            || !EmailConfirmed;
+
+        if (!changed)
+        {
+            return false;
+        }
+
+        Email = email.Trim();
+        EmailConfirmed = true;
+        ApplyStudentName(fullName);
+        MarkUpdated(now, updatedBy);
+        return true;
+    }
+
+    private void ApplyStudentName(string fullName)
+    {
+        (FirstName, LastName) = SplitName(fullName);
+    }
+
+    private static (string First, string Last) SplitName(string fullName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
+        var parts = fullName.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var first = parts[0];
+        var last = parts.Length > 1 ? parts[1] : string.Empty;
+        return (first.Length > 100 ? first[..100] : first, last.Length > 100 ? last[..100] : last);
+    }
+
 
     public Guid? AdministratorInvitationId
     {

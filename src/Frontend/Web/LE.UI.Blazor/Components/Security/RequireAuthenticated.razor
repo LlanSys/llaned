@@ -14,7 +14,7 @@ else if (_hasError)
               Variant="Variant.Outlined"
               Class="session-alert">
         @_errorMessage
-        <MudButton Href="/iam/sign-in"
+        <MudButton Href="@SignInPath"
                    Variant="Variant.Filled"
                    Size="Size.Small"
                    Color="Color.Primary"
@@ -35,6 +35,10 @@ else if (AuthSession.IsAuthenticated)
 
     [Parameter]
     public bool RedirectToLogin { get; set; } = true;
+
+    /// <summary>Where to sign in when the session is gone: the staff sign-in page unless a layout says otherwise.</summary>
+    [Parameter]
+    public string SignInPath { get; set; } = "/iam/sign-in";
 
     private bool _hasResolved;
     private bool _hasError;
@@ -66,7 +70,7 @@ else if (AuthSession.IsAuthenticated)
 
                 if (RedirectToLogin)
                 {
-                    Navigation.NavigateTo("/iam/sign-in");
+                    Navigation.NavigateTo(SignInPath);
                     return;
                 }
 

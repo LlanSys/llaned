@@ -8,12 +8,30 @@ namespace LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 /// </summary>
 public interface IAcademicPresentation
 {
-    CultureInfo Culture { get; }
+    CultureInfo Culture
+    {
+        get;
+    }
 
     /// <summary>Numeric date pattern for date pickers, for example dd/MM/yyyy.</summary>
-    string PickerDateFormat { get; }
+    string PickerDateFormat
+    {
+        get;
+    }
 
     string FormatDate(DateOnly value);
 
     string FormatInstant(DateTimeOffset value);
+
+    /// <summary>The workspace time zone name, shown beside time inputs.</summary>
+    string TimeZoneLabel
+    {
+        get;
+    }
+
+    /// <summary>The instant a wall-clock date and time entered in the workspace time zone stands for.</summary>
+    DateTimeOffset FromWorkspaceTime(DateTime local);
+
+    /// <summary>The workspace wall-clock date and time of an instant, for date and time pickers.</summary>
+    DateTime ToWorkspaceTime(DateTimeOffset value);
 }

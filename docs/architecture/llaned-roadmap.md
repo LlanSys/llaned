@@ -290,6 +290,17 @@ policy and format checks are clean. Still open before merge: the local Docker st
 and the GradingModule migrations, the browser walkthrough with the Fake model, and the live provider checks in the
 plan (AWS first).
 
+### Phase 4b: Student Submissions
+
+- [x] Student sign-in by registration number and an emailed one-time code, with an automatic student account.
+- [x] Submission windows on intake batches (opens, due, grace), student uploads that replace earlier ones, late
+  flags, and closing by a background worker or by the lecturer, which starts grading.
+- [x] Student pages (my exams, booklet download, upload, receipt) and the lecturer window controls.
+
+Planned in [phase-4b-student-submissions-plan.md](phase-4b-student-submissions-plan.md); what was built is in
+[student-submissions.md](student-submissions.md). Students are lightweight IAM accounts (`AccountKind.Student`)
+tied to a roster record; they hold only `submissions.submit` and see no staff page.
+
 ### Phase 5: Review And Offline
 
 - [ ] Review workspace and moderation.

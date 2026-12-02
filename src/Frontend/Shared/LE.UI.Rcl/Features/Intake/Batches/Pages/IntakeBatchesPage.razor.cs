@@ -14,6 +14,10 @@ public partial class IntakeBatchesPage
     private IReadOnlyList<IntakeExamOptionResponse> _exams = [];
     private CreateBatchRequest _create = new();
     private string? _status;
+    private DateTime? _opensOn;
+    private TimeSpan? _opensAt;
+    private DateTime? _dueOn;
+    private TimeSpan? _dueAt;
     private bool _creating;
     private bool _loading;
     private bool _saving;
@@ -31,9 +35,14 @@ public partial class IntakeBatchesPage
     private NavigationManager Navigation { get; set; } = default!;
 
     [Inject]
+    private TimeProvider Clock { get; set; } = default!;
+
+    [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
 
     private DateTime? SittingDate => _create.SittingDate?.ToDateTime(TimeOnly.MinValue);
+
+    private bool IsWindow => string.Equals(_create.Source, "StudentSubmission", StringComparison.Ordinal);
 
     protected override Task OnInitializedAsync()
     {
@@ -78,6 +87,12 @@ public partial class IntakeBatchesPage
             SittingDate = _exams.Count == 1 ? _exams[0].ScheduledOn : null
         };
 
+        // A new window opens now (workspace time) and is due in a week at the same time, until changed.
+        var now = Presentation.ToWorkspaceTime(Clock.GetUtcNow());
+        _opensOn = now.Date;
+        _opensAt = new TimeSpan(now.Hour, now.Minute, 0);
+        _dueOn = now.Date.AddDays(7);
+        _dueAt = _opensAt;
         _creating = true;
     }
 
@@ -88,6 +103,13 @@ public partial class IntakeBatchesPage
 
     private async Task CreateAsync()
     {
+        if (IsWindow)
+        {
+            _create.OpensAt = _opensOn is { } opens ? Presentation.FromWorkspaceTime(opens.Date + (_opensAt ?? TimeSpan.Zero)) : null;
+            _create.DueAt = _dueOn is { } due ? Presentation.FromWorkspaceTime(due.Date + (_dueAt ?? TimeSpan.Zero)) : null;
+            _create.SittingDate = null;
+        }
+
         var validation = await _validator.ValidateAsync(_create);
 
         if (!validation.IsValid)

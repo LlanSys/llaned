@@ -5,8 +5,9 @@ public static class IntakeOptions
 {
     public const long DefaultMaxFileBytes = 52_428_800;
 
-    public static IReadOnlyList<string> BatchStatuses { get; } = ["Open", "Submitted", "Processing", "ReadyForGrading", "NeedsAttention"];
-    public static IReadOnlyList<string> ScriptStatuses { get; } = ["Uploaded", "Scanned", "Matched", "Extracted", "Ready", "Exception", "Excluded"];
+    public static IReadOnlyList<string> BatchStatuses { get; } = ["Open", "Submitted", "Processing", "ReadyForGrading", "NeedsAttention", "Closed"];
+    public static IReadOnlyList<string> ScriptStatuses { get; } = ["Uploaded", "Scanned", "Matched", "Extracted", "Ready", "Exception", "Excluded", "Superseded"];
+    public static IReadOnlyList<string> BatchSources { get; } = ["StaffUpload", "StudentSubmission"];
     public static IReadOnlyList<string> PaperKinds { get; } = ["Booklet", "PlainPaper"];
     public static IReadOnlyList<string> ExceptionStatuses { get; } = ["Open", "Resolved", "Dismissed"];
     public static IReadOnlyList<string> ResolveActions { get; } = ["AssignStudent", "Accept", "Correct", "Dismiss"];
@@ -37,6 +38,11 @@ public static class IntakeOptions
             "Qr" => "QR code",
             "Resolved" => "Resolved by a person",
             "AssignStudent" => "Assign student",
+            "Account" => "Student account",
+            "Superseded" => "Replaced",
+            "StudentSubmission" => "Student submissions",
+            "StaffUpload" => "Staff upload",
+            "Closed" => "Closed (no submissions)",
             null => string.Empty,
             _ => value
         };

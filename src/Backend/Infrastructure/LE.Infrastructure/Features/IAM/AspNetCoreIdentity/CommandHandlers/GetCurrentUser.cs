@@ -17,6 +17,8 @@ using LE.Application.Features.ControlPlane.Modules;
 using LE.Domain.Features.ControlPlane.Contracts;
 using LE.Domain.Features.ControlPlane.Modules.Entities;
 using LE.SharedKernel.Features.ControlPlane;
+using LE.Domain.Features.IAM.Users.Enums;
+using LE.SharedKernel.Features.IAM.Users.Authorization;
 
 namespace LE.Infrastructure.Features.IAM.AspNetCoreIdentity.CommandHandlers;
 
@@ -33,12 +35,18 @@ internal sealed class GetCurrentUser(
         try
         {
             var userId = httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+
             if (string.IsNullOrWhiteSpace(userId))
+            {
                 return AppResponses.Failure<CurrentUserResponse>("User not found.");
+            }
 
             var appUser = await userManager.FindByIdAsync(userId).ConfigureAwait(false);
+
             if (appUser == null)
+            {
                 return AppResponses.Failure<CurrentUserResponse>("User not found.");
+            }
 
             var roles = await userManager.GetRolesAsync(appUser).ConfigureAwait(false);
             var rolesList = appUser.RequiresAdministratorSetup ? [] : roles.ToList();
@@ -58,7 +66,12 @@ internal sealed class GetCurrentUser(
 
             var supportId = Guid.TryParse(httpContextAccessor.HttpContext!.User.FindFirstValue("support_grant_id"), out var sg) ? (Guid?)sg : null;
             var support = supportId.HasValue ? await httpContextAccessor.HttpContext.RequestServices.GetRequiredService<IControlPlaneUnitOfWork>().SupportGrants.FindByIdAsync(supportId.Value, cancellationToken).ConfigureAwait(false) : null;
-            if (supportId.HasValue) rolesList.Clear(); // The approved grant, not mutable proxy roles, owns support authority.
+
+            if (supportId.HasValue)
+            {
+                rolesList.Clear(); // The approved grant, not mutable proxy roles, owns support authority.
+            }
+
             var access = await policy.GetAsync(cancellationToken).ConfigureAwait(false);
             permissions = permissions.Where(key => key.StartsWith("control_plane.", StringComparison.OrdinalIgnoreCase) || access.PermissionAvailable(key)).ToList();
             var sessionId = httpContextAccessor.HttpContext?.User.FindFirstValue("session_id");
@@ -89,7 +102,9 @@ internal sealed class GetCurrentUser(
                 SupportExpiresAt = support?.ExpiresAt,
                 WorkspaceName = support is null ? null : (await httpContextAccessor.HttpContext.RequestServices.GetRequiredService<IControlPlaneUnitOfWork>().Tenants.FindByIdAsync(support.WorkspaceId, cancellationToken).ConfigureAwait(false))?.DisplayName,
                 UnavailablePermissions = access.Catalogue.Where(x => x.Kind == ModuleCatalogueKind.Permission && !access.PermissionAvailable(x.Key)).Select(x => x.Key).Concat(access.PrivatePermissionModules.Keys.Where(key => !access.PermissionAvailable(key))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                // Student accounts open only student pages; staff pages without a permission floor stay closed to them.
                 AvailablePages = access.AvailablePages.Where(page => !string.IsNullOrEmpty(page.Path)
+                    && (appUser.Kind != AccountKind.Student || string.Equals(page.ModuleKey, StudentAccountAccess.ModuleKey, StringComparison.OrdinalIgnoreCase))
                     && page.PermissionKeys.All(key => access.PermissionAvailable(key) && permissions.Contains(key, StringComparer.OrdinalIgnoreCase)))
                     .Select(page => page.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 EnabledModules = access.Modules.ToArray(),

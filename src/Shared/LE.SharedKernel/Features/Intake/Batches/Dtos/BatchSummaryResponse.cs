@@ -1,6 +1,6 @@
 namespace LE.SharedKernel.Features.Intake.Batches.Dtos;
 
-/// <summary>An intake batch with its offering labels and progress counts.</summary>
+/// <summary>An intake batch with its offering labels and progress counts; for a student window, its opening, deadline and grace.</summary>
 public sealed record BatchSummaryResponse(
     Guid Id,
     Guid ExamId,
@@ -19,4 +19,8 @@ public sealed record BatchSummaryResponse(
     string Status,
     int SchemeVersion,
     int Revision,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string Source = "StaffUpload",
+    DateTimeOffset? OpensAt = null,
+    DateTimeOffset? DueAt = null,
+    int GraceMinutes = 0);

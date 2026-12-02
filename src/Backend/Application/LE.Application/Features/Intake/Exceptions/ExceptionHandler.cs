@@ -56,7 +56,7 @@ internal sealed class ExceptionHandler(IIntakeUnitOfWork unit, ISender sender, T
                     }
 
                     var taken = await unit.Scripts.AnyAsync(item => item.BatchId == batch.Id && item.Id != script.Id && item.StudentId == student.StudentId
-                        && item.Status != ScriptStatus.Excluded, cancellationToken).ConfigureAwait(false);
+                        && item.Status != ScriptStatus.Excluded && item.Status != ScriptStatus.Superseded, cancellationToken).ConfigureAwait(false);
 
                     if (taken)
                     {

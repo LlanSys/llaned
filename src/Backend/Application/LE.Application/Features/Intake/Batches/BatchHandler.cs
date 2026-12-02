@@ -2,10 +2,12 @@ using LE.Application.Features.Assessment.Intake;
 using LE.Application.Features.Intake.Common;
 using LE.Domain.Features.Intake.Batches.Entities;
 using LE.Domain.Features.Intake.Batches.Enums;
+using LE.Domain.Features.Intake.Common;
 using LE.Domain.Features.Intake.Contracts;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Intake.Batches.Dtos;
 using MediatR;
+using LE.Application.Features.Intake.Students;
 
 namespace LE.Application.Features.Intake.Batches;
 
@@ -16,6 +18,8 @@ namespace LE.Application.Features.Intake.Batches;
 internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeProvider clock)
     : IRequestHandler<CreateBatchCommand, AppResponse<BatchDetailResponse>>,
         IRequestHandler<SubmitBatchCommand, AppResponse<BatchDetailResponse>>,
+        IRequestHandler<ExtendWindowCommand, AppResponse<BatchDetailResponse>>,
+        IRequestHandler<CloseWindowCommand, AppResponse<BatchDetailResponse>>,
         IRequestHandler<GetMyBatchesQuery, AppResponse<IReadOnlyList<BatchSummaryResponse>>>,
         IRequestHandler<GetBatchQuery, AppResponse<BatchDetailResponse>>,
         IRequestHandler<GetIntakeExamsQuery, AppResponse<IReadOnlyList<IntakeExamOptionResponse>>>
@@ -46,13 +50,40 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
             }
 
             var paper = IntakeOutcome.ParseEnum<PaperKind>(body.PaperKind, "Choose a supported paper kind.");
-            var batch = IntakeBatch.Create(exam.ExamId, exam.CourseOfferingId, exam.TermId, exam.SchemeVersion, paper, body.Venue,
-                body.SittingDate ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), body.ExpectedScriptCount, request.Actor.UserId);
+            var source = IntakeOutcome.ParseEnum<IntakeBatchSource>(body.Source, "Choose who uploads the scripts.");
+            IntakeBatch batch;
+
+            if (source == IntakeBatchSource.StudentSubmission)
+            {
+                if (!request.Actor.CanManageWindows)
+                {
+                    return IntakeOutcome.Forbidden<BatchDetailResponse>("Opening a student submission window needs the submission windows permission.");
+                }
+
+                var open = await unit.Batches.AnyAsync(item => item.ExamId == exam.ExamId && item.CourseOfferingId == exam.CourseOfferingId
+                    && item.Source == IntakeBatchSource.StudentSubmission && item.Status == IntakeBatchStatus.Open, cancellationToken).ConfigureAwait(false);
+
+                if (open)
+                {
+                    return AppResponses.Failure<BatchDetailResponse>("This exam already has an open student submission window. Extend or close it first.");
+                }
+
+                var roster = await IntakeOfferingReader.RosterAsync(sender, exam.CourseOfferingId, cancellationToken).ConfigureAwait(false);
+                var now = clock.GetUtcNow();
+                batch = IntakeBatch.CreateWindow(exam.ExamId, exam.CourseOfferingId, exam.TermId, exam.SchemeVersion, paper,
+                    Math.Clamp(roster.Count, 1, IntakeBatch.MaxExpectedScripts), body.OpensAt ?? now,
+                    body.DueAt ?? throw new IntakeRuleException("Enter the deadline."), body.GraceMinutes, request.Actor.UserId, now);
+            }
+            else
+            {
+                batch = IntakeBatch.Create(exam.ExamId, exam.CourseOfferingId, exam.TermId, exam.SchemeVersion, paper, body.Venue,
+                    body.SittingDate ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), body.ExpectedScriptCount, request.Actor.UserId);
+            }
 
             await unit.Batches.CreateAsync(batch, cancellationToken).ConfigureAwait(false);
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
             var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
-            return AppResponses.Success("Batch opened.", detail);
+            return AppResponses.Success(batch.IsStudentWindow ? "Submission window opened." : "Batch opened.", detail);
         });
     }
 
@@ -68,14 +99,69 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
                 return AppResponses.Failure<BatchDetailResponse>(problem);
             }
 
-            var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch!.Id).Select(script => script.Status),
+            if (batch!.IsStudentWindow)
+            {
+                return AppResponses.Failure<BatchDetailResponse>("Close a student submission window with Close And Grade Now.");
+            }
+
+            var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch.Id).Select(script => script.Status),
                 cancellationToken).ConfigureAwait(false);
 
-            batch!.Submit(request.Actor.UserId, statuses, clock.GetUtcNow());
+            batch.Submit(request.Actor.UserId, statuses, clock.GetUtcNow());
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
             await unit.PublishCommittedEventsAsync(cancellationToken).ConfigureAwait(false);
             var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
             return AppResponses.Success("Batch submitted. Uploads are closed.", detail);
+        });
+    }
+
+    public Task<AppResponse<BatchDetailResponse>> Handle(ExtendWindowCommand request, CancellationToken cancellationToken)
+    {
+        return IntakeOutcome.RunAsync(async () =>
+        {
+            var (batch, offering, problem) = await IntakeViews.LoadBatchAsync(unit, sender, request.Actor, request.BatchId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (problem is not null)
+            {
+                return AppResponses.Failure<BatchDetailResponse>(problem);
+            }
+
+            batch!.ExtendWindow(request.Request.DueAt, request.Request.GraceMinutes, clock.GetUtcNow());
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
+            return AppResponses.Success("Deadline updated.", detail);
+        });
+    }
+
+    public Task<AppResponse<BatchDetailResponse>> Handle(CloseWindowCommand request, CancellationToken cancellationToken)
+    {
+        return IntakeOutcome.RunAsync(async () =>
+        {
+            var (batch, offering, problem) = await IntakeViews.LoadBatchAsync(unit, sender, request.Actor, request.BatchId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (problem is not null)
+            {
+                return AppResponses.Failure<BatchDetailResponse>(problem);
+            }
+
+            if (await LatestUploadPerStudent.EnforceAsync(unit, batch!.Id, request.Actor.UserId, clock.GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false) > 0)
+            {
+                await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch.Id).Select(script => script.Status),
+                cancellationToken).ConfigureAwait(false);
+
+            batch.CloseWindow(request.Actor.UserId, statuses, clock.GetUtcNow());
+            await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            await unit.PublishCommittedEventsAsync(cancellationToken).ConfigureAwait(false);
+            var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
+            return AppResponses.Success(batch.Status == IntakeBatchStatus.Closed
+                ? "Window closed. Nobody submitted, so there is nothing to grade."
+                : "Window closed. Grading starts when every submission is ready.", detail);
         });
     }
 

@@ -11,8 +11,17 @@ namespace LE.Application.Features.Intake.Grading;
 /// <summary>Serves the named reads of ready batches and their scripts that Grading uses.</summary>
 internal sealed class IntakeGradingReadHandler(IIntakeUnitOfWork unit)
     : IRequestHandler<GetScriptsForGradingQuery, AppResponse<BatchForGrading>>,
-        IRequestHandler<GetReadyBatchesForGradingQuery, AppResponse<IReadOnlyList<BatchForGrading>>>
+        IRequestHandler<GetReadyBatchesForGradingQuery, AppResponse<IReadOnlyList<BatchForGrading>>>,
+        IRequestHandler<GetLateScriptsForGradingQuery, AppResponse<IReadOnlyList<Guid>>>
 {
+    public async Task<AppResponse<IReadOnlyList<Guid>>> Handle(GetLateScriptsForGradingQuery request, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Guid> late = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == request.BatchId && script.IsLate)
+            .Select(script => script.Id), cancellationToken).ConfigureAwait(false);
+
+        return AppResponses.Success(late);
+    }
+
     public async Task<AppResponse<BatchForGrading>> Handle(GetScriptsForGradingQuery request, CancellationToken cancellationToken)
     {
         var batch = await unit.Batches.LoadAsync(request.BatchId, cancellationToken).ConfigureAwait(false);

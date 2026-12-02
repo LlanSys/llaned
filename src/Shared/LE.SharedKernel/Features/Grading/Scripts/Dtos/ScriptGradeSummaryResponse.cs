@@ -1,6 +1,6 @@
 namespace LE.SharedKernel.Features.Grading.Scripts.Dtos;
 
-/// <summary>One script's grade as listed: student, marks, status and review flags.</summary>
+/// <summary>One script's grade as listed: student, marks, status and review flags; IsLate when a student uploaded it in the grace period.</summary>
 public sealed record ScriptGradeSummaryResponse(
     Guid Id,
     Guid RunId,
@@ -16,4 +16,5 @@ public sealed record ScriptGradeSummaryResponse(
     bool IsCurrent,
     int SchemeVersion,
     int PageCount,
-    DateTimeOffset? GradedAt);
+    DateTimeOffset? GradedAt,
+    bool IsLate = false);

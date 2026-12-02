@@ -154,6 +154,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             ["IntakeScripts:Provider"] = "Local",
             ["IntakeScripts:LocalRootPath"] = _intakeRoot,
             ["Intake:Processing:Enabled"] = "false",
+            ["Intake:Windows:Enabled"] = "false",
             ["Intake:Extraction:Provider"] = "Fake",
             ["Intake:Extraction:PreferTextLayer"] = "false",
             ["Grading:Processing:Enabled"] = "false",
@@ -171,7 +172,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
                 && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker)
-                || item.ImplementationType == typeof(GradingWorker))).ToArray())
+                || item.ImplementationType == typeof(GradingWorker) || item.ImplementationType == typeof(SubmissionWindowWorker))).ToArray())
             {
                 services.Remove(hosted);
             }

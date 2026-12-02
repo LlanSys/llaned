@@ -14,7 +14,7 @@ public static class IntakeUi
         {
             "Ready" or "ReadyForGrading" or "Resolved" => Color.Success,
             "Exception" or "NeedsAttention" or "Open" => Color.Warning,
-            "Excluded" or "Dismissed" => Color.Default,
+            "Excluded" or "Dismissed" or "Superseded" or "Closed" => Color.Default,
             "Failed" => Color.Error,
             _ => Color.Info
         };

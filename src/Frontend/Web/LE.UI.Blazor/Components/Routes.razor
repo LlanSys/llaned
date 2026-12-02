@@ -1,3 +1,4 @@
+@using LE.SharedKernel.Features.IAM.Users.Authorization
 @using LE.UI.Blazor.Features.IAM.Users.Implementations
 @inject FrontendTenantContext Frontend
 @inject WorkspaceSelection Selection
@@ -33,9 +34,18 @@
                 NotFoundPage="typeof(Pages.NotFound)">
             <Found Context="routeData">
                 <AuthorizeRouteView RouteData="routeData"
-                                    DefaultLayout="typeof(Layout.MainLayout)">
+                                    DefaultLayout="@LayoutFor(routeData)">
                     <NotAuthorized>
-                        @if (AuthSession.IsAuthenticated)
+                        @if (AuthSession.IsAuthenticated && AuthSession.IsInRole(StudentAccountAccess.RoleName))
+                        {
+                            // Student accounts never see staff pages; they go back to their own.
+                            Navigation.NavigateTo(StudentAccountAccess.HomePage);
+                        }
+                        else if (!AuthSession.IsAuthenticated && IsStudentPage(routeData))
+                        {
+                            Navigation.NavigateTo(StudentAccountAccess.SignInPage);
+                        }
+                        else if (AuthSession.IsAuthenticated)
                         {
                             <h1 class="platform-page-title">Page unavailable</h1>
                             <p>This page is not available in your workspace.</p>
@@ -61,6 +71,17 @@
         [typeof(LE.UI.Rcl.Features.AcademicRegistry.Common.Services.IAcademicAccess).Assembly];
 
     private bool _sessionReady;
+
+    /// <summary>Student pages (the RCL Submissions feature) use the student shell; every other page uses the staff shell.</summary>
+    private static bool IsStudentPage(RouteData route)
+    {
+        return route.PageType.Namespace?.StartsWith("LE.UI.Rcl.Features.Submissions", StringComparison.Ordinal) == true;
+    }
+
+    private static Type LayoutFor(RouteData route)
+    {
+        return IsStudentPage(route) ? typeof(Layout.StudentLayout) : typeof(Layout.MainLayout);
+    }
     private string? _hostError;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

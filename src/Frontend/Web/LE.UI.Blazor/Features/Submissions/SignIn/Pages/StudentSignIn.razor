@@ -1,0 +1,84 @@
+@page "/student/sign-in"
+@layout AuthLayout
+@using LE.UI.Blazor.Features.Submissions.SignIn.Models
+
+<PageTitle>Student sign in | LlanEd</PageTitle>
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <AuthBrand />
+        <div class="auth-heading">
+            <h1>Student sign in</h1>
+            <p>@(_challenge is null ? "Enter your registration number to get a sign-in code by email." : "Enter the code we emailed you.")</p>
+        </div>
+        @if (_challenge is null)
+        {
+            <EditForm FormName="student-request-code"
+                      Model="_request"
+                      OnValidSubmit="RequestCodeAsync">
+                <DataAnnotationsValidator />
+                <div class="form-stack">
+                    <div>
+                        <label for="student-registration-number">Registration number</label>
+                        <InputText id="student-registration-number"
+                                   class="form-control form-control-lg"
+                                   @bind-Value="_request.RegistrationNumber"
+                                   autocomplete="username" />
+                        <ValidationMessage For="@(() => _request.RegistrationNumber)" />
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <div class="alert alert-danger"
+                             role="alert">@_message</div>
+                    }
+
+                    <button class="btn btn-st-primary btn-lg"
+                            type="submit"
+                            disabled="@_busy">@UiLabels.TitleCase(_busy ? "Sending..." : "Send code")</button>
+                </div>
+            </EditForm>
+        }
+        else
+        {
+            <EditForm FormName="student-verify-code"
+                      Model="_verify"
+                      OnValidSubmit="VerifyCodeAsync">
+                <DataAnnotationsValidator />
+                <div class="form-stack">
+                    <div class="alert alert-success"
+                         role="status">@_challenge.Message</div>
+                    <div>
+                        <label for="student-code">6-digit code</label>
+                        <InputText id="student-code"
+                                   class="form-control form-control-lg"
+                                   @bind-Value="_verify.Code"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   maxlength="6" />
+                        <ValidationMessage For="@(() => _verify.Code)" />
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <div class="alert alert-danger"
+                             role="alert">@_message</div>
+                    }
+
+                    <button class="btn btn-st-primary btn-lg"
+                            type="submit"
+                            disabled="@_busy">@UiLabels.TitleCase(_busy ? "Signing in..." : "Sign in")</button>
+                    <button class="btn btn-link"
+                            type="button"
+                            disabled="@_busy"
+                            @onclick="StartOver">Use A Different Registration Number</button>
+                </div>
+            </EditForm>
+        }
+
+        <div class="dev-hint">
+            <a class="auth-recovery-link"
+               href="/iam/sign-in">Staff sign in</a>
+        </div>
+    </div>
+</section>

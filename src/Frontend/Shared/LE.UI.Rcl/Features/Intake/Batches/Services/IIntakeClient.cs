@@ -17,6 +17,10 @@ public interface IIntakeClient
 
     Task<AppResponse<BatchDetailResponse>> SubmitBatchAsync(Guid id, CancellationToken ct = default);
 
+    Task<AppResponse<BatchDetailResponse>> ExtendWindowAsync(Guid id, ExtendWindowRequest request, CancellationToken ct = default);
+
+    Task<AppResponse<BatchDetailResponse>> CloseWindowAsync(Guid id, CancellationToken ct = default);
+
     Task<AppResponse<ScriptSummaryResponse>> UploadScriptAsync(Guid batchId, Stream content, string fileName, string? registrationNumber,
         CancellationToken ct = default);
 

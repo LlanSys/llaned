@@ -30,6 +30,7 @@ public static class AdministrationPageAccess
             "/assessment/exams" => keys.Contains("exams.view"),
             "/intake/batches" or "/intake/exceptions" => keys.Contains("intake.view"),
             "/grading/runs" => keys.Contains("grading.view"),
+            "/student" => keys.Contains("submissions.submit"),
             _ => true
         };
     }

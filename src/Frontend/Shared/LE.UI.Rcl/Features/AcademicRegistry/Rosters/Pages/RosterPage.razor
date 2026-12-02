@@ -119,7 +119,20 @@
                 <RowTemplate>
                     <MudTd>@context.RegistrationNumber</MudTd>
                     <MudTd>@context.FullName</MudTd>
-                    <MudTd>@context.Email</MudTd>
+                    <MudTd>
+                        @if (string.IsNullOrWhiteSpace(context.Email))
+                        {
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Variant="Variant.Text"
+                                     Color="Color.Warning"
+                                     title="Without an email this student cannot sign in to upload scripts.">No Email</MudChip>
+                        }
+                        else
+                        {
+                            @context.Email
+                        }
+                    </MudTd>
                     <MudTd>@context.Status</MudTd>
                     <MudTd Class="st-actions-column">
                         <MudIconButton Icon="@Icons.Material.Filled.PersonRemove"

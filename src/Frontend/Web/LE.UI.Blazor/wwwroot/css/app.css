@@ -1176,3 +1176,12 @@ html.app-starting, html.app-starting * { cursor: progress !important; }
 .auth-brand-name-placeholder { display: block; width: 10rem; height: 1rem; border-radius: .25rem; }
 
 .sign-in-card .auth-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+
+/* Student shell: a plain header (name and Sign Out) over a centred page; no staff sidebar. */
+.student-shell { min-height: 100vh; background: var(--st-surface, #F7F8FA); }
+.student-top-row { align-items: center; background: #fff; border-bottom: 1px solid var(--st-border, #E2E5E9); display: flex; gap: 1rem; height: 4rem; justify-content: space-between; position: sticky; top: 0; z-index: 5; }
+.student-brand { display: flex; flex-direction: column; color: var(--st-ink, #17211b); text-decoration: none; }
+.student-brand:hover { color: var(--st-ink, #17211b); }
+.student-name { color: var(--st-muted, #607067); font-size: .875rem; overflow-wrap: anywhere; }
+.student-content { margin: 0 auto; max-width: 64rem; padding-bottom: 2rem; padding-top: 1.5rem; }
+@media (max-width: 520px) { .student-name { display: none; } }
