@@ -99,6 +99,16 @@ jobs:
           --health-retries 5
 
     steps:
+      # This job builds three test projects (each with IronOCR's models and runtimes), runs the integration tests
+      # with their containers, publishes the API and then seven self-contained migration bundles (~280 MB each).
+      # The default runner ran out of room part-way through the bundles, so remove large toolchains this
+      # repository never uses before starting.
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -159,13 +169,23 @@ jobs:
           export ConnectionStrings__ControlPlaneConnection="$DESIGN_CONNECTION"
 
 
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Iam${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-iam --configuration Release
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Shared${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-shared --configuration Release
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context AcademicRegistry${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-academicregistry --configuration Release
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Assessment${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-assessment --configuration Release
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Intake${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-intake --configuration Release
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Grading${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-grading --configuration Release
-          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ControlPlane${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-api/efbundle-controlplane --configuration Release
+          # One bundle per bounded context, in the order the migrations job applies them. Free space is printed
+          # before each one, and a failing bundle is retried with --verbose so the log shows the real error
+          # instead of EF's bare "Build failed".
+          for context in Iam Shared AcademicRegistry Assessment Intake Grading ControlPlane; do
+            output="./publish-api/efbundle-$(echo "$context" | tr '[:upper:]' '[:lower:]')"
+            echo "::group::Bundle $context"
+            df -h . | tail -1
+            if ! dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj \
+                --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context "${context}${PROVIDER}DBContext" \
+                --self-contained -r linux-x64 -o "$output" --configuration Release; then
+              echo "::error::The $context migration bundle failed; retrying with --verbose."
+              dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj \
+                --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context "${context}${PROVIDER}DBContext" \
+                --self-contained -r linux-x64 -o "$output" --configuration Release --verbose
+            fi
+            echo "::endgroup::"
+          done
 
       - name: Publish Blazor UI
         run: dotnet publish src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj --configuration Release --no-restore --no-build --output ./publish-ui
