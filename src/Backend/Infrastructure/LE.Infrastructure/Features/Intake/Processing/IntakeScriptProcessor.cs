@@ -15,6 +15,7 @@ using LE.Domain.Features.Intake.Scripts.Enums;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Configuration;
 using LE.Infrastructure.Features.Intake.Reading;
+using LE.SharedKernel.Features.AcademicRegistry.Rosters.Dtos;
 using LE.SharedKernel.Features.Intake;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -237,6 +238,12 @@ internal sealed partial class IntakeScriptProcessor(
         var roster = (await sender.Send(new GetOfferingRosterQuery(batch.CourseOfferingId), cancellationToken).ConfigureAwait(false)).Data ?? [];
         var now = clock.GetUtcNow();
 
+        if (script.SubmittedByStudentId is { } uploader)
+        {
+            MatchAccount(script, leaseId, uploader, qr, roster, now);
+            return;
+        }
+
         if (script.ClaimedRegistrationNumber is { } claimed)
         {
             var named = roster.FirstOrDefault(item => string.Equals(item.RegistrationNumber.Trim(), claimed, StringComparison.OrdinalIgnoreCase));
@@ -276,6 +283,46 @@ internal sealed partial class IntakeScriptProcessor(
         }
 
         await MatchStudentAsync(services, script, leaseId, student.StudentId, student.RegistrationNumber, MatchMethod.Qr, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A student's own upload: the signed-in account names the student. A booklet QR is optional (plain paper is
+    /// fine), but when the pages carry one it must name the same student and exam; anything else is a QrMismatch
+    /// for the lecturer. Earlier uploads from the student were already superseded, so there is no duplicate check.
+    /// </summary>
+    private static void MatchAccount(
+        Script script,
+        Guid leaseId,
+        Guid studentId,
+        QrMatchResult qr,
+        IReadOnlyList<RosterStudentResponse> roster,
+        DateTimeOffset now)
+    {
+        var student = roster.FirstOrDefault(item => item.StudentId == studentId);
+
+        if (student is null)
+        {
+            script.RecordProvisionalStudent(leaseId, studentId, null, MatchMethod.Account, IntakeExceptionKind.NotOnRoster,
+                "The uploading student is no longer on the offering's active roster.", now);
+
+            return;
+        }
+
+        if (qr.IsMatch && qr.StudentId != studentId)
+        {
+            script.RaiseProblem(leaseId, IntakeExceptionKind.QrMismatch,
+                $"The booklet's QR names a different student than the account of {student.RegistrationNumber} that uploaded it.", now);
+
+            return;
+        }
+
+        if (!qr.IsMatch && qr.Problem is { } problem && problem != IntakeExceptionKind.UnreadableQr)
+        {
+            script.RaiseProblem(leaseId, IntakeExceptionKind.QrMismatch, qr.Detail, now);
+            return;
+        }
+
+        script.Match(leaseId, student.StudentId, student.RegistrationNumber, MatchMethod.Account, now);
     }
 
     private async Task MatchStudentAsync(

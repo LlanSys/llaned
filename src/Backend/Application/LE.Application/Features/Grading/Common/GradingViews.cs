@@ -1,6 +1,7 @@
 using System.Globalization;
 using LE.Application.Features.AcademicRegistry.Offerings;
 using LE.Application.Features.Assessment.Intake;
+using LE.Application.Features.Intake.Grading;
 using LE.Domain.Features.Grading.Contracts;
 using LE.Domain.Features.Grading.Runs.Entities;
 using LE.Domain.Features.Grading.Scripts.Entities;
@@ -125,12 +126,19 @@ internal static class GradingViews
             run.CompletedAt);
     }
 
-    public static ScriptGradeSummaryResponse ToSummary(ScriptGradeRow row, IReadOnlyDictionary<Guid, string> names)
+    public static ScriptGradeSummaryResponse ToSummary(ScriptGradeRow row, IReadOnlyDictionary<Guid, string> names, IReadOnlySet<Guid>? lateScripts = null)
     {
         ArgumentNullException.ThrowIfNull(row);
         return new ScriptGradeSummaryResponse(row.Id, row.RunId, row.ScriptId, row.StudentId, row.RegistrationNumber, names.GetValueOrDefault(row.StudentId),
             row.Status.ToString(), row.StatusDetail, row.TotalMarks, row.MaxMarks, row.ReviewCount, row.IsCurrent, row.SchemeVersion, row.PageCount,
-            row.GradedAt);
+            row.GradedAt, lateScripts?.Contains(row.ScriptId) == true);
+    }
+
+    /// <summary>Scripts in the batch that students uploaded late (named Intake read).</summary>
+    public static async Task<IReadOnlySet<Guid>> LateScriptsAsync(ISender sender, Guid batchId, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new GetLateScriptsForGradingQuery(batchId), cancellationToken).ConfigureAwait(false);
+        return (response.Data ?? []).ToHashSet();
     }
 
     public static ScriptGradeRow ToRow(ScriptGrade grade)
@@ -154,13 +162,14 @@ internal static class GradingViews
         var latest = Latest(rows);
         var names = await StudentNamesAsync(sender, run.CourseOfferingId, cancellationToken).ConfigureAwait(false);
         var titles = await ExamTitlesAsync(sender, [run.ExamId], cancellationToken).ConfigureAwait(false);
+        var late = await LateScriptsAsync(sender, run.BatchId, cancellationToken).ConfigureAwait(false);
         var graded = latest.Where(row => row.Status is ScriptGradeStatus.Graded or ScriptGradeStatus.NeedsReview && row.MaxMarks > 0).ToList();
         decimal? average = graded.Count == 0 ? null : Math.Round(graded.Average(row => row.TotalMarks * 100m / row.MaxMarks), 1);
         var usage = new GradingUsageResponse(rows.Sum(row => row.InputTokens), rows.Sum(row => row.OutputTokens), rows.Sum(row => row.EstimatedCostUsd),
             average, maxRunCostUsd);
 
         return new GradingRunDetailResponse(ToSummary(run, offering, titles.GetValueOrDefault(run.ExamId)),
-            latest.Select(row => ToSummary(row, names)).ToList(), Distribution(graded), usage, new GradingPermissionsResponse(actor.CanRun));
+            latest.Select(row => ToSummary(row, names, late)).ToList(), Distribution(graded), usage, new GradingPermissionsResponse(actor.CanRun));
     }
 
     /// <summary>Ten percentage bands over graded scripts; 100% falls in the last band.</summary>
@@ -179,7 +188,7 @@ internal static class GradingViews
             .ToList();
     }
 
-    public static ScriptGradeDetailResponse GradeDetail(ScriptGrade grade, string? studentName, GradingActor actor)
+    public static ScriptGradeDetailResponse GradeDetail(ScriptGrade grade, string? studentName, GradingActor actor, bool isLate = false)
     {
         ArgumentNullException.ThrowIfNull(grade);
         var answers = grade.Answers.OrderBy(answer => answer.CreatedAt).ThenBy(answer => answer.Id)
@@ -199,6 +208,9 @@ internal static class GradingViews
             names[grade.StudentId] = studentName;
         }
 
-        return new ScriptGradeDetailResponse(ToSummary(ToRow(grade), names), answers, audit, new GradingPermissionsResponse(actor.CanRun));
+        return new ScriptGradeDetailResponse(ToSummary(ToRow(grade), names) with
+        {
+            IsLate = isLate
+        }, answers, audit, new GradingPermissionsResponse(actor.CanRun));
     }
 }

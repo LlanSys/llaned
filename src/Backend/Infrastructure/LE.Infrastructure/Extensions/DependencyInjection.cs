@@ -12,6 +12,7 @@ using LE.Infrastructure.Features.Intake.Extraction;
 using LE.Infrastructure.Features.Intake.Processing;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Infrastructure.Features.Intake.Storage;
+using LE.Infrastructure.Features.Intake.Uploads;
 using LE.Infrastructure.Features.Intake.Grading;
 using LE.Infrastructure.Features.Grading;
 using LE.Infrastructure.Features.Grading.Models;
@@ -291,6 +292,7 @@ public static class DependencyInjection
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ClamAvFileScanner>>()));
 
         services.AddSingleton<ScriptPdfReader>();
+        services.AddScoped<ScriptUploadCore>();
         services.AddScoped<FakeExtractor>();
         services.AddScoped<PdfTextExtractor>();
         services.AddScoped<IronOcrExtractor>();

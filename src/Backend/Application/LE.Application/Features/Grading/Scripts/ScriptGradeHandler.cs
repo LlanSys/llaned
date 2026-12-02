@@ -28,7 +28,8 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
         }
 
         var names = await GradingViews.StudentNamesAsync(sender, grade!.CourseOfferingId, cancellationToken).ConfigureAwait(false);
-        return AppResponses.Success(GradingViews.GradeDetail(grade, names.GetValueOrDefault(grade.StudentId), request.Actor));
+        var late = await GradingViews.LateScriptsAsync(sender, grade.BatchId, cancellationToken).ConfigureAwait(false);
+        return AppResponses.Success(GradingViews.GradeDetail(grade, names.GetValueOrDefault(grade.StudentId), request.Actor, late.Contains(grade.ScriptId)));
     }
 
     public async Task<AppResponse<IReadOnlyList<ScriptGradeSummaryResponse>>> Handle(GetScriptGradeHistoryQuery request, CancellationToken cancellationToken)
