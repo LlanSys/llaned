@@ -69,36 +69,115 @@
                             }
                         </MudSelect>
                     </MudItem>
-                    <MudItem xs="12"
-                             sm="6"
-                             md="3">
-                        <MudNumericField T="int"
-                                         @bind-Value="_create.ExpectedScriptCount"
-                                         Label="Expected Scripts"
-                                         Min="1"
-                                         Max="5000"
-                                         Variant="Variant.Outlined"
-                                         Margin="Margin.Dense" />
-                    </MudItem>
-                    <MudItem xs="12"
-                             sm="6">
-                        <MudTextField @bind-Value="_create.Venue"
-                                      Label="Venue"
-                                      MaxLength="120"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense" />
-                    </MudItem>
-                    <MudItem xs="12"
-                             sm="6">
-                        <MudDatePicker Date="SittingDate"
-                                       DateChanged="OnSittingDateChanged"
-                                       Label="Sitting Date"
-                                       DateFormat="@Presentation.PickerDateFormat"
-                                       Culture="@Presentation.Culture"
+                    @if (Access.Can(IntakeAccess.Windows))
+                    {
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudSelect T="string"
+                                       @bind-Value="_create.Source"
+                                       Label="Who Uploads"
                                        Variant="Variant.Outlined"
-                                       Margin="Margin.Dense" />
-                    </MudItem>
+                                       Margin="Margin.Dense">
+                                <MudSelectItem T="string"
+                                               Value="@("StaffUpload")">Staff Upload</MudSelectItem>
+                                <MudSelectItem T="string"
+                                               Value="@("StudentSubmission")">Student Submissions</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+                    }
+                    @if (IsWindow)
+                    {
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudNumericField T="int"
+                                             @bind-Value="_create.GraceMinutes"
+                                             Label="Grace Minutes"
+                                             HelperText="Late uploads are taken this long after the deadline."
+                                             Min="0"
+                                             Max="@SubmissionsAccess.MaxGraceMinutes"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudDatePicker @bind-Date="_opensOn"
+                                           Label="Opens On"
+                                           DateFormat="@Presentation.PickerDateFormat"
+                                           Culture="@Presentation.Culture"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudTimePicker @bind-Time="_opensAt"
+                                           Label="@($"Opens At ({Presentation.TimeZoneLabel})")"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudDatePicker @bind-Date="_dueOn"
+                                           Label="Deadline Date"
+                                           DateFormat="@Presentation.PickerDateFormat"
+                                           Culture="@Presentation.Culture"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudTimePicker @bind-Time="_dueAt"
+                                           Label="@($"Deadline Time ({Presentation.TimeZoneLabel})")"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense" />
+                        </MudItem>
+                    }
+                    else
+                    {
+                        <MudItem xs="12"
+                                 sm="6"
+                                 md="3">
+                            <MudNumericField T="int"
+                                             @bind-Value="_create.ExpectedScriptCount"
+                                             Label="Expected Scripts"
+                                             Min="1"
+                                             Max="5000"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="6">
+                            <MudTextField @bind-Value="_create.Venue"
+                                          Label="Venue"
+                                          MaxLength="120"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="6">
+                            <MudDatePicker Date="SittingDate"
+                                           DateChanged="OnSittingDateChanged"
+                                           Label="Sitting Date"
+                                           DateFormat="@Presentation.PickerDateFormat"
+                                           Culture="@Presentation.Culture"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense" />
+                        </MudItem>
+                    }
                 </MudGrid>
+                @if (IsWindow)
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block mt-2">
+                        Enrolled students sign in with their registration number and an emailed code, download their booklet and upload one PDF
+                        each. The window closes itself after the deadline and grace period, and grading starts once every upload is ready.
+                    </MudText>
+                }
                 @if (_exams.Count == 0)
                 {
                     <MudText Typo="Typo.caption"
@@ -138,11 +217,20 @@
                     </MudTd>
                     <MudTd>@context.ExamTitle</MudTd>
                     <MudTd>
-                        @Presentation.FormatDate(context.SittingDate)
-                        @if (!string.IsNullOrWhiteSpace(context.Venue))
+                        @if (context.Source == "StudentSubmission" && context.DueAt is { } due)
                         {
+                            @($"Due {Presentation.FormatInstant(due)}")
                             <MudText Typo="Typo.caption"
-                                     Class="d-block">@context.Venue</MudText>
+                                     Class="d-block">Student submissions</MudText>
+                        }
+                        else
+                        {
+                            @Presentation.FormatDate(context.SittingDate)
+                            @if (!string.IsNullOrWhiteSpace(context.Venue))
+                            {
+                                <MudText Typo="Typo.caption"
+                                         Class="d-block">@context.Venue</MudText>
+                            }
                         }
                     </MudTd>
                     <MudTd>@context.ReceivedScriptCount / @context.ExpectedScriptCount</MudTd>

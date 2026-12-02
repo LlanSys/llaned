@@ -1,0 +1,78 @@
+@page "/student"
+@attribute [Authorize(Policy = "Page:/student")]
+
+<PageTitle>My Exams</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>My Exams</h2>
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                           Size="Size.Small"
+                           title="Refresh"
+                           OnClick="LoadAsync" />
+        </div>
+        <MudText Typo="Typo.body2"
+                 Class="mb-3">
+            Scan your answer pages into one PDF and upload it before the deadline. You can replace it until then; the latest upload counts.
+        </MudText>
+        <div class="st-table-scroll">
+            <MudTable Items="_windows"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Exam</MudTh>
+                    <MudTh>Deadline</MudTh>
+                    <MudTh>Window</MudTh>
+                    <MudTh>My Script</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <strong>@context.CourseCode</strong> · @context.ExamTitle
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@context.TermName</MudText>
+                    </MudTd>
+                    <MudTd>
+                        @Presentation.FormatInstant(context.DueAt)
+                        @if (context.GraceMinutes > 0)
+                        {
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">Late uploads for @context.GraceMinutes min after</MudText>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="@SubmissionsUi.Color(context.WindowStatus)">@SubmissionsUi.Label(context.WindowStatus)</MudChip>
+                    </MudTd>
+                    <MudTd>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="@SubmissionsUi.Color(context.SubmissionStatus)">@SubmissionsUi.Label(context.SubmissionStatus)</MudChip>
+                        @if (context.IsLate)
+                        {
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Variant="Variant.Text"
+                                     Color="Color.Warning">Late</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       title="Open"
+                                       Href="@($"/student/windows/{context.Id}")" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No exams are taking uploads for your classes right now.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</section>

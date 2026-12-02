@@ -52,6 +52,14 @@ internal sealed class BackendApiEndpoints
 
     [Required]
     public GradingEndpointSettings Grading { get; init; } = new();
+
+    [Required]
+    public SubmissionsEndpointSettings Submissions { get; init; } = new();
+}
+
+internal sealed class SubmissionsEndpointSettings
+{
+    public string Root { get; init; } = "api/v{version}/student";
 }
 
 internal sealed class GradingEndpointSettings
@@ -121,6 +129,10 @@ internal sealed class IamAuthEndpointSettings
     public string PasskeyLogin { get; init; } = "api/v{version}/iam/auth/passkey/login";
 
     public string Passkeys { get; init; } = "api/v{version}/iam/auth/passkeys";
+
+    public string StudentRequestCode { get; init; } = "api/v{version}/iam/auth/student/request-code";
+
+    public string StudentVerifyCode { get; init; } = "api/v{version}/iam/auth/student/verify-code";
 }
 
 internal sealed class IamUserEndpointSettings

@@ -1,0 +1,33 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 mb-3">
+    <MudText Typo="Typo.subtitle2"
+             Class="mb-2">@(Replacing ? "Replace Your Script" : "Upload Your Script")</MudText>
+    <MudText Typo="Typo.caption"
+             Class="d-block mb-2">
+        One PDF with every answer page in order, up to @(SubmissionsUi.MaxUploadBytes / 1_048_576) MB.
+        @(Replacing ? "The new file replaces the one you uploaded before." : "You can replace it until the deadline.")
+    </MudText>
+    <div class="d-flex flex-wrap align-center gap-2">
+        <InputFile OnChange="OnFileSelected"
+                   accept=".pdf,application/pdf"
+                   disabled="@_busy" />
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Success"
+                   StartIcon="@Icons.Material.Filled.Save"
+                   Disabled="@(_busy || _file is null)"
+                   OnClick="UploadAsync">@(Replacing ? "Replace Script" : "Upload Script")</MudButton>
+    </div>
+    @if (_busy)
+    {
+        <MudProgressLinear Indeterminate="true"
+                           Color="Color.Success"
+                           Class="mt-3" />
+    }
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Class="mt-3">@_message</MudAlert>
+    }
+</MudPaper>

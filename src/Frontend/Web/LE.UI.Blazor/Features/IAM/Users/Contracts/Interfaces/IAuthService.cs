@@ -11,6 +11,8 @@ public interface IAuthService
 {
     Task<AppResponse<LoginResponse>> LoginAsync(LoginRequest loginRequest);
     Task<AppResponse<LoginResponse>> ExchangeSsoCodeAsync(string code);
+    Task<AppResponse<StudentSignInChallengeResponse>> RequestStudentCodeAsync(StudentSignInCodeRequest request);
+    Task<AppResponse<LoginResponse>> VerifyStudentCodeAsync(VerifyStudentSignInCodeRequest request);
     Task<AppResponse<RefreshTokenResponse>> RefreshTokenAsync(RefreshTokenRequest request);
     Task<AppResponse<ForgotPasswordResponse>> ForgotPasswordAsync(ForgotPasswordRequest request);
     Task<AppResponse<PasswordResetOtpVerificationResponse>> VerifyPasswordResetOtpAsync(VerifyPasswordResetOtpRequest request);

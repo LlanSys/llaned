@@ -24,6 +24,14 @@
                         @GradingUi.Marks(summary.TotalMarks) / @GradingUi.Marks(summary.MaxMarks) · Scheme v@(summary.SchemeVersion) ·
                         @GradingUi.Label(summary.Status)@(summary.IsCurrent ? string.Empty : " · earlier grade")
                     </MudText>
+                    @if (summary.IsLate)
+                    {
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="Color.Warning"
+                                 title="Uploaded by the student after the deadline, within the grace period.">Late</MudChip>
+                    }
                     @if (!string.IsNullOrWhiteSpace(summary.StatusDetail))
                     {
                         <MudText Typo="Typo.caption"

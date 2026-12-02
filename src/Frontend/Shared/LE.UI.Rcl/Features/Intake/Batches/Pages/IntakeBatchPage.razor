@@ -31,7 +31,22 @@
                                    Size="Size.Small"
                                    title="Refresh"
                                    OnClick="LoadAsync" />
-                    @if (_batch.Can.Upload)
+                    @if (_batch.Can.ManageWindow)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Schedule"
+                                   Disabled="_busy"
+                                   OnClick="BeginExtend">Extend</MudButton>
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Lock"
+                                   Disabled="_busy"
+                                   OnClick="CloseWindowAsync">Close And Grade Now</MudButton>
+                    }
+                    @if (_batch.Can.Upload && !IsWindow)
                     {
                         <MudButton Variant="Variant.Outlined"
                                    Size="Size.Small"
@@ -39,6 +54,9 @@
                                    StartIcon="@Icons.Material.Filled.Lock"
                                    Disabled="_busy || summary.ReceivedScriptCount == 0"
                                    OnClick="SubmitAsync">Submit Batch</MudButton>
+                    }
+                    @if (_batch.Can.Upload)
+                    {
                         <MudButton Variant="Variant.Filled"
                                    Size="Size.Small"
                                    Color="Color.Primary"
@@ -47,6 +65,76 @@
                     }
                 </div>
             </div>
+            @if (IsWindow && summary.OpensAt is { } opensAt && summary.DueAt is { } dueAt)
+            {
+                <MudPaper Outlined="true"
+                          Elevation="0"
+                          Class="pa-3 mb-3">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12"
+                                 sm="4">
+                            <MudText Typo="Typo.caption">Opens</MudText>
+                            <MudText>@Presentation.FormatInstant(opensAt)</MudText>
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="4">
+                            <MudText Typo="Typo.caption">Deadline</MudText>
+                            <MudText>@Presentation.FormatInstant(dueAt)</MudText>
+                        </MudItem>
+                        <MudItem xs="12"
+                                 sm="4">
+                            <MudText Typo="Typo.caption">Grace Period</MudText>
+                            <MudText>@(summary.GraceMinutes == 0 ? "None" : $"{summary.GraceMinutes} min (late uploads flagged)")</MudText>
+                        </MudItem>
+                    </MudGrid>
+                    @if (WindowCountdown()is { Length: > 0 } countdown)
+                    {
+                        <MudText Typo="Typo.body2"
+                                 Class="mt-2">@countdown</MudText>
+                    }
+                    @if (_extending)
+                    {
+                        <MudGrid Spacing="2"
+                                 Class="mt-2">
+                            <MudItem xs="12"
+                                     sm="4">
+                                <MudDatePicker @bind-Date="_extendOn"
+                                               Label="New Deadline Date"
+                                               DateFormat="@Presentation.PickerDateFormat"
+                                               Culture="@Presentation.Culture"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense" />
+                            </MudItem>
+                            <MudItem xs="12"
+                                     sm="4">
+                                <MudTimePicker @bind-Time="_extendAt"
+                                               Label="@($"New Deadline Time ({Presentation.TimeZoneLabel})")"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense" />
+                            </MudItem>
+                            <MudItem xs="12"
+                                     sm="4">
+                                <MudNumericField T="int"
+                                                 @bind-Value="_extendGrace"
+                                                 Label="Grace Minutes"
+                                                 Min="0"
+                                                 Max="@SubmissionsAccess.MaxGraceMinutes"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense" />
+                            </MudItem>
+                        </MudGrid>
+                        <div class="d-flex gap-2 mt-3">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save"
+                                       Disabled="_busy"
+                                       OnClick="ExtendAsync">Save</MudButton>
+                            <MudButton Variant="Variant.Text"
+                                       OnClick="@(() => _extending = false)">Cancel</MudButton>
+                        </div>
+                    }
+                </MudPaper>
+            }
             <MudTabs Rounded="true"
                      Elevation="0"
                      KeepPanelsAlive="true">
@@ -93,6 +181,13 @@
                                              Size="Size.Small"
                                              Variant="Variant.Text"
                                              Color="@IntakeUi.StatusColor(context.Status)">@IntakeOptions.Label(context.Status)</MudChip>
+                                    @if (context.IsLate)
+                                    {
+                                        <MudChip T="string"
+                                                 Size="Size.Small"
+                                                 Variant="Variant.Text"
+                                                 Color="Color.Warning">Late</MudChip>
+                                    }
                                 </MudTd>
                                 <MudTd Class="st-actions-column">
                                     <MudIconButton Icon="@Icons.Material.Filled.Visibility"
@@ -113,6 +208,31 @@
                         </MudTable>
                     </div>
                 </MudTabPanel>
+                @if (IsWindow)
+                {
+                    <MudTabPanel Text="@($"Missing ({_batch.Checks.MissingStudents.Count})")">
+                        <MudText Typo="Typo.body2"
+                                 Class="mb-2">Enrolled students who have not uploaded a script to this window.</MudText>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_batch.Checks.MissingStudents"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Registration Number</MudTh>
+                                    <MudTh>Name</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd>@context.RegistrationNumber</MudTd>
+                                    <MudTd>@context.FullName</MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Class="pa-3">Every enrolled student has submitted.</MudText>
+                                </NoRecordsContent>
+                            </MudTable>
+                        </div>
+                    </MudTabPanel>
+                }
                 <MudTabPanel Text="Checks">
                     <MudGrid Spacing="2"
                              Class="mb-3">

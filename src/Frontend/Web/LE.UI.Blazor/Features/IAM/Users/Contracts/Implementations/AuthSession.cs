@@ -222,6 +222,31 @@ internal sealed class AuthSession(IAuthService authService, ITokenStorage storag
         return response;
     }
 
+    public async Task<AppResponse<LoginResponse>> SignInStudentAsync(VerifyStudentSignInCodeRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var response = await authService.VerifyStudentCodeAsync(request).ConfigureAwait(false);
+
+        if (!response.IsSuccess || response.Data is null)
+        {
+            LastError = response.Message;
+            return response;
+        }
+
+        PendingTwoFactorUserId = null;
+        _pendingTwoFactorToken = null;
+        await RefreshCurrentUserAsync().ConfigureAwait(false);
+
+        if (CurrentUser is null && response.Data.UserInfo is not null)
+        {
+            CurrentUser = response.Data.ToCurrentUserResponse();
+            LastError = null;
+        }
+
+        return response;
+    }
+
     public async Task<AppResponse<VerifyOtpResponse>> CompleteTwoFactorAsync(VerifyOtpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -1,0 +1,46 @@
+using System.Net.Http.Headers;
+using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.Submissions.Windows.Dtos;
+using LE.UI.Blazor.Configuration;
+using LE.UI.Blazor.Features.Shared.BackendApi;
+using LE.UI.Blazor.Features.Shared.BackendApi.Contracts.Interfaces;
+using LE.UI.Rcl.Features.Submissions.Windows.Services;
+using Microsoft.Extensions.Options;
+
+namespace LE.UI.Blazor.Features.Submissions.Windows.Implementations;
+
+internal sealed class StudentSubmissionsClient(IBackendApiClient api, IOptions<BackendApiSettings> settings) : IStudentSubmissionsClient
+{
+    private const string Unavailable = "The submissions service is unavailable. Please try again.";
+    private readonly string _root = EndpointFormatter.Format(settings.Value.Endpoints.Submissions.Root, settings.Value.Version).TrimEnd('/');
+
+    public Task<AppResponse<IReadOnlyList<StudentWindowResponse>>> GetWindowsAsync(CancellationToken ct = default)
+    {
+        return api.SendAsync<IReadOnlyList<StudentWindowResponse>>(HttpMethod.Get, Path("windows"), cancellationToken: ct);
+    }
+
+    public Task<AppResponse<StudentWindowDetailResponse>> GetWindowAsync(Guid windowId, CancellationToken ct = default)
+    {
+        return api.SendAsync<StudentWindowDetailResponse>(HttpMethod.Get, Path($"windows/{windowId:D}"), cancellationToken: ct);
+    }
+
+    public Task<AppResponse<FileContentResponse>> DownloadBookletAsync(Guid windowId, CancellationToken ct = default)
+    {
+        return api.SendFileAsync(Path($"windows/{windowId:D}/booklet"), unavailableMessage: Unavailable, cancellationToken: ct);
+    }
+
+    public async Task<AppResponse<StudentReceiptResponse>> UploadScriptAsync(Guid windowId, Stream content, string fileName, CancellationToken ct = default)
+    {
+        using var form = new MultipartFormDataContent();
+        using var file = new StreamContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        form.Add(file, "File", fileName);
+        return await api.SendMultipartAsync<StudentReceiptResponse>(Path($"windows/{windowId:D}/script"), form, unavailableMessage: Unavailable,
+            cancellationToken: ct).ConfigureAwait(false);
+    }
+
+    private string Path(string relative)
+    {
+        return _root + "/" + relative;
+    }
+}

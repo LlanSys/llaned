@@ -67,6 +67,12 @@
 @code {
     private SessionLifecycleSettings Settings => SessionLifecycleOptions.Value;
 
+    /// <summary>Where an expired session signs in again; the configured staff sign-in page when not set.</summary>
+    [Parameter]
+    public string? SignInPath { get; set; }
+
+    private string EffectiveSignInPath => string.IsNullOrWhiteSpace(SignInPath) ? Settings.SignInPath : SignInPath;
+
     private DateTimeOffset _lastActivityUtc;
     private DateTimeOffset _lastKeepAliveUtc;
     private DotNetObjectReference<SessionLifecycle>? _selfReference;
@@ -268,8 +274,8 @@
 
     private Task RedirectToSignInAsync()
     {
-        var separator = Settings.SignInPath.Contains('?', StringComparison.Ordinal) ? '&' : '?';
-        Navigation.NavigateTo($"{Settings.SignInPath}{separator}sessionExpired=true", forceLoad: true);
+        var separator = EffectiveSignInPath.Contains('?', StringComparison.Ordinal) ? '&' : '?';
+        Navigation.NavigateTo($"{EffectiveSignInPath}{separator}sessionExpired=true", forceLoad: true);
         return Task.CompletedTask;
     }
 

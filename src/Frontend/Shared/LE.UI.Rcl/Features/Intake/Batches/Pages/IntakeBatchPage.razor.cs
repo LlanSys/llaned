@@ -14,6 +14,10 @@ public partial class IntakeBatchPage
     private ExceptionList? _exceptions;
     private bool _uploading;
     private bool _busy;
+    private bool _extending;
+    private DateTime? _extendOn;
+    private TimeSpan? _extendAt;
+    private int _extendGrace;
 
     [Parameter]
     public Guid BatchId
@@ -32,6 +36,11 @@ public partial class IntakeBatchPage
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
+
+    [Inject]
+    private TimeProvider Clock { get; set; } = default!;
+
+    private bool IsWindow => _batch?.Summary.Source == "StudentSubmission";
 
     protected override Task OnParametersSetAsync()
     {
@@ -77,6 +86,93 @@ public partial class IntakeBatchPage
         {
             _batch = response.Data;
             _uploading = false;
+        }
+    }
+
+    private string WindowCountdown()
+    {
+        var summary = _batch?.Summary;
+
+        if (summary is null || summary.Status != "Open" || summary.DueAt is not { } due)
+        {
+            return string.Empty;
+        }
+
+        var now = Clock.GetUtcNow();
+        var closes = due.AddMinutes(summary.GraceMinutes);
+        return now < due ? $"Due in {Remaining(due - now)}."
+            : now < closes ? $"Past the deadline; late uploads close in {Remaining(closes - now)}."
+            : "Past the deadline and grace period; the window closes within a minute.";
+    }
+
+    private static string Remaining(TimeSpan left)
+    {
+        return left.TotalDays >= 1 ? $"{(int)left.TotalDays} days {left.Hours} h"
+            : left.TotalHours >= 1 ? $"{(int)left.TotalHours} h {left.Minutes} min"
+            : $"{Math.Max(1, (int)Math.Ceiling(left.TotalMinutes))} min";
+    }
+
+    private void BeginExtend()
+    {
+        if (_batch?.Summary.DueAt is not { } due)
+        {
+            return;
+        }
+
+        var local = Presentation.ToWorkspaceTime(due);
+        _extendOn = local.Date;
+        _extendAt = local.TimeOfDay;
+        _extendGrace = _batch.Summary.GraceMinutes;
+        _extending = true;
+    }
+
+    private async Task ExtendAsync()
+    {
+        if (_extendOn is not { } date)
+        {
+            Snackbar.Add("Enter the new deadline.", Severity.Warning);
+            return;
+        }
+
+        _busy = true;
+        var response = await Client.ExtendWindowAsync(BatchId, new ExtendWindowRequest
+        {
+            DueAt = Presentation.FromWorkspaceTime(date.Date + (_extendAt ?? TimeSpan.Zero)),
+            GraceMinutes = _extendGrace
+        });
+
+        _busy = false;
+        Snackbar.Add(response.Message ?? (response.IsSuccess ? "Deadline updated." : "Could not update the deadline."),
+            response.IsSuccess ? Severity.Success : Severity.Error);
+
+        if (response.IsSuccess && response.Data is not null)
+        {
+            _batch = response.Data;
+            _extending = false;
+        }
+    }
+
+    private async Task CloseWindowAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync("Close And Grade Now",
+            "Students can no longer upload. Grading starts once every submitted script is ready.", yesText: "Close Window", cancelText: "Cancel");
+
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _busy = true;
+        var response = await Client.CloseWindowAsync(BatchId);
+        _busy = false;
+        Snackbar.Add(response.Message ?? (response.IsSuccess ? "Window closed." : "Could not close the window."),
+            response.IsSuccess ? Severity.Success : Severity.Error);
+
+        if (response.IsSuccess && response.Data is not null)
+        {
+            _batch = response.Data;
+            _uploading = false;
+            _extending = false;
         }
     }
 

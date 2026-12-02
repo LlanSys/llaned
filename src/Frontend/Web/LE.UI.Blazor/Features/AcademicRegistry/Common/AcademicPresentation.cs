@@ -22,4 +22,16 @@ internal sealed class AcademicPresentation(PresentationPreferences preferences) 
     {
         return preferences.Format(value);
     }
+
+    public string TimeZoneLabel => preferences.TimeZoneLabel;
+
+    public DateTimeOffset FromWorkspaceTime(DateTime local)
+    {
+        return preferences.FromWorkspaceTime(local);
+    }
+
+    public DateTime ToWorkspaceTime(DateTimeOffset value)
+    {
+        return preferences.ToWorkspaceTime(value);
+    }
 }

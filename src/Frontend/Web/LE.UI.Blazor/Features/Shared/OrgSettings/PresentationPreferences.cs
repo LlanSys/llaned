@@ -43,6 +43,19 @@ public sealed class PresentationPreferences
         return Format(value is null ? null : new DateTimeOffset(DateTime.SpecifyKind(value.Value, DateTimeKind.Utc)));
     }
 
+    /// <summary>The instant a wall-clock date and time in the workspace time zone stands for.</summary>
+    public DateTimeOffset FromWorkspaceTime(DateTime local)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        return new DateTimeOffset(unspecified, _zone.GetUtcOffset(unspecified));
+    }
+
+    /// <summary>The workspace wall-clock date and time of an instant, for date and time pickers.</summary>
+    public DateTime ToWorkspaceTime(DateTimeOffset value)
+    {
+        return TimeZoneInfo.ConvertTime(value, _zone).DateTime;
+    }
+
     public string FormatDate(DateOnly value)
     {
         return value.ToString(Settings.DateFormat, _culture);
