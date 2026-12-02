@@ -1,5 +1,6 @@
 using LE.Application.Contracts.Interfaces.Common;
 using LE.Application.Features.Intake.Contracts;
+using LE.Application.Features.Intake.Students;
 using LE.Domain.Features.Intake.Batches.Enums;
 using LE.Domain.Features.Intake.Common;
 using LE.Domain.Features.Intake.Contracts;
@@ -86,6 +87,12 @@ internal sealed partial class SubmissionWindowCloser(
             if (batch is null || !batch.IsDueToClose(now))
             {
                 return false;
+            }
+
+            if (await LatestUploadPerStudent.EnforceAsync(unit, batch.Id, ICurrentActorProvider.SystemActor, now, cancellationToken)
+                .ConfigureAwait(false) > 0)
+            {
+                await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
             }
 
             var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch.Id).Select(script => script.Status),

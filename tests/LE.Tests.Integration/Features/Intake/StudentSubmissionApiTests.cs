@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Contracts;
+using LE.Domain.Features.Intake.Scripts.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Persistence.Features.Intake.DataContext;
@@ -252,6 +253,39 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.Equal(1, await closer.CloseTenantAsync(tenant, CancellationToken.None));
         Assert.Equal("Closed", (await SendToAsync<BatchDetailResponse>(lead, HttpMethod.Get, $"{IntakeRoot}/batches/{second.Summary.Id}", null)).Summary.Status);
         Assert.Empty(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null));
+    }
+
+    /// <summary>
+    /// Two uploads from one student can land at the same moment (a double click, two devices) and both stay active.
+    /// Closing the window keeps only the newest, so one script per student is graded.
+    /// </summary>
+    [Fact]
+    public async Task ClosingAWindowKeepsOnlyEachStudentsNewestUpload()
+    {
+        var tenant = await RegisterAsync();
+        var (_, examId, students) = await SeedPublishedExamAsync(tenant, "Race CAT", [("RACE/001", "Double Clicker", null)]);
+        using var lead = Client(tenant, "lead-1", Lecturer);
+        var window = await OpenWindowAsync(lead, examId, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1), grace: 0);
+        var studentId = students["RACE/001"];
+        var now = DateTimeOffset.UtcNow;
+        var older = Script.CreateStudentUpload(window.Summary.Id, "first-click.pdf", $"intake/{Guid.CreateVersion7():N}/original.pdf", new string('A', 64),
+            1024, 1, studentId, false, "student-race", now.AddSeconds(-1));
+
+        var newer = Script.CreateStudentUpload(window.Summary.Id, "second-click.pdf", $"intake/{Guid.CreateVersion7():N}/original.pdf", new string('B', 64),
+            1024, 1, studentId, false, "student-race", now);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = tenant;
+            var db = scope.ServiceProvider.GetRequiredService<IntakeDBContext>();
+            db.Scripts.AddRange(older, newer);
+            await db.SaveChangesAsync();
+        }
+
+        var closed = await SendToAsync<BatchDetailResponse>(lead, HttpMethod.Post, $"{IntakeRoot}/batches/{window.Summary.Id}/window/close", null);
+
+        Assert.Equal("Superseded", Assert.Single(closed.Scripts, script => script.Id == older.Id).Status);
+        Assert.NotEqual("Superseded", Assert.Single(closed.Scripts, script => script.Id == newer.Id).Status);
     }
 
     [Fact]

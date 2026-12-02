@@ -7,6 +7,7 @@ using LE.Domain.Features.Intake.Contracts;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Intake.Batches.Dtos;
 using MediatR;
+using LE.Application.Features.Intake.Students;
 
 namespace LE.Application.Features.Intake.Batches;
 
@@ -145,10 +146,16 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
                 return AppResponses.Failure<BatchDetailResponse>(problem);
             }
 
-            var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch!.Id).Select(script => script.Status),
+            if (await LatestUploadPerStudent.EnforceAsync(unit, batch!.Id, request.Actor.UserId, clock.GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false) > 0)
+            {
+                await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            var statuses = await unit.Scripts.ListAsync(query => query.Where(script => script.BatchId == batch.Id).Select(script => script.Status),
                 cancellationToken).ConfigureAwait(false);
 
-            batch!.CloseWindow(request.Actor.UserId, statuses, clock.GetUtcNow());
+            batch.CloseWindow(request.Actor.UserId, statuses, clock.GetUtcNow());
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
             await unit.PublishCommittedEventsAsync(cancellationToken).ConfigureAwait(false);
             var detail = await IntakeViews.BatchDetailAsync(unit, sender, batch, offering, request.Actor, cancellationToken).ConfigureAwait(false);
