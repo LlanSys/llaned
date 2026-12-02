@@ -3,7 +3,8 @@
 Intake is the sixth bounded context (roadmap Phase 3). It takes completed scripts back in after an exam is sat:
 upload them in a batch, match each one to a student, read the answers, and send anything uncertain to a queue a
 person works through. Grading (Phase 4) consumes batches that reach `ReadyForGrading`. The approved plan is kept
-in [phase-3-intake-plan.md](phase-3-intake-plan.md).
+in [phase-3-intake-plan.md](phase-3-intake-plan.md). Phase 4b adds student submission windows, where students
+upload their own scripts before a deadline; see [student-submissions.md](student-submissions.md).
 
 ## Model
 
@@ -12,19 +13,21 @@ contexts only (exam, offering, term, student).
 
 | Aggregate | What it holds |
 |---|---|
-| `IntakeBatch` | Exam, offering and term ids; the scheme version fixed from the published exam at creation; the manifest (paper kind, venue, sitting date, expected script count, uploader); status and revision. |
-| `Script` | One PDF per student: storage key, SHA-256, size, page count; matched student, registration number and match method (`Qr`, `ManualRegNo`, `Resolved`); status; the processing lease (`LeaseId`, `LeaseUntil`, `Attempts`, `NextAttemptAt`). Children: `ScriptPage` (QR result and review image key), `TranscribedAnswer` (target, text, confidence 0 to 1, extractor, page refs, verified/corrected) and `IntakeException`. |
+| `IntakeBatch` | Exam, offering and term ids; the scheme version fixed from the published exam at creation; the manifest (paper kind, venue, sitting date, expected script count, uploader); status and revision. `Source` is `StaffUpload` (default) or `StudentSubmission`, a window with `OpensAt`, `DueAt` and `GraceMinutes`. |
+| `Script` | One PDF per student: storage key, SHA-256, size, page count; matched student, registration number and match method (`Qr`, `ManualRegNo`, `Resolved`, `Account` for a student's own upload); status; the processing lease (`LeaseId`, `LeaseUntil`, `Attempts`, `NextAttemptAt`); for student uploads `SubmittedByStudentId` and `IsLate`. Children: `ScriptPage` (QR result and review image key), `TranscribedAnswer` (target, text, confidence 0 to 1, extractor, page refs, verified/corrected) and `IntakeException`. |
 
 `Script` is its own aggregate rather than a child of the batch, so processing one script never loads or locks the
 whole batch. The batch status is derived from its scripts.
 
 **Batch status:** `Open` (uploads allowed) → `Submitted` (uploads closed) → `Processing` → `ReadyForGrading`
 (every active script `Ready`) or `NeedsAttention` (nothing in flight and at least one script waiting on a
-person). It moves back to `Processing` when a person resolves or reprocesses a script.
+person). It moves back to `Processing` when a person resolves or reprocesses a script. A student window that
+closes with no uploads is `Closed` and is never graded.
 
 **Script status:** `Uploaded` → `Scanned` → `Matched` → `Extracted` → `Ready`, or `Exception` while an open
-exception waits for a person, or `Excluded` once a matching problem (or a failed scan) is dismissed. An excluded
-script is left out of grading.
+exception waits for a person, or `Excluded` once a matching problem (or a failed scan) is dismissed, or
+`Superseded` when the same student uploaded again to a window. Excluded and superseded scripts are left out of
+batch progress, duplicate checks and grading.
 
 **Exception kinds:** `UnreadableQr`, `QrMismatch`, `UnknownStudent`, `DuplicateStudent`, `NotOnRoster`,
 `LowConfidence` (one per uncertain answer), `ExtractionFailed`, `MalwareDetected`. Resolutions: assign a student
@@ -53,11 +56,12 @@ The background worker lists workspaces with the `intake` module through the plat
 
 ## Access
 
-Permissions: `intake.view`, `intake.upload`, `intake.resolve`, `intake.manage-all` (module `intake`). Row rule:
+Permissions: `intake.view`, `intake.upload`, `intake.resolve`, `intake.manage-all`, `intake.windows` (open,
+extend and close student windows) (module `intake`). Row rule:
 the offering's Lead or Assistant lecturer, or `intake.manage-all`. Batches on other offerings return 404.
 
-Role templates in the `intake` module: **Intake Lecturer** (view, upload, resolve) and **Exams Clerk** (all
-four plus course offering and roster views). The existing Lecturer and Exams Officer templates are not extended:
+Role templates in the `intake` module: **Intake Lecturer** (view, upload, resolve, windows) and **Exams Clerk**
+(all five plus course offering and roster views). The existing Lecturer and Exams Officer templates are not extended:
 a template is offered only when every permission in it is available, so adding intake keys would hide them from
 workspaces without the intake module. Give an exams officer intake rights by also applying Exams Clerk.
 
@@ -124,6 +128,7 @@ extractor, so vendor usage can be reconciled.
 | `IntakeScripts:MaxFileBytes` / `MaxPages` | 50 MB / 40 | Upload limits. |
 | `Intake:Processing:Enabled` | `true` | Off in the integration test host, which calls the processor directly. |
 | `Intake:Processing:PollSeconds`, `BatchSize`, `LeaseSeconds`, `MaxAttempts` | 10, 5, 600, 5 | Worker. |
+| `Intake:Windows:Enabled`, `PollSeconds` | `true`, 60 | Closes student windows after their deadline plus grace. |
 | `Intake:Extraction:*` | see above | `LowConfidenceThreshold` 0.6, `RenderDpi` 200. |
 | `Intake:Extraction:IronOcr:LicenseKey` | empty | **Secret.** User-secrets locally; Key Vault or app settings when deployed. |
 | `Intake:Extraction:AzureDocumentIntelligence:Endpoint`, `Key` | empty | **Secret.** Also set `Enabled` to `true`. |
@@ -155,13 +160,15 @@ With `Provider` left at `Auto`, the next API start uses IronOCR for scripts with
 |---|---|
 | `GET batches`, `GET batches/{id}`, `GET batches/{id}/exceptions` | view |
 | `GET batches/exams`, `POST batches`, `POST batches/{id}/submit`, `POST batches/{id}/scripts`, `DELETE batches/{id}/scripts/{scriptId}` | upload |
+| `POST batches/{id}/window/extend`, `POST batches/{id}/window/close` (a student window also needs windows to be opened) | windows |
 | `GET scripts/{id}`, `GET scripts/{id}/pages/{n}/image` (`nosniff`) | view |
 | `POST scripts/{id}/reprocess`, `POST exceptions/{id}/resolve` | resolve |
 | `GET exceptions` | view |
 
 ## Screens
 
-`/intake/batches` (list with status filter and one header **New Batch** action), `/intake/batches/{id}` (tabs:
-Scripts with multi-file upload and a status per file, Checks, Exceptions), `/intake/scripts/{id}` (page images
+`/intake/batches` (list with status filter and one header **New Batch** action, which can open a student window),
+`/intake/batches/{id}` (tabs: Scripts with multi-file upload and a status per file, Missing for student windows,
+Checks, Exceptions; a window shows its deadline with **Extend** and **Close And Grade Now**), `/intake/scripts/{id}` (page images
 beside the student picker or answer editor, transcribed answers with confidence) and `/intake/exceptions` (the
 queue across the user's offerings).

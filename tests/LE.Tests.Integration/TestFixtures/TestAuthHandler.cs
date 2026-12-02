@@ -23,7 +23,9 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Request.Headers.Authorization.ToString().StartsWith(AuthenticationScheme, StringComparison.Ordinal))
+        {
             return Task.FromResult(AuthenticateResult.NoResult());
+        }
 
         var claims = new List<Claim>();
 
@@ -46,13 +48,22 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
         if (Request.Headers.TryGetValue("X-Test-Permissions", out var permissions))
         {
             var perms = permissions.ToString().Split(',');
+
             foreach (var perm in perms)
             {
                 claims.Add(new Claim("permission", perm.Trim()));
             }
         }
 
-        if (Request.Headers["X-Test-PlatformStaff"] == "true") claims.Add(new Claim("platform_staff", "true"));
+        if (Request.Headers["X-Test-PlatformStaff"] == "true")
+        {
+            claims.Add(new Claim("platform_staff", "true"));
+        }
+
+        if (Request.Headers.TryGetValue("X-Test-StudentId", out var studentId))
+        {
+            claims.Add(new Claim("student_id", studentId.ToString()));
+        }
 
         var identity = new ClaimsIdentity(claims, AuthenticationScheme);
         var principal = new ClaimsPrincipal(identity);

@@ -55,6 +55,7 @@ tokens and spend add up every grade the run paid for.
 | Assessment | `GetPublishedExamsForIntakeQuery` (existing) | Exam titles in lists. |
 | Intake | `GetScriptsForGradingQuery` | A batch with its ready, matched scripts (page image keys, original key and checksum, transcriptions). Keys stay in Application records. |
 | Intake | `GetReadyBatchesForGradingQuery` | The Grade Batch picker. |
+| Intake | `GetLateScriptsForGradingQuery` | Scripts students uploaded in a window's grace period, shown with a Late chip (Phase 4b). |
 | Intake | `IGradingPageSource` (Infrastructure, Intake folder) | Page images for the model and the script grade page. |
 | AcademicRegistry | `GetOfferingAccessQuery`, `GetOfferingRosterQuery` | Row-level access and student names. |
 
@@ -142,7 +143,8 @@ template now also carries the three grading permissions.
 Needs Review and Summary tabs (mark distribution, provider and model, tokens and cost against the limit) and one
 Cancel or Resume action. `/grading/scripts/{id}` shows the page images beside each answer's marks, reading, chosen
 options, diagram flag, review reason and criterion scores with reasons, the audit line and the grading history,
-with one Grade Again action.
+with one Grade Again action. Scripts a student uploaded late to a submission window carry a **Late** chip on the run and
+script pages; superseded uploads are never graded ([student-submissions.md](student-submissions.md)).
 
 ## Configuration and secrets
 

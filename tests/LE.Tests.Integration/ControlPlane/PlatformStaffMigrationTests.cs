@@ -18,6 +18,7 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
         var name = $"StaffMigration_{Guid.CreateVersion7():N}";
         var connection = TestDatabaseProvider.WithDatabase(fixture, name);
         IamDBContext? created = null;
+
         if (fixture is PostgreSqlDbFixture)
         {
             created = new IamPostgreSqlDBContext(new DbContextOptionsBuilder<IamPostgreSqlDBContext>().UseNpgsql(connection).Options, TimeProvider.System);
@@ -35,6 +36,7 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             "foreign",
             "proxy"
         };
+
         var accounts = cases.ToDictionary(k => k, k => AppUser.CreateSystemUser(
             DateTimeOffset.UnixEpoch,
             k == "foreign" ? Guid.CreateVersion7() : Tenant.PlatformTenantId,
@@ -42,18 +44,21 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             k + "@example.test",
             "fixture"
         ));
-        foreach (var(kind, user)in accounts)
+
+        foreach (var (kind, user) in accounts)
         {
             user.NormalizedUserName = kind.ToUpperInvariant();
             user.NormalizedEmail = user.Email!.ToUpperInvariant();
             user.IsActive = kind != "inactive";
             user.EmailConfirmed = true;
+
             if (kind == "proxy")
             {
                 user.MarkAsSupportProxy();
             }
 
             db.Users.Add(user);
+
             if (kind != "role-label-only")
             {
                 db.UserClaims.Add(new IdentityUserClaim<string> { UserId = user.Id, ClaimType = PlatformAccess.StaffClaim, ClaimValue = "true" });
@@ -78,6 +83,7 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             NormalizedName = "TENANT ADMINISTRATOR",
             TemplateKey = "iam-administrator"
         };
+
         var copied = new AppRole
         {
             Id = Guid.CreateVersion7().ToString(),
@@ -86,8 +92,14 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             NormalizedName = "COPIED ADMIN",
             TemplateKey = "iam-administrator"
         };
+
         db.Roles.AddRange(managed, copied);
+
+        // The fixture writes the old schema with today's model; columns added by later migrations (StudentAccounts)
+        // exist only for this insert and are removed again so the upgrade adds them as it would in production.
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Users\" ADD COLUMN \"StudentId\" uuid NULL");
         await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Users\" DROP COLUMN \"StudentId\"");
         await db.Database.MigrateAsync();
         var settingsGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("tenant-settings.")).ToArrayAsync();
         Assert.Equal(4, settingsGrants.Length);
@@ -97,6 +109,7 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
         Assert.All(granted, c => Assert.Equal(accounts["full"].Id, c.UserId));
         Assert.Empty(await db.PlatformStaffChanges.ToArrayAsync());
         await using var transaction = await db.Database.BeginTransactionAsync();
+
         if (fixture is PostgreSqlDbFixture)
         {
             await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(731043, 1)");

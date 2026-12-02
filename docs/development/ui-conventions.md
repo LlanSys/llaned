@@ -153,6 +153,15 @@ Final exact action alignment and Delete/Deactivate confirmation colors were chec
 
 Only the Docker Blazor image was rebuilt/restarted for this pass. API readiness, sign-in and the protected profile HTTP shell returned HTTP 200; no private profile data appeared in the anonymous shell. No backend/schema/configuration change was needed. Restart the Visual Studio frontend to load these changes there. Changes remain local and uncommitted.
 
+## Student shell
+
+Student pages (`LE.UI.Rcl.Features.Submissions`) render in `StudentLayout`: no sidebar or workspace switcher, the
+student's name and **Sign Out** in a plain header, and the same session check, presentation host and
+`PageErrorBoundary` as the staff shell. `Routes` chooses the layout by page namespace; a student account that opens a
+staff page is sent back to `/student`, and a signed-out visitor to a student page goes to `/student/sign-in` (auth
+layout). Student uploads buffer the browser file before sending, like the staff upload panel. Times students and
+lecturers enter for windows are workspace wall-clock times (`IAcademicPresentation.FromWorkspaceTime`).
+
 ## Tenant company identity
 
 Use the existing tenant display name and derived initials in the auth/sidebar brand positions. The vendor platform retains the product identity. Remove repeated Signing In To copy; the shared-entry fallback uses Organization Code and Change Organization. Keep an unresolved/loading brand neutral, bind displayed company metadata to the current/explicit tenant, and retain independent backend authorization. See [tenant branding and sign-in](tenant-branding-and-sign-in.md).

@@ -118,6 +118,71 @@ public abstract class IntakeTenantIsolationTests<TFixture> : IClassFixture<TFixt
         }
     }
 
+    /// <summary>
+    /// Phase 4b regression: window fields and student upload fields survive a reload, and a reloaded window and
+    /// script can be extended, superseded and closed without spurious columns or conflicts.
+    /// </summary>
+    [Fact]
+    public async Task ReloadedWindowsAndStudentUploadsCanBeExtendedSupersededAndClosed()
+    {
+        var tenant = new TestTenantProvider { TenantId = Guid.CreateVersion7() };
+        var actor = new TestActorProvider();
+        var studentId = Guid.CreateVersion7();
+        var now = DateTimeOffset.UtcNow;
+        Guid batchId;
+        Guid firstId;
+        Guid secondId;
+
+        await using (var context = new IntakeDBContext(_options, TimeProvider.System, tenant, actor))
+        {
+            await context.Database.EnsureCreatedAsync();
+            var window = IntakeBatch.CreateWindow(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), 1, PaperKind.PlainPaper, 25,
+                now.AddHours(-1), now.AddHours(1), 20, "lead-1", now);
+
+            context.IntakeBatches.Add(window);
+            var first = Script.CreateStudentUpload(window.Id, "first.pdf", $"intake/{Guid.CreateVersion7():N}/original.pdf", new string('D', 64), 2048, 3,
+                studentId, false, "student-1", now);
+
+            context.Scripts.Add(first);
+            await context.SaveChangesAsync();
+            batchId = window.Id;
+            firstId = first.Id;
+        }
+
+        await using (var context = new IntakeDBContext(_options, TimeProvider.System, tenant, actor))
+        {
+            var window = await context.IntakeBatches.FirstAsync(item => item.Id == batchId);
+            Assert.Equal(IntakeBatchSource.StudentSubmission, window.Source);
+            Assert.Equal(20, window.GraceMinutes);
+            window.ExtendWindow(now.AddHours(2), 30, now);
+            var first = await Load(context, firstId);
+            Assert.Equal(studentId, first.SubmittedByStudentId);
+            first.Supersede("student-1", now);
+            var second = Script.CreateStudentUpload(window.Id, "second.pdf", $"intake/{Guid.CreateVersion7():N}/original.pdf", new string('E', 64), 4096, 4,
+                studentId, true, "student-1", now);
+
+            context.Scripts.Add(second);
+            await context.SaveChangesAsync();
+            secondId = second.Id;
+        }
+
+        await using (var context = new IntakeDBContext(_options, TimeProvider.System, tenant, actor))
+        {
+            var window = await context.IntakeBatches.FirstAsync(item => item.Id == batchId);
+            Assert.Equal(30, window.GraceMinutes);
+            Assert.Equal(ScriptStatus.Superseded, (await Load(context, firstId)).Status);
+            Assert.True((await Load(context, secondId)).IsLate);
+            var statuses = await context.Scripts.Where(item => item.BatchId == batchId).Select(item => item.Status).ToListAsync();
+            window.CloseWindow("System", statuses, now);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = new IntakeDBContext(_options, TimeProvider.System, tenant, actor))
+        {
+            Assert.Equal(IntakeBatchStatus.Processing, await context.IntakeBatches.Where(item => item.Id == batchId).Select(item => item.Status).SingleAsync());
+        }
+    }
+
     private static Task<Script> Load(IntakeDBContext context, Guid scriptId)
     {
         return context.Scripts.Include(item => item.Pages).Include(item => item.Answers).Include(item => item.Exceptions)
