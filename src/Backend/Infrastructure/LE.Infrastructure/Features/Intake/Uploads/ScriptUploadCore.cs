@@ -7,6 +7,7 @@ using LE.Domain.Features.Intake.Batches.Entities;
 using LE.Domain.Features.Intake.Common;
 using LE.Domain.Features.Intake.Contracts;
 using LE.Domain.Features.Intake.Scripts.Entities;
+using LE.Domain.Features.Intake.Scripts.Enums;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Configuration;
 using LE.Infrastructure.Features.Intake.Reading;
@@ -87,12 +88,13 @@ internal sealed partial class ScriptUploadCore(
         var student = upload.DuplicateOfStudent;
         var duplicate = student is null
             ? await unit.Scripts.AnyAsync(item => item.BatchId == batch.Id && item.Sha256 == checksum, cancellationToken).ConfigureAwait(false)
-            : await unit.Scripts.AnyAsync(item => item.BatchId == batch.Id && item.Sha256 == checksum && item.SubmittedByStudentId == student,
-                cancellationToken).ConfigureAwait(false);
+            // A student may go back to a file they replaced earlier; only their current upload counts as a duplicate.
+            : await unit.Scripts.AnyAsync(item => item.BatchId == batch.Id && item.Sha256 == checksum && item.SubmittedByStudentId == student
+                && item.Status != ScriptStatus.Superseded && item.Status != ScriptStatus.Excluded, cancellationToken).ConfigureAwait(false);
 
         if (duplicate)
         {
-            return AppResponses.Failure<Script>(student is null ? "This file is already in the batch." : "You already uploaded this exact file.");
+            return AppResponses.Failure<Script>(student is null ? "This file is already in the batch." : "This file is already your current upload.");
         }
 
         spool.Position = 0;

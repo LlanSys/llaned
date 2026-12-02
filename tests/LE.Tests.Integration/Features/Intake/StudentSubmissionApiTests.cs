@@ -255,6 +255,28 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.Empty(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null));
     }
 
+    /// <summary>A student can go back to a file they replaced; only their current upload counts as a duplicate.</summary>
+    [Fact]
+    public async Task AStudentCanGoBackToAFileTheyReplaced()
+    {
+        var tenant = await RegisterAsync();
+        var (_, examId, students) = await SeedPublishedExamAsync(tenant, "Revert CAT", [("REV/001", "Changed Mind", null)]);
+        using var lead = Client(tenant, "lead-1", Lecturer);
+        var window = await OpenWindowAsync(lead, examId, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1), grace: 0);
+        using var student = Student(tenant, students["REV/001"]);
+        var original = PlainPdf("First answers");
+
+        await UploadAsync(student, window.Summary.Id, original, "first.pdf");
+        await UploadAsync(student, window.Summary.Id, PlainPdf("Second thoughts"), "second.pdf");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await PostFileAsync(student, window.Summary.Id, PlainPdf("Second thoughts"), "same.pdf")).StatusCode);
+
+        var reverted = await UploadAsync(student, window.Summary.Id, original, "first-again.pdf");
+        var detail = await GetAsync<StudentWindowDetailResponse>(student, $"{StudentRoot}/{window.Summary.Id}");
+
+        Assert.Equal(reverted.ScriptId, detail.Receipt!.ScriptId);
+        Assert.Equal(new[] { "Received", "Replaced", "Replaced" }, detail.Uploads.Select(upload => upload.Status));
+    }
+
     /// <summary>
     /// Two uploads from one student can land at the same moment (a double click, two devices) and both stay active.
     /// Closing the window keeps only the newest, so one script per student is graded.
