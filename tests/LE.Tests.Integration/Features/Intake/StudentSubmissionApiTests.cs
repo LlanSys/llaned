@@ -29,7 +29,9 @@ using LE.SharedKernel.Features.Submissions;
 using LE.SharedKernel.Features.Submissions.Windows.Dtos;
 using LE.Tests.Integration.Features.AcademicRegistry;
 using LE.Tests.Integration.TestFixtures;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -62,7 +64,17 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         (await registry.DeleteAsync($"/api/v1/academic-registry/offerings/{offeringId}/roster/students/{students["SIGN/003"]}")).EnsureSuccessStatusCode();
 
-        using var anonymous = factory.CreateClient(new()
+        // These eight sign-in calls share the TwoFactorPolicy budget (10 per 5 minutes per address) with every other
+        // test in the run, which all come from the same test-server address. Give this flow its own limit so it does
+        // not fail with 429 depending on what ran before it.
+        using var limited = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimiting:TwoFactorPolicy:PermitLimit"] = "1000",
+                ["RateLimiting:TwoFactorPolicy:QueueLimit"] = "0"
+            })));
+
+        using var anonymous = limited.CreateClient(new()
         {
             HandleCookies = false
         });
