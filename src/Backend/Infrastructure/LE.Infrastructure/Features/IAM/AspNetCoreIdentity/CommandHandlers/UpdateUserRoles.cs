@@ -1,6 +1,7 @@
 using LE.Domain.Features.IAM.Users.Enums;
 using LE.SharedKernel.Features.ControlPlane;
 using LE.Application.Features.IAM.Users.Commands;
+using LE.Application.Features.IAM.Users;
 using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Features.IAM.Contracts;
 using LE.SharedKernel.Dtos.Common;
@@ -42,6 +43,11 @@ internal sealed class UpdateUserRoles(
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+            if (requestedRoles.Any(RoleAccessRules.IsStudentRole))
+            {
+                return AppResponses.Failure<UserRolesResponse>("The Student role is given automatically to student accounts.");
+            }
 
             var allowed = await availability.AvailableIdsAsync(cancellationToken).ConfigureAwait(false);
 

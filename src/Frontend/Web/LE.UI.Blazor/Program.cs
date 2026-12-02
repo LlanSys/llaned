@@ -78,7 +78,7 @@ builder.Services.AddAuthorizationCore(options =>
                 context.User.FindAll("permission").Select(claim => claim.Value))));
     }
 
-    foreach (var module in new[] { "core", "iam", "payments", "showcase", "academic-registry", "assessment", "intake", "grading" })
+    foreach (var module in new[] { "core", "iam", "payments", "showcase", "academic-registry", "assessment", "intake", "grading", "submissions" })
     {
         options.AddPolicy("Module." + module, policy => policy.RequireAuthenticatedUser().RequireClaim("module", module));
     }

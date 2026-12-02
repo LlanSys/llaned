@@ -1174,6 +1174,38 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10a05"),
+                            Action = "windows",
+                            Context = "Intake",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Open, extend and close student submission windows on offerings you lecture.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "intake.windows",
+                            ModuleKey = "intake",
+                            Resource = "intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10c01"),
+                            Action = "submit",
+                            Context = "Submissions",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Student: upload your own scripts while a submission window is open.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "submissions.submit",
+                            ModuleKey = "submissions",
+                            Resource = "submissions",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b01"),
                             Action = "view",
                             Context = "Grading",
@@ -3071,6 +3103,32 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Run",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10319"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Open, extend and close submission windows.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "windows",
+                            Label = "Windows",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10320"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Hand in your own work.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "submit",
+                            Label = "Submit",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -3229,6 +3287,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "Grading",
                             Label = "Grading",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10111"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Students uploading their own scripts to submission windows.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Submissions",
+                            Label = "Student Submissions",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -3464,6 +3535,20 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10217"),
+                            ContextKey = "Submissions",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "A student's own uploads to open submission windows.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "submissions",
+                            Label = "Student Submissions",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10210"),
                             ContextKey = "AcademicRegistry",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -3691,6 +3776,9 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -3730,6 +3818,10 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasIndex("TenantId", "NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UX_AppUsers_Tenant_UserName");
+
+                    b.HasIndex("TenantId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AppUsers_Tenant_Student");
 
                     b.HasIndex("TenantId", "IsActive", "IsDeleted")
                         .HasDatabaseName("IX_AppUsers_TenantId_IsActive_IsDeleted");

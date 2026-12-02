@@ -27,7 +27,8 @@ internal sealed class ModuleDefinitionConfiguration : IEntityTypeConfiguration<M
             Seed("0194f700-0000-7000-8000-000000000015", "academic-registry", "Academic registry", "Faculties, departments, programmes, courses, terms, offerings and rosters."),
             Seed("0194f700-0000-7000-8000-000000000016", "assessment", "Assessment", "Exams, marking schemes, moderation and answer booklets."),
             Seed("0194f700-0000-7000-8000-000000000017", "intake", "Script intake", "Upload completed scripts, match them to students, read answers and work the exception queue."),
-            Seed("0194f700-0000-7000-8000-000000000018", "grading", "Grading", "Mark scripts against the marking scheme: objective answers in code, written answers by a vision model, with review flags and audit."));
+            Seed("0194f700-0000-7000-8000-000000000018", "grading", "Grading", "Mark scripts against the marking scheme: objective answers in code, written answers by a vision model, with review flags and audit."),
+            Seed("0194f700-0000-7000-8000-000000000019", "submissions", "Student submissions", "Students sign in with an emailed code, download their booklet and upload their own scripts before a deadline."));
     }
     private static ModuleDefinition Seed(string id, string key, string name, string description)
     {

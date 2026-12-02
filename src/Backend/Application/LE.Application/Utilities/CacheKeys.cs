@@ -86,6 +86,12 @@ public static class CacheKeys
         return $"auth:password-reset:{NormalizeRequired(userId, nameof(userId))}";
     }
 
+    /// <summary>A student sign-in challenge, by the SHA-256 of its opaque value; the value itself is never stored.</summary>
+    public static string StudentSignInChallenge(string challengeHash)
+    {
+        return $"auth:student-challenge:{NormalizeRequired(challengeHash, nameof(challengeHash))}";
+    }
+
     public static string EmailOtp(string userId)
     {
         return $"otp:email:{NormalizeRequired(userId, nameof(userId))}";

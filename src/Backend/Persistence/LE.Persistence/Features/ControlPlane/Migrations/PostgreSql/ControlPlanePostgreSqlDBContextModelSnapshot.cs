@@ -1495,6 +1495,46 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10a05"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "intake.windows",
+                            Kind = 1,
+                            ModuleKey = "intake",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Open, extend and close student submission windows on offerings you lecture.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10c01"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "submissions.submit",
+                            Kind = 1,
+                            ModuleKey = "submissions",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Student: upload your own scripts while a submission window is open.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10b01"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1906,7 +1946,7 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "intake",
                             Path = "",
-                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "course-offerings.view" },
+                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.windows", "course-offerings.view" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
@@ -1926,7 +1966,7 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "intake",
                             Path = "",
-                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.manage-all", "grading.view", "grading.run", "grading.manage-all", "course-offerings.view", "rosters.view" },
+                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.manage-all", "intake.windows", "grading.view", "grading.run", "grading.manage-all", "course-offerings.view", "rosters.view" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
@@ -1952,6 +1992,46 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Grading Lecturer",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000000e1"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "student-home",
+                            Kind = 0,
+                            ModuleKey = "submissions",
+                            Path = "/student",
+                            PermissionKeys = new[] { "submissions.submit" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "My Exams",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000000e2"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "student",
+                            Kind = 2,
+                            ModuleKey = "submissions",
+                            Path = "",
+                            PermissionKeys = new[] { "submissions.submit" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Student",
                             Version = 1
                         },
                         new
@@ -2158,6 +2238,19 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             IsRetired = false,
                             Key = "grading",
                             Name = "Grading",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000019"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DependencyKeys = new[] { "core" },
+                            Description = "Students sign in with an emailed code, download their booklet and upload their own scripts before a deadline.",
+                            IsActive = true,
+                            IsRetired = false,
+                            Key = "submissions",
+                            Name = "Student submissions",
                             RowVersion = new byte[0]
                         });
                 });
@@ -2781,6 +2874,16 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedBy = "System",
                             IsActive = true,
                             ModuleKey = "grading",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000000b"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            IsActive = true,
+                            ModuleKey = "submissions",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });

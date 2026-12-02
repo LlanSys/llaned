@@ -34,6 +34,8 @@ public sealed class ApiAuthorizationTests
         "ExternalSignInController.StartConnection",
         "ExternalSignInController.SsoCallback",
         "PublicWorkspaceController.Resolve", // Public routing metadata only; no customer data or privileges.
+        "StudentAuthController.RequestCode", // Anonymous student sign-in; uniform answer, rate limited, reveals no roster data.
+        "StudentAuthController.VerifyCode", // Opaque server-side challenge plus the emailed code; issues only the student's own session.
         "PaymentsController.StripeWebhook",
         "PaymentsController.MpesaStkCallback",
         "PaymentsController.MpesaC2BValidation",
