@@ -143,7 +143,7 @@ An implementation agent builds it, as in Phase 4. Then I review it, rerun every 
 - **Local, in the browser:**
   1. Give a roster student an email.
   2. Open a student window that closes in about 10 minutes, with a 5-minute grace period.
-  3. As the student, request a code at `/student/sign-in`, read it in Mailpit (localhost:8030), sign in and download the booklet.
+  3. As the student, request a code at `/student/sign-in`, read it in Mailpit (localhost:8030 by default; 8040 when LlanEd runs in port slot 1, see docs/development/workstation-endpoints.md), sign in and download the booklet.
   4. Upload Jane's pen-written script, then replace it; the receipt and email appear.
   5. Upload during the grace period; it's flagged Late.
   6. After the grace period, uploads are refused.
