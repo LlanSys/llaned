@@ -8,13 +8,7 @@ using MediatR;
 namespace LE.Application.Features.Intake.Scripts;
 
 /// <summary>A script with its pages, matched student, answers and exceptions.</summary>
-public sealed record GetScriptQuery(IntakeActor Actor, Guid ScriptId) : IRequest<AppResponse<ScriptDetailResponse>>, ICachableRequest
+public sealed record GetScriptQuery(IntakeActor Actor, Guid ScriptId) : IRequest<AppResponse<ScriptDetailResponse>>, IUncachedQuery
 {
-    public string CacheGroup => IntakeCache.Group;
-    public string Discriminator => "GetScriptQuery:" + CacheKeys.Discriminator(new { ScriptId });
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-
-    // Offering roles live in AcademicRegistry and script processing runs in the background, so reads stay live.
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Scripts are written by background intake jobs and are access-controlled student work.";
 }

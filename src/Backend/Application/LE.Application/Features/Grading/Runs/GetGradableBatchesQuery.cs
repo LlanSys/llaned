@@ -8,13 +8,7 @@ using MediatR;
 namespace LE.Application.Features.Grading.Runs;
 
 /// <summary>Intake batches ready for grading on offerings the actor may grade.</summary>
-public sealed record GetGradableBatchesQuery(GradingActor Actor) : IRequest<AppResponse<IReadOnlyList<GradableBatchResponse>>>, ICachableRequest
+public sealed record GetGradableBatchesQuery(GradingActor Actor) : IRequest<AppResponse<IReadOnlyList<GradableBatchResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => GradingCache.Group;
-    public string Discriminator => "GetGradableBatchesQuery:" + CacheKeys.Discriminator(new { Actor.ManageAll });
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-
-    // Offering roles live in AcademicRegistry and grading runs in the background, so reads stay live.
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Offering roles live in AcademicRegistry and batches change through intake jobs, so reads stay live.";
 }

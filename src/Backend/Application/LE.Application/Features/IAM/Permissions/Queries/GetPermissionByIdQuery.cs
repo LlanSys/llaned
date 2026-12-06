@@ -10,14 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace LE.Application.Features.IAM.Permissions.Queries;
 
 
-public sealed record GetPermissionByIdQuery(Guid Id, string UserId) : IRequest<AppResponse<PermissionResponse>>, ICachableRequest
+public sealed record GetPermissionByIdQuery(Guid Id, string UserId) : IRequest<AppResponse<PermissionResponse>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "permissions";
-
-    public string Discriminator => CacheKeys.Entity("permissions", Id.ToString());
-
-    public string? CacheUserId => null;
-
-    public bool IsVersioned => true;
+    string IUncachedQuery.CacheBypassReason => "Permission administration must show the current permission definition.";
 }

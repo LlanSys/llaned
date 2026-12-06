@@ -6,11 +6,7 @@ using LE.SharedKernel.Features.Shared.Dashboard;
 namespace LE.Application.Features.Shared.Dashboard;
 
 public sealed record GetDashboardAttentionQuery(DashboardAttentionAccess Access)
-    : IRequest<AppResponse<IReadOnlyList<DashboardAttentionItemResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<DashboardAttentionItemResponse>>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "dashboard-attention";
-    public string Discriminator => "current-actor";
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
+    string IUncachedQuery.CacheBypassReason => "The attention list reflects work written by background jobs and must be current.";
 }

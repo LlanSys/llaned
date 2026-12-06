@@ -5,11 +5,7 @@ using LE.SharedKernel.Features.Shared.Dashboard;
 
 namespace LE.Application.Features.Shared.WorkTasks;
 
-public sealed record GetTaskAssigneesQuery(DashboardTaskKey Task, string? Search) : IRequest<AppResponse<IReadOnlyList<DashboardTaskAssigneeResponse>>>, ICachableRequest
+public sealed record GetTaskAssigneesQuery(DashboardTaskKey Task, string? Search) : IRequest<AppResponse<IReadOnlyList<DashboardTaskAssigneeResponse>>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "work-tasks";
-    public string Discriminator => "live-actor";
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
+    string IUncachedQuery.CacheBypassReason => "Assignee options depend on current accounts and roles.";
 }

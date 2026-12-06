@@ -8,11 +8,7 @@ using MediatR;
 namespace LE.Application.Features.Intake.Students;
 
 /// <summary>The receipt for the student's upload that counts in a window. Not found before the student uploads.</summary>
-public sealed record GetStudentReceiptQuery(StudentActor Actor, Guid BatchId) : IRequest<AppResponse<StudentReceiptResponse>>, ICachableRequest
+public sealed record GetStudentReceiptQuery(StudentActor Actor, Guid BatchId) : IRequest<AppResponse<StudentReceiptResponse>>, IUncachedQuery
 {
-    public string CacheGroup => IntakeCache.Group;
-    public string Discriminator => "GetStudentReceiptQuery:" + CacheKeys.Discriminator(new { Actor.StudentId, BatchId });
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "A submission receipt is proof of delivery and must reflect the stored submission exactly.";
 }

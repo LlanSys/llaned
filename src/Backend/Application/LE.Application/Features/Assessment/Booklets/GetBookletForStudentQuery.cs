@@ -9,11 +9,7 @@ namespace LE.Application.Features.Assessment.Booklets;
 /// Named Assessment operation for student submissions: one student's QR answer booklet for a published exam, when the
 /// student is on the offering's active roster. The caller has already decided the student may have it.
 /// </summary>
-public sealed record GetBookletForStudentQuery(Guid ExamId, Guid StudentId) : IRequest<AppResponse<BookletFile>>, ICachableRequest
+public sealed record GetBookletForStudentQuery(Guid ExamId, Guid StudentId) : IRequest<AppResponse<BookletFile>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => $"student-booklet:{ExamId:N}:{StudentId:N}";
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "The booklet file must be the published version, and delivery is access-controlled and written by publishing jobs.";
 }

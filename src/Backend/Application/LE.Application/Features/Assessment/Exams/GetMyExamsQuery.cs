@@ -9,13 +9,7 @@ namespace LE.Application.Features.Assessment.Exams;
 
 /// <summary>Exams the user can see: on offerings where they lecture or head the department, or all with manage-all.</summary>
 public sealed record GetMyExamsQuery(AssessmentActor Actor, string? Status, Guid? OfferingId)
-    : IRequest<AppResponse<IReadOnlyList<ExamSummaryResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<ExamSummaryResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => "my-exams:" + CacheKeys.Discriminator(new { Status, OfferingId, Actor.ManageAll });
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-
-    // Offering roles live in AcademicRegistry, so a cached list could outlive a role change.
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "The exam list is filtered by the caller's offering roles, which change in AcademicRegistry outside the exam commands.";
 }

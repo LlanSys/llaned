@@ -10,11 +10,7 @@ namespace LE.Application.Features.Assessment.Intake;
 /// Named Assessment operation for Intake: one exam with its status, active scheme version and printed anchors.
 /// Callers apply their own row-level rules. Always live, never cached.
 /// </summary>
-public sealed record GetPublishedExamForIntakeQuery(Guid ExamId) : IRequest<AppResponse<PublishedExamResponse>>, ICachableRequest
+public sealed record GetPublishedExamForIntakeQuery(Guid ExamId) : IRequest<AppResponse<PublishedExamResponse>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => "intake-exam:" + ExamId.ToString("N");
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Intake must see the current publication state of the exam, including withdrawals.";
 }

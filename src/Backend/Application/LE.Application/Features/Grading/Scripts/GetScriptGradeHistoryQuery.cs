@@ -8,13 +8,7 @@ using MediatR;
 namespace LE.Application.Features.Grading.Scripts;
 
 /// <summary>Every grade a script has had, newest first; only one per scheme version is current.</summary>
-public sealed record GetScriptGradeHistoryQuery(GradingActor Actor, Guid ScriptId) : IRequest<AppResponse<IReadOnlyList<ScriptGradeSummaryResponse>>>, ICachableRequest
+public sealed record GetScriptGradeHistoryQuery(GradingActor Actor, Guid ScriptId) : IRequest<AppResponse<IReadOnlyList<ScriptGradeSummaryResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => GradingCache.Group;
-    public string Discriminator => "GetScriptGradeHistoryQuery:" + CacheKeys.Discriminator(new { ScriptId });
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-
-    // Offering roles live in AcademicRegistry and grading runs in the background, so reads stay live.
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Grade history is access-controlled and written by background grading, so reads stay live.";
 }

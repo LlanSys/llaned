@@ -5,13 +5,9 @@ using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.ControlPlane.Tenants.Dtos;
 namespace LE.Application.Features.ControlPlane.Tenants.Queries;
 
-public sealed record GetTenantFrontendAddressQuery(Guid Id) : IRequest<AppResponse<TenantFrontendAddressResponse>>, ICachableRequest
+public sealed record GetTenantFrontendAddressQuery(Guid Id) : IRequest<AppResponse<TenantFrontendAddressResponse>>, IUncachedQuery
 {
-    public string CacheGroup => "tenants";
-    public string Discriminator => "frontend-address:" + Id;
-    public string? CacheUserId => null;
-    public bool BypassCache => true;
-    public bool IsVersioned => false;
+    string IUncachedQuery.CacheBypassReason => "The frontend address drives redirects and must follow tenant host changes immediately.";
 }
 internal sealed class GetTenantFrontendAddressHandler(IControlPlaneUnitOfWork unit) : IRequestHandler<GetTenantFrontendAddressQuery, AppResponse<TenantFrontendAddressResponse>>
 {

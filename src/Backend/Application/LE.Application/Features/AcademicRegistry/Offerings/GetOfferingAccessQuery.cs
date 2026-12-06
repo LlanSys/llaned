@@ -11,11 +11,7 @@ namespace LE.Application.Features.AcademicRegistry.Offerings;
 /// head-of-department standing. Unknown offerings are left out. Always live, never cached.
 /// </summary>
 public sealed record GetOfferingAccessQuery(IReadOnlyCollection<Guid> OfferingIds, string UserId)
-    : IRequest<AppResponse<IReadOnlyList<OfferingAccessResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<OfferingAccessResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "academic-registry";
-    public string Discriminator => "offering-access:" + CacheKeys.Discriminator(new { OfferingIds, UserId });
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Offering access decides what a lecturer may open, so it must follow role and assignment changes immediately.";
 }

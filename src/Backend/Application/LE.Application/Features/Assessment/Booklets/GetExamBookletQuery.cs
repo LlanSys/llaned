@@ -7,11 +7,7 @@ namespace LE.Application.Features.Assessment.Booklets;
 
 /// <summary>Booklets for the offering roster, or for one student when StudentId is set.</summary>
 public sealed record GetExamBookletQuery(AssessmentActor Actor, Guid ExamId, Guid? StudentId)
-    : IRequest<AppResponse<BookletFile>>, ICachableRequest
+    : IRequest<AppResponse<BookletFile>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => $"booklet:{ExamId:N}:{StudentId:N}";
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "The booklet file must be the current published version, and delivery is access-controlled.";
 }

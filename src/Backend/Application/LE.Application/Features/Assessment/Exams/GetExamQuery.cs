@@ -6,11 +6,7 @@ using MediatR;
 
 namespace LE.Application.Features.Assessment.Exams;
 
-public sealed record GetExamQuery(AssessmentActor Actor, Guid ExamId) : IRequest<AppResponse<ExamDetailResponse>>, ICachableRequest
+public sealed record GetExamQuery(AssessmentActor Actor, Guid ExamId) : IRequest<AppResponse<ExamDetailResponse>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => "exam:" + ExamId.ToString("N");
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Exam detail is access-controlled and changes through the exam lifecycle, so it must be read fresh.";
 }

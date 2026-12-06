@@ -6,11 +6,7 @@ using MediatR;
 
 namespace LE.Application.Features.Assessment.Exams;
 
-public sealed record GetSchemeHistoryQuery(AssessmentActor Actor, Guid ExamId) : IRequest<AppResponse<IReadOnlyList<SchemeResponse>>>, ICachableRequest
+public sealed record GetSchemeHistoryQuery(AssessmentActor Actor, Guid ExamId) : IRequest<AppResponse<IReadOnlyList<SchemeResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => "scheme-history:" + ExamId.ToString("N");
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Marking scheme history is access-controlled and must show a newly published version immediately.";
 }
