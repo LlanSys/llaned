@@ -11,11 +11,7 @@ namespace LE.Application.Features.Intake.Grading;
 /// to some offerings. Callers apply their own row-level rules. Always live, never cached.
 /// </summary>
 public sealed record GetReadyBatchesForGradingQuery(IReadOnlyCollection<Guid>? OfferingIds = null)
-    : IRequest<AppResponse<IReadOnlyList<BatchForGrading>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<BatchForGrading>>>, IUncachedQuery
 {
-    public string CacheGroup => IntakeCache.Group;
-    public string Discriminator => "grading-batches:" + CacheKeys.Discriminator(new { OfferingIds });
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Batch readiness changes through intake jobs and gates grading, so reads stay live.";
 }

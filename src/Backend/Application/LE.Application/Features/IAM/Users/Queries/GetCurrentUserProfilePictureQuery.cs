@@ -6,15 +6,7 @@ using MediatR;
 namespace LE.Application.Features.IAM.Users.Queries;
 
 public sealed record GetCurrentUserProfilePictureQuery(string UserId)
-    : IRequest<AppResponse<ProfilePictureFile>>, ICachableRequest
+    : IRequest<AppResponse<ProfilePictureFile>>, IUncachedQuery
 {
-    public string CacheGroup => "profile-pictures";
-
-    public string Discriminator => UserId;
-
-    public string? CacheUserId => UserId;
-
-    public bool IsVersioned => false;
-
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "The profile picture is a user-uploaded file that must reflect a change or removal immediately.";
 }

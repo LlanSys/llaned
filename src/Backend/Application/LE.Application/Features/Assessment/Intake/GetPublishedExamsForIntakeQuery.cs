@@ -13,11 +13,7 @@ namespace LE.Application.Features.Assessment.Intake;
 /// Always live, never cached.
 /// </summary>
 public sealed record GetPublishedExamsForIntakeQuery(IReadOnlyCollection<Guid>? OfferingIds, IReadOnlyCollection<Guid>? ExamIds = null)
-    : IRequest<AppResponse<IReadOnlyList<PublishedExamResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<PublishedExamResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => AssessmentCache.Group;
-    public string Discriminator => "intake-exams:" + CacheKeys.Discriminator(new { OfferingIds, ExamIds });
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Intake must see the current publication state of exams, including withdrawals.";
 }

@@ -7,15 +7,7 @@ using MediatR;
 namespace LE.Application.Features.IAM.Permissions.Queries;
 
 public sealed record GetRolePermissionsQuery(string RoleId, string UserId)
-    : IRequest<AppResponse<RolePermissionsResponse>>, ICachableRequest
+    : IRequest<AppResponse<RolePermissionsResponse>>, IUncachedQuery
 {
-    public string CacheGroup => "iam-admin";
-
-    public string Discriminator => CacheKeys.Entity("role-permissions", RoleId);
-
-    public string? CacheUserId => null;
-
-    public bool IsVersioned => true;
-
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Role permissions are security-sensitive; a revoked permission must not appear granted.";
 }

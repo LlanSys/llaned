@@ -8,13 +8,7 @@ using MediatR;
 namespace LE.Application.Features.Intake.Batches;
 
 /// <summary>A batch with its scripts and computed checks.</summary>
-public sealed record GetBatchQuery(IntakeActor Actor, Guid BatchId) : IRequest<AppResponse<BatchDetailResponse>>, ICachableRequest
+public sealed record GetBatchQuery(IntakeActor Actor, Guid BatchId) : IRequest<AppResponse<BatchDetailResponse>>, IUncachedQuery
 {
-    public string CacheGroup => IntakeCache.Group;
-    public string Discriminator => "GetBatchQuery:" + CacheKeys.Discriminator(new { BatchId });
-    public string? CacheUserId => Actor.UserId;
-    public bool IsVersioned => true;
-
-    // Offering roles live in AcademicRegistry and script processing runs in the background, so reads stay live.
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Batches are written by background intake jobs and are access-controlled, so reads stay live.";
 }

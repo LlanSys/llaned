@@ -11,11 +11,7 @@ namespace LE.Application.Features.Intake.Grading;
 /// It is a system read with no row-level check; Grading applies its own rules. Always live, never cached.
 /// </summary>
 public sealed record GetScriptsForGradingQuery(Guid BatchId, IReadOnlyCollection<Guid>? ScriptIds = null)
-    : IRequest<AppResponse<BatchForGrading>>, ICachableRequest
+    : IRequest<AppResponse<BatchForGrading>>, IUncachedQuery
 {
-    public string CacheGroup => IntakeCache.Group;
-    public string Discriminator => "grading-scripts:" + CacheKeys.Discriminator(new { BatchId, ScriptIds });
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Scripts are written by background intake jobs and are access-controlled student work.";
 }

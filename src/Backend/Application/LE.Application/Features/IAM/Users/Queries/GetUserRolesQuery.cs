@@ -7,11 +7,7 @@ using MediatR;
 namespace LE.Application.Features.IAM.Users.Queries;
 
 public sealed record GetUserRolesQuery(string UserId, string RequestedBy)
-    : IRequest<AppResponse<UserRolesResponse>>, ICachableRequest
+    : IRequest<AppResponse<UserRolesResponse>>, IUncachedQuery
 {
-    public string CacheGroup => "iam-admin";
-    public string Discriminator => CacheKeys.Entity("user-roles", UserId);
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "User roles are security-sensitive; a removed role must not appear granted.";
 }

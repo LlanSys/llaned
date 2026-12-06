@@ -7,11 +7,7 @@ namespace LE.Application.Features.AcademicRegistry.Offerings;
 
 /// <summary>Named AcademicRegistry operation for other contexts: the offering's actively enrolled students.</summary>
 public sealed record GetOfferingRosterQuery(Guid OfferingId)
-    : IRequest<AppResponse<IReadOnlyList<RosterStudentResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<RosterStudentResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "academic-registry";
-    public string Discriminator => "offering-roster:" + OfferingId.ToString("N");
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "The roster must show enrolments made or withdrawn moments ago, including by background imports.";
 }

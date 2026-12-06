@@ -7,13 +7,7 @@ using MediatR;
 namespace LE.Application.Features.IAM.Users.Queries;
 
 /// <summary>Resolves identifiers to directory entries; identifiers outside the current workspace are ignored.</summary>
-public sealed record ResolveStaffDirectoryQuery(IReadOnlyList<string> Ids) : IRequest<AppResponse<IReadOnlyList<DirectoryUserResponse>>>, ICachableRequest
+public sealed record ResolveStaffDirectoryQuery(IReadOnlyList<string> Ids) : IRequest<AppResponse<IReadOnlyList<DirectoryUserResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "iam-directory";
-    public string Discriminator => CacheKeys.Discriminator(new { Ids });
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-
-    // Account activation changes must show at once, so directory reads always query IAM.
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "The staff directory is access-controlled and must reflect account and role changes immediately.";
 }

@@ -6,11 +6,7 @@ using LE.SharedKernel.Features.ControlPlane.Tenants.Dtos;
 namespace LE.Application.Features.ControlPlane.Tenants.Queries;
 
 public sealed record GetPlatformDashboardQuery(bool IncludeInvitations)
-    : IRequest<AppResponse<PlatformDashboardResponse>>, ICachableRequest
+    : IRequest<AppResponse<PlatformDashboardResponse>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "tenants.dashboard";
-    public string Discriminator => IncludeInvitations ? "with-invitations" : "tenant-summary";
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
+    string IUncachedQuery.CacheBypassReason => "The platform dashboard must reflect approvals and tenant changes immediately.";
 }
