@@ -41,7 +41,8 @@ public static class ControlPlanePersistenceDI
                 }).ReplaceService<IMigrationsSqlGenerator, IdempotentNpgsqlMigrationsSqlGenerator>();
             }
 
-            if (environment?.IsDevelopment() == true || environment?.IsStaging() == true)
+            // SQL parameter values are personal data; log them only on an explicit Development opt-in.
+            if (LE.Persistence.Common.SensitiveDataLogging.IsEnabled(configuration, environment))
             {
                 options.EnableSensitiveDataLogging();
             }
