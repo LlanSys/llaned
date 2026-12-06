@@ -516,8 +516,8 @@ public static class DependencyInjection
 
         services.AddFido2(options =>
         {
-            options.ServerDomain = passkeySettings.ServerDomain;
-            options.ServerName = passkeySettings.ServerName;
+            options.RPID = passkeySettings.ServerDomain;
+            options.RPName = passkeySettings.ServerName;
             options.Origins = new HashSet<string>(passkeySettings.Origins, StringComparer.OrdinalIgnoreCase);
             options.TimestampDriftTolerance = 300000;
         });

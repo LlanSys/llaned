@@ -1,3 +1,4 @@
+using LE.Application.Contracts.Interfaces.Common;
 using LE.SharedKernel.Features.IAM.Users.Dtos;
 using LE.SharedKernel.Dtos.Common;
 using MediatR;
@@ -7,4 +8,4 @@ using System.Text;
 
 namespace LE.Application.Features.IAM.Users.Commands;
 
-public sealed record VerifyPasswordCommand(VerifyPasswordRequest Request) : IRequest<AppResponse<bool>>;
+public sealed record VerifyPasswordCommand(VerifyPasswordRequest Request) : IRequest<AppResponse<bool>>, INoCacheInvalidation;
