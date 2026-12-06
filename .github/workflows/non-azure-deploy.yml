@@ -188,6 +188,7 @@ jobs:
         with:
           name: db-migrations
           path: ./publish-migrations
+          retention-days: 1
 
   run-migrations:
     name: Run DB Migrations
