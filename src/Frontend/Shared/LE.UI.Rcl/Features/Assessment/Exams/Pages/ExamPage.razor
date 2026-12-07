@@ -93,8 +93,7 @@
                                            Color="Color.Success"
                                            StartIcon="@Icons.Material.Filled.Save"
                                            OnClick="SaveSectionAsync">Save</MudButton>
-                                <MudButton Variant="Variant.Text"
-                                           OnClick="@(() => _sectionEditing = false)">Cancel</MudButton>
+                                <CancelButton OnClick="@(() => _sectionEditing = false)" />
                             </div>
                         </MudPaper>
                     }

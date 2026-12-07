@@ -74,8 +74,7 @@
                                StartIcon="@Icons.Material.Filled.Save"
                                Disabled="_saving"
                                OnClick="EnrollAsync">Save</MudButton>
-                    <MudButton Variant="Variant.Text"
-                               OnClick="@(() => _enrolling = false)">Cancel</MudButton>
+                    <CancelButton OnClick="@(() => _enrolling = false)" />
                 </div>
             </MudPaper>
         }
