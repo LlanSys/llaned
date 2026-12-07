@@ -61,8 +61,7 @@
                                StartIcon="@Icons.Material.Filled.Save"
                                Disabled="@(_saving || _batchId == Guid.Empty)"
                                OnClick="StartAsync">Save</MudButton>
-                    <MudButton Variant="Variant.Text"
-                               OnClick="@(() => _starting = false)">Cancel</MudButton>
+                    <CancelButton OnClick="@(() => _starting = false)" />
                 </div>
             </MudPaper>
         }
