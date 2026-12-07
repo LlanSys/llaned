@@ -8,13 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Anthropic" Version="13.15.0" />
-    <PackageVersion Include="Anthropic.Bedrock" Version="1.0.7" />
+    <PackageVersion Include="Anthropic" Version="13.17.0" />
+    <PackageVersion Include="Anthropic.Bedrock" Version="1.1.0" />
     <PackageVersion Include="Anthropic.Foundry" Version="1.0.0" />
     <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />
-    <PackageVersion Include="AWSSDK.BedrockRuntime" Version="4.1.1" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.3" />
-    <PackageVersion Include="AWSSDK.Textract" Version="4.0.100.24" />
+    <PackageVersion Include="AWSSDK.BedrockRuntime" Version="4.1.1.1" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
+    <PackageVersion Include="AWSSDK.Textract" Version="4.1.1.1" />
     <PackageVersion Include="Azure.AI.DocumentIntelligence" Version="1.0.0" />
     <PackageVersion Include="Azure.Communication.Email" Version="1.1.0" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.2" />
@@ -31,11 +31,11 @@
     <PackageVersion Include="FluentAssertions" Version="8.11.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-    <PackageVersion Include="HotChocolate.AspNetCore" Version="16.7.7" />
-    <PackageVersion Include="HotChocolate.AspNetCore.Authorization" Version="16.7.7" />
+    <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.0" />
+    <PackageVersion Include="HotChocolate.AspNetCore.Authorization" Version="16.8.0" />
     <PackageVersion Include="IronOcr" Version="2026.11.1" />
-    <PackageVersion Include="IronOcr.Linux" Version="2026.11.1" />
-    <PackageVersion Include="libphonenumber-csharp" Version="9.0.44" />
+    <PackageVersion Include="IronOcr.Linux" Version="2026.12.2" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="MassTransit" Version="[$(MassTransitVersion)]" />
     <PackageVersion Include="MassTransit.Azure.ServiceBus.Core" Version="[$(MassTransitVersion)]" />
@@ -87,25 +87,25 @@
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="[5.0.1]" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
-    <PackageVersion Include="Serilog" Version="4.4.1" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Enrichers.CorrelationId" Version="3.0.1" />
     <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
-    <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
+    <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
     <PackageVersion Include="Serilog.Sinks.Seq" Version="9.2.0" />
     <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
-    <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
     <PackageVersion Include="System.Formats.Cbor" Version="9.0.24" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <PackageVersion Include="Twilio" Version="8.2.0" />
+    <PackageVersion Include="Twilio" Version="8.3.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 </Project>
