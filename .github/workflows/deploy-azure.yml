@@ -190,7 +190,9 @@ jobs:
       - name: Publish Blazor UI
         run: dotnet publish src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj --configuration Release --no-restore --no-build --output ./publish-ui
 
+      # Only the deployment jobs read these, so a paused deployment never spends artifact storage.
       - name: Upload API Artifacts
+        if: needs.setup.outputs.deployment_enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: api-app
@@ -198,6 +200,7 @@ jobs:
           retention-days: 1
 
       - name: Upload UI Artifacts
+        if: needs.setup.outputs.deployment_enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ui-app
