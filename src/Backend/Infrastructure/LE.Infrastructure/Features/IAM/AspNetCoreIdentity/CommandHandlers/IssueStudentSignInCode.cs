@@ -40,7 +40,7 @@ internal sealed partial class IssueStudentSignInCode(
             return AppResponses.Success(challenge);
         }
 
-        var sent = await sender.Send(new SendEmailOtpCommand(new SendEmailOtpRequest { UserId = account.Id, Purpose = "Login" }), cancellationToken)
+        var sent = await sender.Send(new SendEmailOtpCommand(new SendEmailOtpRequest { UserId = account.Id, Purpose = "Login" }, FromServerFlow: true), cancellationToken)
             .ConfigureAwait(false);
 
         if (!sent.IsSuccess)
