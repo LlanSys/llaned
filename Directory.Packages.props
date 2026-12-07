@@ -8,9 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Anthropic" Version="13.17.0" />
-    <PackageVersion Include="Anthropic.Bedrock" Version="1.1.0" />
-    <PackageVersion Include="Anthropic.Foundry" Version="1.0.0" />
+    <PackageVersion Include="Anthropic" Version="13.18.0" />
+    <PackageVersion Include="Anthropic.Bedrock" Version="1.1.1" />
+    <PackageVersion Include="Anthropic.Foundry" Version="1.0.1" />
     <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />
     <PackageVersion Include="AWSSDK.BedrockRuntime" Version="4.1.1.1" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
@@ -34,7 +34,7 @@
     <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.0" />
     <PackageVersion Include="HotChocolate.AspNetCore.Authorization" Version="16.8.0" />
     <PackageVersion Include="IronOcr" Version="2026.11.1" />
-    <PackageVersion Include="IronOcr.Linux" Version="2026.11.1" />
+    <PackageVersion Include="IronOcr.Linux" Version="2026.12.2" />
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="MassTransit" Version="[$(MassTransitVersion)]" />
