@@ -67,7 +67,6 @@
   </ItemGroup>
   <ItemGroup Condition="'$([MSBuild]::IsOSPlatform(`Linux`))' != 'true'">
     <PackageReference Include="IronOcr" />
-    <PackageReference Include="Serilog" />
   </ItemGroup>
 
   <ItemGroup>
