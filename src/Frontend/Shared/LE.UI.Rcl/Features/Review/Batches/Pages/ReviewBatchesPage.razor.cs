@@ -1,4 +1,5 @@
 using LE.SharedKernel.Features.Review.Batches.Dtos;
+using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 using LE.UI.Rcl.Features.Review.Common;
 using LE.UI.Rcl.Features.Review.Common.Services;
 using Microsoft.AspNetCore.Components;
@@ -17,6 +18,9 @@ public partial class ReviewBatchesPage
 
     [Inject]
     private IReviewClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;

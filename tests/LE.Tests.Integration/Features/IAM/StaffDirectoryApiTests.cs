@@ -39,6 +39,14 @@ public sealed class StaffDirectoryApiTests(LlanEdWebApplicationFactory factory)
         Assert.Equal(active, item.GetProperty("id").GetString());
         Assert.Equal("Achieng Lecturer", item.GetProperty("displayName").GetString());
 
+        // Capitals do not matter, and a full name is found.
+        foreach (var search in new[] { marker.ToUpperInvariant(), $"{marker}-ACHIENG", $"{marker.ToUpperInvariant()}.achieng@EXAMPLE.test" })
+        {
+            Assert.Equal(active, Assert.Single(await SearchAsync(client, search)).Id);
+        }
+
+        Assert.Contains(await SearchAsync(client, "achieng LECT"), user => user.Id == active);
+
         var resolved = await client.PostAsJsonAsync(Root + "/resolve", new ResolveDirectoryUsersRequest([active, foreign, "missing"]));
         resolved.EnsureSuccessStatusCode();
         var users = (await resolved.Content.ReadFromJsonAsync<AppResponse<IReadOnlyList<DirectoryUserResponse>>>())!.Data!;
@@ -58,6 +66,12 @@ public sealed class StaffDirectoryApiTests(LlanEdWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Root)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,
             (await client.PostAsJsonAsync(Root + "/resolve", new ResolveDirectoryUsersRequest(["x"]))).StatusCode);
+    }
+
+    private static async Task<IReadOnlyList<DirectoryUserResponse>> SearchAsync(HttpClient client, string search)
+    {
+        var response = await client.GetFromJsonAsync<AppResponse<IReadOnlyList<DirectoryUserResponse>>>($"{Root}?search={Uri.EscapeDataString(search)}");
+        return response!.Data!;
     }
 
     private async Task<string> AddUserAsync(Guid tenant, string marker, string firstName, bool active)

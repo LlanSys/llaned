@@ -37,6 +37,8 @@ internal sealed class ReviewBatchHandler(IReviewUnitOfWork unit, ISender sender,
         var titles = await ReviewViews.ExamTitlesAsync(sender, visible.Select(review => review.ExamId).Distinct().ToList(), cancellationToken)
             .ConfigureAwait(false);
 
+        var sittings = await ReviewViews.SittingsAsync(sender, visible.Select(review => review.BatchId).ToList(), cancellationToken).ConfigureAwait(false);
+
         var counts = (await unit.Scripts.ListAsync(query => query.Where(script => ids.Contains(script.BatchReviewId) && !script.IsExcluded)
             .GroupBy(script => script.BatchReviewId)
             .Select(group => new
@@ -54,8 +56,8 @@ internal sealed class ReviewBatchHandler(IReviewUnitOfWork unit, ISender sender,
         {
             var count = counts.GetValueOrDefault(review.Id);
             var contributed = contributors[review.Id].Contains(request.Actor.UserId, StringComparer.OrdinalIgnoreCase);
-            return ReviewViews.Summary(review, offerings.GetValueOrDefault(review.CourseOfferingId), titles.GetValueOrDefault(review.ExamId), request.Actor,
-                contributed, count?.Total ?? 0, count?.Approved ?? 0, count?.Flagged ?? 0);
+            return ReviewViews.Summary(review, offerings.GetValueOrDefault(review.CourseOfferingId), titles.GetValueOrDefault(review.ExamId),
+                sittings.GetValueOrDefault(review.BatchId), request.Actor, contributed, count?.Total ?? 0, count?.Approved ?? 0, count?.Flagged ?? 0);
         }).ToList();
 
         return AppResponses.Success(result);

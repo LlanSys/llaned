@@ -27,9 +27,11 @@ internal sealed class StaffDirectoryHandler(UserManager<AppUser> userManager)
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var search = request.Search.Trim();
-            query = query.Where(user => user.Email!.Contains(search) || user.FirstName.Contains(search)
-                || user.LastName.Contains(search) || user.UserName!.Contains(search));
+            var search = request.Search.Trim().ToUpperInvariant();
+#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
+            query = query.Where(user => user.Email!.ToUpper().Contains(search) || user.UserName!.ToUpper().Contains(search)
+                || (user.FirstName + " " + user.LastName).ToUpper().Contains(search));
+#pragma warning restore CA1304, CA1311, CA1862
         }
 
         var users = await Project(query.OrderBy(user => user.FirstName).ThenBy(user => user.LastName).ThenBy(user => user.Id).Take(take))

@@ -1,5 +1,6 @@
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Review.Batches.Dtos;
+using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 using LE.UI.Rcl.Features.Review.Common;
 using LE.UI.Rcl.Features.Review.Common.Services;
 using Microsoft.AspNetCore.Components;
@@ -28,6 +29,9 @@ public partial class ReviewBatchPage
 
     [Inject]
     private IDialogService Dialogs { get; set; } = default!;
+
+    [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
@@ -61,6 +65,22 @@ public partial class ReviewBatchPage
         {
             Snackbar.Add(ReviewUi.Message(response, "Could not load the batch."), Severity.Warning);
         }
+    }
+
+    /// <summary>The sitting for the heading, with its trailing separator, so batches of the same exam can be told apart.</summary>
+    private string Sitting(ReviewBatchSummaryResponse summary)
+    {
+        if (summary is { Source: "StudentSubmission", DueAt: { } due })
+        {
+            return $"Student submissions due {Presentation.FormatInstant(due)} · ";
+        }
+
+        if (summary.SittingDate is not { } date)
+        {
+            return string.Empty;
+        }
+
+        return string.IsNullOrWhiteSpace(summary.Venue) ? $"{Presentation.FormatDate(date)} · " : $"{Presentation.FormatDate(date)}, {summary.Venue} · ";
     }
 
     private void Ask(string action)

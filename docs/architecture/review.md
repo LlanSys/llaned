@@ -58,7 +58,7 @@ Review depends on Grading, Intake, Assessment and AcademicRegistry through named
 |---|---|---|
 | Grading | `GradingRunCompletedEvent` | Starts or updates the review. A failure is logged and never undoes grading. |
 | Grading | `GetGradesForReviewQuery`, `GetGradeForReviewQuery`, `GetGradedBatchesForReviewQuery` | Suggestions, and batches graded before this phase. |
-| Intake | `GetScriptsForGradingQuery`, `GetLateScriptsForGradingQuery`, `IGradingPageSource` | Which scripts are in the batch, Late chips, page images. |
+| Intake | `GetScriptsForGradingQuery`, `GetLateScriptsForGradingQuery`, `GetBatchSittingsQuery`, `IGradingPageSource` | Which scripts are in the batch, Late chips, the sitting, page images. |
 | Assessment | `GetMarkingSchemeForGradingQuery` | Questions for marking by hand. |
 | AcademicRegistry | `GetOfferingAccessQuery`, `GetOfferingRosterQuery` | Row-level access and student names. |
 

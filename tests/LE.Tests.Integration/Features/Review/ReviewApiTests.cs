@@ -70,7 +70,9 @@ public sealed class ReviewApiTests(LlanEdWebApplicationFactory factory)
         // The grading run opened the review.
         var listed = Assert.Single(await SendAsync<IReadOnlyList<ReviewBatchSummaryResponse>>(lead, HttpMethod.Get, "/batches", null));
         Assert.Equal(("Reviewing", 2, 0), (listed.Status, listed.Scripts, listed.Approved));
+        Assert.Equal(("StaffUpload", new DateOnly(2026, 12, 1), "Hall B"), (listed.Source, listed.SittingDate, listed.Venue));
         var batch = await BatchAsync(lead, batchId);
+        Assert.Equal((listed.SittingDate, listed.Venue), (batch.Summary.SittingDate, batch.Summary.Venue));
         Assert.Equal(listed.Id, batch.Summary.Id);
 
         // Marks have limits and changing the suggestion needs a reason.

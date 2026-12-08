@@ -28,7 +28,7 @@
                 <div>
                     <h2>@summary.CourseCode · @summary.ExamTitle</h2>
                     <MudText Typo="Typo.caption">
-                        @summary.TermName · Group @summary.GroupCode · @summary.Approved of @summary.Scripts approved
+                        @summary.TermName · Group @summary.GroupCode · @Sitting(summary)@summary.Approved of @summary.Scripts approved
                     </MudText>
                     <MudChip T="string"
                              Size="Size.Small"

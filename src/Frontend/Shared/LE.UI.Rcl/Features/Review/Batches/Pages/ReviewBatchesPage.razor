@@ -37,6 +37,7 @@
                 <HeaderContent>
                     <MudTh>Course</MudTh>
                     <MudTh>Exam</MudTh>
+                    <MudTh>Sitting</MudTh>
                     <MudTh>Approved</MudTh>
                     <MudTh>Flagged</MudTh>
                     <MudTh>Status</MudTh>
@@ -49,6 +50,23 @@
                                  Class="d-block">@context.TermName · Group @context.GroupCode</MudText>
                     </MudTd>
                     <MudTd>@context.ExamTitle</MudTd>
+                    <MudTd>
+                        @if (context.Source == "StudentSubmission" && context.DueAt is { } due)
+                        {
+                            @($"Due {Presentation.FormatInstant(due)}")
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">Student submissions</MudText>
+                        }
+                        else if (context.SittingDate is { } date)
+                        {
+                            @Presentation.FormatDate(date)
+                            @if (!string.IsNullOrWhiteSpace(context.Venue))
+                            {
+                                <MudText Typo="Typo.caption"
+                                         Class="d-block">@context.Venue</MudText>
+                            }
+                        }
+                    </MudTd>
                     <MudTd>@context.Approved / @context.Scripts</MudTd>
                     <MudTd>@context.Flagged</MudTd>
                     <MudTd>

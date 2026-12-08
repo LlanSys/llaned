@@ -51,8 +51,11 @@ internal sealed partial class PlatformStaffService(
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim();
-            query = query.Where(u => u.UserName!.Contains(term) || u.Email!.Contains(term) || u.FirstName.Contains(term) || u.LastName.Contains(term));
+            var term = search.Trim().ToUpperInvariant();
+#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
+            query = query.Where(u => u.UserName!.ToUpper().Contains(term) || u.Email!.ToUpper().Contains(term)
+                || (u.FirstName + " " + u.LastName).ToUpper().Contains(term));
+#pragma warning restore CA1304, CA1311, CA1862
         }
 
         var count = await query.CountAsync(ct).ConfigureAwait(false);

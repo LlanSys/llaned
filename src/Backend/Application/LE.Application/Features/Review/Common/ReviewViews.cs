@@ -2,6 +2,7 @@ using LE.Application.Features.AcademicRegistry.Offerings;
 using LE.Application.Features.Assessment.Intake;
 using LE.Application.Features.Grading.Review;
 using LE.Application.Features.Intake.Grading;
+using LE.Application.Features.Intake.Review;
 using LE.Domain.Features.Review.Batches.Entities;
 using LE.Domain.Features.Review.Batches.Enums;
 using LE.Domain.Features.Review.Contracts;
@@ -100,10 +101,22 @@ internal static class ReviewViews
         return (response.Data ?? []).ToDictionary(item => item.ExamId, item => item.Title);
     }
 
+    public static async Task<IReadOnlyDictionary<Guid, BatchSitting>> SittingsAsync(ISender sender, IReadOnlyCollection<Guid> batchIds, CancellationToken cancellationToken)
+    {
+        if (batchIds.Count == 0)
+        {
+            return new Dictionary<Guid, BatchSitting>();
+        }
+
+        var response = await sender.Send(new GetBatchSittingsQuery(batchIds), cancellationToken).ConfigureAwait(false);
+        return (response.Data ?? []).ToDictionary(item => item.BatchId);
+    }
+
     public static ReviewBatchSummaryResponse Summary(
         BatchReview review,
         OfferingAccessResponse? offering,
         string? examTitle,
+        BatchSitting? sitting,
         ReviewActor actor,
         bool isContributor,
         int scripts,
@@ -116,8 +129,8 @@ internal static class ReviewViews
             && ReviewAccessRules.Allows(actor, offering, ReviewCapability.Moderate);
 
         return new ReviewBatchSummaryResponse(review.Id, review.BatchId, examTitle ?? "Exam", offering?.CourseCode ?? string.Empty,
-            offering?.CourseTitle ?? string.Empty, offering?.TermName ?? string.Empty, offering?.GroupCode ?? string.Empty, review.Status.ToString(),
-            scripts, approved, flagged, waiting, review.SubmittedAt, review.ReleasedAt);
+            offering?.CourseTitle ?? string.Empty, offering?.TermName ?? string.Empty, offering?.GroupCode ?? string.Empty, sitting?.Source,
+            sitting?.SittingDate, sitting?.Venue, sitting?.DueAt, review.Status.ToString(), scripts, approved, flagged, waiting, review.SubmittedAt, review.ReleasedAt);
     }
 
     public static ReviewPermissionsResponse Permissions(BatchReview review, OfferingAccessResponse? offering, ReviewActor actor)
@@ -157,6 +170,7 @@ internal static class ReviewViews
 
         var names = await StudentNamesAsync(sender, review.CourseOfferingId, cancellationToken).ConfigureAwait(false);
         var titles = await ExamTitlesAsync(sender, [review.ExamId], cancellationToken).ConfigureAwait(false);
+        var sittings = await SittingsAsync(sender, [review.BatchId], cancellationToken).ConfigureAwait(false);
         var late = await LateScriptsAsync(sender, review.BatchId, cancellationToken).ConfigureAwait(false);
         var grades = (await sender.Send(new GetGradesForReviewQuery(review.BatchId), cancellationToken).ConfigureAwait(false)).Data?.Grades
             .ToDictionary(grade => grade.ScriptId) ?? [];
@@ -188,8 +202,8 @@ internal static class ReviewViews
                 script.MaxMarks, item.Verdict.ToString(), item.Comment, item.IsAdded);
         }).ToList();
 
-        var summary = Summary(review, offering, titles.GetValueOrDefault(review.ExamId), actor, review.IsContributor(actor.UserId), scripts.Count,
-            scripts.Count(script => script.IsApproved), scripts.Count(script => script.UnsettledFlagCount > 0));
+        var summary = Summary(review, offering, titles.GetValueOrDefault(review.ExamId), sittings.GetValueOrDefault(review.BatchId), actor,
+            review.IsContributor(actor.UserId), scripts.Count, scripts.Count(script => script.IsApproved), scripts.Count(script => script.UnsettledFlagCount > 0));
 
         return new ReviewBatchDetailResponse(summary, ReviewOutcome.VersionOf(review), review.ReturnComment, rows, flagged, moderation,
             Permissions(review, offering, actor));
