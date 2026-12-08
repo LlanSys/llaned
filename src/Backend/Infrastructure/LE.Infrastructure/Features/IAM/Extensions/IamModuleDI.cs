@@ -1,3 +1,5 @@
+using LE.Application.Features.IAM.ExternalSignIn.Contracts.Interfaces;
+using LE.Infrastructure.Features.IAM.ExternalSignIn.Services;
 using LE.Application.Features.ControlPlane.Staff;
 using LE.Infrastructure.Features.ControlPlane.Staff;
 using LE.Domain.Features.IAM.Users.Entities;
@@ -46,6 +48,7 @@ public static class IamModuleDI
         services.AddScoped<IClaimsService, ClaimsService>();
         services.AddScoped<IamDelegation>();
         services.AddScoped<IPlatformStaffService, PlatformStaffService>();
+        services.AddScoped<ISignInDirectoryPolicy, SignInDirectoryPolicy>();
         services.AddScoped<ITenantAccountLimitProvider, TenantAccountLimitProvider>();
         services.AddScoped<IAppUserService, AppUserService>();
         services.AddScoped<ISessionService, SessionService>();

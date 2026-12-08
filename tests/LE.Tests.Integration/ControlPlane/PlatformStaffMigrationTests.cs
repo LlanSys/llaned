@@ -133,6 +133,9 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             reviewGrants.Where(c => c.RoleId == lecturer.Id).Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
 
         Assert.DoesNotContain(reviewGrants, c => c.RoleId == copied.Id || c.RoleId == foreignLecturer.Id);
+        var signInGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("sign_in.")).ToArrayAsync();
+        Assert.Equal(["sign_in.manage", "sign_in.view"], signInGrants.Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
+        Assert.All(signInGrants, c => Assert.Equal(managed.Id, c.RoleId));
         var granted = await db.UserClaims.Where(c => c.ClaimType == "permission" && (c.ClaimValue == PlatformPermissions.ViewPlatformStaff || c.ClaimValue == PlatformPermissions.ManagePlatformStaff)).ToArrayAsync();
         Assert.Equal(2, granted.Length);
         Assert.All(granted, c => Assert.Equal(accounts["full"].Id, c.UserId));

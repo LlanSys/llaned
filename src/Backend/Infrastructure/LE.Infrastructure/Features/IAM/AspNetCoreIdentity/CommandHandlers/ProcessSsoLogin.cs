@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Application.Features.IAM.Users.Commands;
 using LE.Domain.Features.IAM.Users.Entities;
+using LE.Domain.Features.IAM.Users.Enums;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Features.IAM.Users.Contracts.Implementations.Services;
 using LE.SharedKernel.Dtos.Common;
@@ -21,6 +22,7 @@ internal sealed class ProcessSsoLogin(
         }
 
         AppUser? user;
+
         if (command.InvitationId is Guid invitationId)
         {
             if (string.IsNullOrEmpty(command.InvitationToken) || string.IsNullOrEmpty(command.VerifiedEmail))
@@ -30,6 +32,7 @@ internal sealed class ProcessSsoLogin(
 
             var accepted = await invitations.AcceptExternalAsync(invitationId, command.InvitationToken,
                 command.Provider, command.ProviderKey, command.VerifiedEmail, cancellationToken).ConfigureAwait(false);
+
             if (!accepted.IsSuccess)
             {
                 return AppResponses.Failure<string>(accepted.Message ?? "The invitation is unavailable.");
@@ -41,7 +44,8 @@ internal sealed class ProcessSsoLogin(
             user = await users.FindByLoginAsync(command.Provider, command.ProviderKey).ConfigureAwait(false);
         }
 
-        if (user is null || user.TenantId != tenantScope.TenantId || !user.IsActive || user.IsDeleted || !user.EmailConfirmed
+        // Students sign in with an emailed code only, even when the university's directory is connected.
+        if (user is null || user.Kind != AccountKind.Human || user.TenantId != tenantScope.TenantId || !user.IsActive || user.IsDeleted || !user.EmailConfirmed
             || await users.IsLockedOutAsync(user).ConfigureAwait(false))
         {
             return AppResponses.Failure<string>("Use your established sign-in method, or connect this provider in account security.");

@@ -16,6 +16,8 @@ using LE.UI.Blazor.Features.Shared.Lookups.Contracts.Implementations;
 using LE.UI.Blazor.Features.Shared.Messaging;
 using LE.UI.Blazor.Features.ControlPlane.Tenants.Contracts;
 using LE.UI.Blazor.Features.ControlPlane.Tenants.Implementations;
+using LE.UI.Blazor.Features.IAM.ExternalSignIn.Contracts.Implementations;
+using LE.UI.Blazor.Features.IAM.ExternalSignIn.Contracts.Interfaces;
 using LE.UI.Blazor.Features.ControlPlane.Auditing.Contracts;
 using LE.UI.Blazor.Features.ControlPlane.Auditing.Implementations;
 using LE.UI.Blazor.Features.ControlPlane.Stamps.Contracts;
@@ -149,6 +151,7 @@ builder.Services.AddScoped<IRosterClient, RosterClient>();
 builder.Services.AddScoped<PresentationPreferences>();
 builder.Services.AddSingleton<IAuthenticatorQrCodeService, AuthenticatorQrCodeService>();
 builder.Services.AddScoped<ITenantService, TenantService>();
+builder.Services.AddScoped<ISignInBindingService, SignInBindingService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IDeploymentStampService, DeploymentStampService>();
 var httpClientBuilder = builder.Services.AddHttpClient<IBackendApiClient, BackendApiClient>((serviceProvider, client) =>
