@@ -47,6 +47,8 @@ internal sealed class EnterDemoHandler(IControlPlaneUnitOfWork controlPlane, IHt
         }
 
         var activeModules = await controlPlane.Modules.ListAsync(query => query.Where(module => module.IsActive && !module.IsRetired), cancellationToken).ConfigureAwait(false);
+        // Deliberately not DeployedModuleManifest: LlanEd modules have no demo fixture for reset to clear, and intake and
+        // grading can call paid providers. An operator can still add one to the demo workspace from the Control Panel.
         var ready = activeModules.Where(module => module.Key.Equals("Core", StringComparison.OrdinalIgnoreCase)
             || module.Key.Equals("IAM", StringComparison.OrdinalIgnoreCase) || module.Key.Equals("Showcase", StringComparison.OrdinalIgnoreCase) || module.Key.Equals("Payments", StringComparison.OrdinalIgnoreCase)).ToArray();
 
