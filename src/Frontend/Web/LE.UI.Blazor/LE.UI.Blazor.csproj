@@ -22,4 +22,8 @@
     <PackageReference Include="QRCoder" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="LE.Tests.Architecture" />
+  </ItemGroup>
+
 </Project>

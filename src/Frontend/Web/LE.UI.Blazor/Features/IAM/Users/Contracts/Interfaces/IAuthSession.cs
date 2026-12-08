@@ -26,6 +26,12 @@ public interface IAuthSession
     {
         get;
     }
+
+    /// <summary>True while a password or external sign-in in this circuit is waiting for its second factor.</summary>
+    bool HasPendingTwoFactorChallenge
+    {
+        get;
+    }
     string? LastError
     {
         get;
