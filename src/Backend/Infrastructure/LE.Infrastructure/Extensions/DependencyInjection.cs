@@ -19,6 +19,8 @@ using LE.Infrastructure.Features.Grading.Models;
 using LE.Infrastructure.Features.Grading.Processing;
 using LE.Infrastructure.Contracts.Implementations.Common.Aws;
 using LE.Application.Features.Grading.Contracts;
+using LE.Application.Features.Review.Contracts;
+using LE.Infrastructure.Features.Review;
 using LE.Application.Features.Grading.Processing;
 using LE.Domain.Shared;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
@@ -132,6 +134,7 @@ public static class DependencyInjection
         services.AddSingleton<IExamBookletRenderer, QuestPdfBookletRenderer>();
         AddIntake(services, configuration);
         AddGrading(services, configuration);
+        AddReview(services, configuration);
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")
@@ -334,6 +337,17 @@ public static class DependencyInjection
         services.AddScoped<ScriptGradingPipeline>();
         services.AddSingleton<IScriptGradingProcessor, ScriptGradingProcessor>();
         services.AddHostedService<GradingWorker>();
+    }
+
+    private static void AddReview(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<ReviewSettings>()
+            .Bind(configuration.GetSection(ReviewSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddSingleton<IReviewConfiguration, ReviewConfiguration>();
+        services.AddSingleton<IReviewRandom, ReviewRandom>();
     }
 
     private static bool IsValid(object settings)
