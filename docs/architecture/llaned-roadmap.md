@@ -169,7 +169,7 @@ This is the decision record for where shared code lives.
   - each question mark carries a row version, and the server rejects stale writes with a conflict
     outcome the lecturer resolves;
   - moderated scripts are read-only offline.
-- To define before Phase 5: which roles may download bundles, how long data stays on the device, expiry
+- To define before Phase 5b: which roles may download bundles, how long data stays on the device, expiry
   and remote wipe on role change.
 
 ## 7. Compliance And AI Governance
@@ -301,9 +301,14 @@ Planned in [phase-4b-student-submissions-plan.md](phase-4b-student-submissions-p
 [student-submissions.md](student-submissions.md). Students are lightweight IAM accounts (`AccountKind.Student`)
 tied to a roster record; they hold only `submissions.submit` and see no staff page.
 
-### Phase 5: Review And Offline
+### Phase 5: Review
 
-- [ ] Review workspace and moderation.
+The approved plan is in [phase-5-review-plan.md](phase-5-review-plan.md).
+
+- [ ] Review workspace, moderation and releasing marks to students.
+
+### Phase 5b: Offline Marking
+
 - [ ] Review bundle download, IndexedDB storage, queued sync, conflict handling.
 
 ### Phase 6: Reporting
@@ -321,6 +326,6 @@ tied to a roster record; they hold only `submissions.submit` and see no staff pa
 |---|---|
 | OCR/handwriting provider and per-page cost limits | Phase 3 (resolved: IronOCR now, Azure Document Intelligence ready; see intake.md) |
 | AI model provider and data region | Phase 4 (built behind settings: Bedrock Claude, Bedrock Nova, Foundry Claude, Anthropic API; chosen with tools/LE.GradingEval on real marked scripts; no Claude option processes data in Africa, see grading.md) |
-| Offline roles, retention and wipe policy | Phase 5 |
-| Moderation workflow detail (sampling, second marking) | Phase 5 |
+| Offline roles, retention and wipe policy | Phase 5b |
+| Moderation workflow detail (sampling, second marking) | Phase 5 (resolved: a banded 10% sample, at least 5 scripts; no second marking yet) |
 | ERP export formats per institution | Phase 6 |
