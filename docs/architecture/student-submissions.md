@@ -91,11 +91,18 @@ other workspaces' windows, are not found.
 When a student upload passes the virus scan, the student gets a **Script received** email (exam, file, time in UTC,
 pages, short checksum and the Late flag).
 
+### Marks
+
+`api/v1/student/marks` has the same access rules. `GET` lists the student's released marks, including paper scripts that
+staff uploaded; `GET {id}` gives one exam's total, marks per question and comments. Marks that are not released, were
+reopened, or belong to someone else are not found. See [review.md](review.md).
+
 ## Screens
 
 - `/student/sign-in`: registration number, then the code (auth layout).
 - `/student`: My Exams. `/student/windows/{id}`: deadline and countdown, booklet download, upload or replace (the
   browser file is buffered before sending, as on the staff upload panel), receipt and upload history.
+- `/student` also lists **My Marks**; `/student/marks/{id}` shows one exam.
 - Student pages use `StudentLayout`: no staff sidebar, the student's name and Sign Out, and `PageErrorBoundary`.
   A student who opens a staff page is sent back to `/student`.
 - Lecturers: New Batch has **Who Uploads** (Student Submissions needs `intake.windows`) with opening, deadline and

@@ -44,9 +44,11 @@ using LE.UI.Rcl.Features.Assessment.Exams.Services;
 using LE.UI.Blazor.Features.Intake.Batches.Implementations;
 using LE.UI.Rcl.Features.Intake.Batches.Services;
 using LE.UI.Blazor.Features.Grading.Runs.Implementations;
+using LE.UI.Blazor.Features.Review.Common.Implementations;
 using LE.UI.Blazor.Features.Submissions.Windows.Implementations;
 using LE.UI.Rcl.Features.Submissions.Windows.Services;
 using LE.UI.Rcl.Features.Grading.Runs.Services;
+using LE.UI.Rcl.Features.Review.Common.Services;
 using LE.UI.Rcl.Features.AcademicRegistry.Offerings.Services;
 using LE.UI.Rcl.Features.AcademicRegistry.Rosters.Services;
 using LE.UI.Rcl.Features.AcademicRegistry.Structure.Services;
@@ -80,7 +82,7 @@ builder.Services.AddAuthorizationCore(options =>
                 context.User.FindAll("permission").Select(claim => claim.Value))));
     }
 
-    foreach (var module in new[] { "core", "iam", "payments", "showcase", "academic-registry", "assessment", "intake", "grading", "submissions" })
+    foreach (var module in new[] { "core", "iam", "payments", "showcase", "academic-registry", "assessment", "intake", "grading", "review", "submissions" })
     {
         options.AddPolicy("Module." + module, policy => policy.RequireAuthenticatedUser().RequireClaim("module", module));
     }
@@ -138,6 +140,7 @@ builder.Services.AddScoped<IAcademicPresentation, AcademicPresentation>();
 builder.Services.AddScoped<IExamsClient, ExamsClient>();
 builder.Services.AddScoped<IIntakeClient, IntakeClient>();
 builder.Services.AddScoped<IGradingClient, GradingClient>();
+builder.Services.AddScoped<IReviewClient, ReviewClient>();
 builder.Services.AddScoped<IStudentSubmissionsClient, StudentSubmissionsClient>();
 builder.Services.AddScoped<IAcademicStructureClient, AcademicStructureClient>();
 builder.Services.AddScoped<IAcademicTermsClient, AcademicTermsClient>();

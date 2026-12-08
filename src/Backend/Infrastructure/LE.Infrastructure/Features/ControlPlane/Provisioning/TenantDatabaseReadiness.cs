@@ -11,6 +11,7 @@ using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Grading.DataContext;
+using LE.Persistence.Features.Review.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.SharedKernel.Dtos.Common;
@@ -36,8 +37,9 @@ internal sealed partial class TenantDatabaseReadiness(
             await using var assessment = CreateAssessment(connectionString, provider);
             await using var intake = CreateIntake(connectionString, provider);
             await using var grading = CreateGrading(connectionString, provider);
+            await using var review = CreateReview(connectionString, provider);
 
-            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake, grading })
+            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake, grading, review })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -134,6 +136,19 @@ internal sealed partial class TenantDatabaseReadiness(
             return new GradingPostgreSqlDBContext(
                 new DbContextOptionsBuilder<GradingPostgreSqlDBContext>()
                     .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Grading")).Options,
+                clock, null!, null!);
+        }
+
+        throw new ArgumentException("Unsupported destination database provider.");
+    }
+
+    private ReviewPostgreSqlDBContext CreateReview(string connection, string provider)
+    {
+        if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
+        {
+            return new ReviewPostgreSqlDBContext(
+                new DbContextOptionsBuilder<ReviewPostgreSqlDBContext>()
+                    .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Review")).Options,
                 clock, null!, null!);
         }
 

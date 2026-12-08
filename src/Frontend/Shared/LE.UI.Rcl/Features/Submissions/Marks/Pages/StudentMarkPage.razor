@@ -1,0 +1,53 @@
+@page "/student/marks/{MarkId:guid}"
+@attribute [Authorize(Policy = "Page:/student")]
+
+<PageTitle>My Marks</PageTitle>
+<section class="dashboard-page">
+    <MudButton Href="/student"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="px-0 mb-4">Back To My Exams</MudButton>
+    @if (_mark is null)
+    {
+        @if (_notFound)
+        {
+            <MudAlert Severity="Severity.Info">These marks are not available.</MudAlert>
+        }
+        else
+        {
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        }
+    }
+    else
+    {
+        var summary = _mark.Summary;
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@summary.CourseCode · @summary.ExamTitle</h2>
+                    <MudText Typo="Typo.caption">@summary.TermName · released @Presentation.FormatInstant(summary.ReleasedAt)</MudText>
+                </div>
+                <MudText Typo="Typo.h6">@SubmissionsUi.Marks(summary.TotalMarks) / @SubmissionsUi.Marks(summary.MaxMarks)</MudText>
+            </div>
+            <div class="st-table-scroll">
+                <MudTable Items="_mark.Answers"
+                          Dense="true"
+                          Elevation="0"
+                          Breakpoint="Breakpoint.None">
+                    <HeaderContent>
+                        <MudTh>Question</MudTh>
+                        <MudTh>Mark</MudTh>
+                        <MudTh>Comment</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Label</MudTd>
+                        <MudTd>@SubmissionsUi.Marks(context.Marks) / @SubmissionsUi.Marks(context.MaxMarks)</MudTd>
+                        <MudTd Style="white-space: pre-wrap;">@context.Comment</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </MudPaper>
+    }
+</section>

@@ -383,6 +383,11 @@ matching section. Secrets belong in user-secrets or Key Vault (`Grading--Anthrop
 so prefer an IAM role on AWS. Set `Grading:MaxRunCostUsd`, `Grading:MonthlyBudgetUsd` and `Grading:PricePerMTok` for
 the deployment's prices. See [grading.md](../architecture/grading.md).
 
+## Review
+
+`Review:PassMarkPercent` (default 40) is the pass mark used to band the moderation sample. See
+[review.md](../architecture/review.md).
+
 ## Intake scripts and extraction
 
 Intake reuses the `KycDocumentSafety` ClamAV daemon for script scans; scripts stay unread until they scan clean. Configure `IntakeScripts` storage per environment (`Local` only for Development, `Azurite` with `ConnectionString`, or `AzureBlob` with `ContainerUri` and managed identity on a private container). `Intake:Processing:Enabled` runs the background worker; `Intake:Windows:Enabled` (default true, `PollSeconds` 60) closes student submission windows after their deadline and grace period ([student-submissions.md](../architecture/student-submissions.md)). Extraction secrets are optional and belong in user-secrets or Key Vault (`Intake--Extraction--IronOcr--LicenseKey`, `Intake--Extraction--AzureDocumentIntelligence--Endpoint`, `...--Key` with `Enabled=true`). With neither set, `Provider=Auto` reads only text-layer PDFs and every handwritten answer goes to the exception queue. See [intake.md](../architecture/intake.md).

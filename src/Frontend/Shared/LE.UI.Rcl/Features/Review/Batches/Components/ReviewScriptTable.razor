@@ -1,0 +1,66 @@
+<div class="st-table-scroll">
+    <MudTable Items="PageItems"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Student</MudTh>
+            <MudTh>Mark</MudTh>
+            <MudTh>Flags</MudTh>
+            <MudTh>Missing Marks</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <strong>@(context.RegistrationNumber ?? "Script")</strong>
+                <MudText Typo="Typo.caption"
+                         Class="d-block">@context.StudentName</MudText>
+            </MudTd>
+            <MudTd>@ReviewUi.Marks(context.TotalMarks) / @ReviewUi.Marks(context.MaxMarks)</MudTd>
+            <MudTd>@context.Flags</MudTd>
+            <MudTd>@context.MissingMarks</MudTd>
+            <MudTd>
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Text"
+                         Color="@ReviewUi.StatusColor(context.Status)">@context.Status</MudChip>
+                @if (context.IsLate)
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Text"
+                             Color="Color.Warning">Late</MudChip>
+                }
+                @if (context.HasNewGrade)
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Text"
+                             Color="Color.Info">New Grade</MudChip>
+                }
+            </MudTd>
+            <MudTd Class="st-actions-column">
+                @if (CanSample && !context.InSample)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.PlaylistAdd"
+                                   Size="Size.Small"
+                                   title="Add To Sample"
+                                   Disabled="Busy"
+                                   OnClick="@(() => AddToSample.InvokeAsync(context.Id))" />
+                }
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                               Size="Size.Small"
+                               title="Open"
+                               Href="@($"/review/scripts/{context.Id}")" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">No scripts in this batch.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+<AcademicPager Page="_page"
+               PageSize="ReviewUi.PageSize"
+               TotalRecords="Items.Count"
+               PageChanged="@(page => _page = page)" />

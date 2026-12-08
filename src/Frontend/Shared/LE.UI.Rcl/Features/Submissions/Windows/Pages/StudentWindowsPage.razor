@@ -10,7 +10,7 @@
             <MudIconButton Icon="@Icons.Material.Filled.Refresh"
                            Size="Size.Small"
                            title="Refresh"
-                           OnClick="LoadAsync" />
+                           OnClick="RefreshAsync" />
         </div>
         <MudText Typo="Typo.body2"
                  Class="mb-3">
@@ -75,4 +75,5 @@
             </MudTable>
         </div>
     </MudPaper>
+    <MyMarksPanel @ref="_marks" />
 </section>

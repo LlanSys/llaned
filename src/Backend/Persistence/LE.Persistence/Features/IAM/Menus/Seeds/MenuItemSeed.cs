@@ -29,6 +29,7 @@ internal static class MenuItemSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10801", null, "intake-batches", "Script Intake", "Upload completed scripts, match them to students and read their answers.", "/intake/batches", "DocumentScanner", "Sidebar", "intake.view", "intake", 9),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10802", null, "intake-exceptions", "Intake Exceptions", "Scripts that need a person: unreadable codes, unknown students and uncertain answers.", "/intake/exceptions", "ReportProblem", "Sidebar", "intake.view", "intake", 10),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10901", null, "grading-runs", "Grading", "Grading runs: marks, review flags, cost and audit for each batch.", "/grading/runs", "Grading", "Sidebar", "grading.view", "grading", 11),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10a01", null, "review-batches", "Review", "Review, moderate and release marks for each graded batch.", "/review", "RateReview", "Sidebar", "review.view", "review", 12),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9c10402", Guid.Parse("018fd81d-2c94-7ad0-a4a3-f1edb9c10401"), "features-payments", "Payments", "Test card and mobile-money payment flows.", "/payments", "CreditCard", "Features", "payments.view", "Payments", 10),
 
 

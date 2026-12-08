@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.Submissions.Marks.Dtos;
 using LE.SharedKernel.Features.Submissions.Windows.Dtos;
 using LE.UI.Blazor.Configuration;
 using LE.UI.Blazor.Features.Shared.BackendApi;
@@ -37,6 +38,16 @@ internal sealed class StudentSubmissionsClient(IBackendApiClient api, IOptions<B
         form.Add(file, "File", fileName);
         return await api.SendMultipartAsync<StudentReceiptResponse>(Path($"windows/{windowId:D}/script"), form, unavailableMessage: Unavailable,
             cancellationToken: ct).ConfigureAwait(false);
+    }
+
+    public Task<AppResponse<IReadOnlyList<StudentMarkResponse>>> GetMarksAsync(CancellationToken ct = default)
+    {
+        return api.SendAsync<IReadOnlyList<StudentMarkResponse>>(HttpMethod.Get, Path("marks"), cancellationToken: ct);
+    }
+
+    public Task<AppResponse<StudentMarkDetailResponse>> GetMarkAsync(Guid id, CancellationToken ct = default)
+    {
+        return api.SendAsync<StudentMarkDetailResponse>(HttpMethod.Get, Path($"marks/{id:D}"), cancellationToken: ct);
     }
 
     private string Path(string relative)

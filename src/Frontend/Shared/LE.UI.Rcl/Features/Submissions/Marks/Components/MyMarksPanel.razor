@@ -1,0 +1,38 @@
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
+        <h2>My Marks</h2>
+    </div>
+    <div class="st-table-scroll">
+        <MudTable Items="_marks"
+                  Dense="true"
+                  Elevation="0"
+                  Loading="_loading"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Exam</MudTh>
+                <MudTh>Mark</MudTh>
+                <MudTh>Released</MudTh>
+                <MudTh Class="st-actions-column">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <strong>@context.CourseCode</strong> · @context.ExamTitle
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.TermName</MudText>
+                </MudTd>
+                <MudTd>@SubmissionsUi.Marks(context.TotalMarks) / @SubmissionsUi.Marks(context.MaxMarks)</MudTd>
+                <MudTd>@Presentation.FormatInstant(context.ReleasedAt)</MudTd>
+                <MudTd Class="st-actions-column">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                   Size="Size.Small"
+                                   title="Open"
+                                   Href="@($"/student/marks/{context.Id}")" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-3">No marks have been released to you yet.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+</MudPaper>

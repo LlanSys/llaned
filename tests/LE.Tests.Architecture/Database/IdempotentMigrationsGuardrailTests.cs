@@ -8,7 +8,9 @@ using LE.Persistence.Features.Assessment.Extensions;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Intake.Extensions;
 using LE.Persistence.Features.Grading.DataContext;
+using LE.Persistence.Features.Review.DataContext;
 using LE.Persistence.Features.Grading.Extensions;
+using LE.Persistence.Features.Review.Extensions;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.ControlPlane.Extensions;
 using LE.Persistence.Features.IAM.DataContext;
@@ -39,6 +41,7 @@ public class IdempotentMigrationsGuardrailTests
     [InlineData(typeof(AssessmentPostgreSqlDBContext), typeof(IdempotentNpgsqlMigrationsSqlGenerator))]
     [InlineData(typeof(IntakePostgreSqlDBContext), typeof(IdempotentNpgsqlMigrationsSqlGenerator))]
     [InlineData(typeof(GradingPostgreSqlDBContext), typeof(IdempotentNpgsqlMigrationsSqlGenerator))]
+    [InlineData(typeof(ReviewPostgreSqlDBContext), typeof(IdempotentNpgsqlMigrationsSqlGenerator))]
     public void PostgreSqlContexts_ShouldUseIdempotentMigrationsGenerator(Type contextType, Type expectedGeneratorType)
     {
         var services = new ServiceCollection();
@@ -54,6 +57,7 @@ public class IdempotentMigrationsGuardrailTests
         services.AddAssessmentPersistence(config, env);
         services.AddIntakePersistence(config, env);
         services.AddGradingPersistence(config, env);
+        services.AddReviewPersistence(config, env);
 
         services.AddScoped<ICurrentTenantProvider, DummyTenantProvider>();
         services.AddScoped<ICurrentActorProvider, DummyActorProvider>();

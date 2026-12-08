@@ -16,7 +16,7 @@
                                Variant="Variant.Outlined"
                                Margin="Margin.Dense">@foreach (var module in AuthSession.CurrentUser?.EnabledModules ?? [])
                         {
-                            <MudSelectItem Value="@module">@(module.ToLowerInvariant() switch {  "iam" => "Identity and access",  "core" => "Core workspace",  "payments" => "Payments",  "showcase" => "Showcase",  "academic-registry" => "Academic registry",  "assessment" => "Assessment",  "intake" => "Script intake",  "grading" => "Grading",  _ => module })</MudSelectItem>
+                            <MudSelectItem Value="@module">@(module.ToLowerInvariant() switch {  "iam" => "Identity and access",  "core" => "Core workspace",  "payments" => "Payments",  "showcase" => "Showcase",  "academic-registry" => "Academic registry",  "assessment" => "Assessment",  "intake" => "Script intake",  "grading" => "Grading",  "review" => "Review",  _ => module })</MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>

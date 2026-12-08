@@ -1,0 +1,27 @@
+<div class="st-table-scroll">
+    <MudTable Items="_items"
+              Dense="true"
+              Elevation="0"
+              Loading="_loading"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>When</MudTh>
+            <MudTh>Who</MudTh>
+            <MudTh>What</MudTh>
+            <MudTh>Comment</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@Presentation.FormatInstant(context.OccurredAt)</MudTd>
+            <MudTd>@Name(context.UserId)</MudTd>
+            <MudTd>@ReviewUi.Label(context.Action)@(string.IsNullOrWhiteSpace(context.Subject) ? string.Empty : " · " + context.Subject)</MudTd>
+            <MudTd>@context.Comment</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">Nothing has been done yet.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+<AcademicPager Page="_page"
+               PageSize="ReviewUi.PageSize"
+               TotalRecords="_total"
+               PageChanged="LoadAsync" />

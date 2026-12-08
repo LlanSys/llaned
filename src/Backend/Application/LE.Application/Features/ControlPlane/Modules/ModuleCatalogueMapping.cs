@@ -7,7 +7,7 @@ public static class ModuleCatalogueMapping
 {
     public static string PermissionContext(ModuleCatalogueEntry entry)
     {
-        return entry.ModuleKey.Equals("payments", StringComparison.OrdinalIgnoreCase) ? "shared" : entry.ModuleKey.Equals("academic-registry", StringComparison.OrdinalIgnoreCase) ? "AcademicRegistry" : entry.ModuleKey.Equals("assessment", StringComparison.OrdinalIgnoreCase) ? "Assessment" : entry.ModuleKey.Equals("intake", StringComparison.OrdinalIgnoreCase) ? "Intake" : entry.ModuleKey.Equals("grading", StringComparison.OrdinalIgnoreCase) ? "Grading" : entry.ModuleKey.Equals("submissions", StringComparison.OrdinalIgnoreCase) ? "Submissions" : entry.Key.StartsWith("menus.", StringComparison.OrdinalIgnoreCase) ? "platform" : "iam";
+        return entry.ModuleKey.Equals("payments", StringComparison.OrdinalIgnoreCase) ? "shared" : entry.ModuleKey.Equals("academic-registry", StringComparison.OrdinalIgnoreCase) ? "AcademicRegistry" : entry.ModuleKey.Equals("assessment", StringComparison.OrdinalIgnoreCase) ? "Assessment" : entry.ModuleKey.Equals("intake", StringComparison.OrdinalIgnoreCase) ? "Intake" : entry.ModuleKey.Equals("grading", StringComparison.OrdinalIgnoreCase) ? "Grading" : entry.ModuleKey.Equals("review", StringComparison.OrdinalIgnoreCase) ? "Review" : entry.ModuleKey.Equals("submissions", StringComparison.OrdinalIgnoreCase) ? "Submissions" : entry.Key.StartsWith("menus.", StringComparison.OrdinalIgnoreCase) ? "platform" : "iam";
     }
 
     public static PermissionResponse ToPermissionResponse(this ModuleCatalogueEntry x)

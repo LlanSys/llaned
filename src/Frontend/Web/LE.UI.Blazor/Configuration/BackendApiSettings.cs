@@ -54,12 +54,20 @@ internal sealed class BackendApiEndpoints
     public GradingEndpointSettings Grading { get; init; } = new();
 
     [Required]
+    public ReviewEndpointSettings Review { get; init; } = new();
+
+    [Required]
     public SubmissionsEndpointSettings Submissions { get; init; } = new();
 }
 
 internal sealed class SubmissionsEndpointSettings
 {
     public string Root { get; init; } = "api/v{version}/student";
+}
+
+internal sealed class ReviewEndpointSettings
+{
+    public string Root { get; init; } = "api/v{version}/review";
 }
 
 internal sealed class GradingEndpointSettings
