@@ -33,6 +33,8 @@ public sealed class ApiAuthorizationTests
         "ExternalSignInController.PrepareConnection",
         "ExternalSignInController.StartConnection",
         "ExternalSignInController.SsoCallback",
+        "ExternalSignInController.StartBinding", // Expiring, hashed, single-use workspace binding link; grants no IAM access.
+        "ExternalSignInController.CompleteConsent", // Data-protected state; the unsigned consent reply is only checked against a signed token.
         "PublicWorkspaceController.Resolve", // Public routing metadata only; no customer data or privileges.
         "StudentAuthController.RequestCode", // Anonymous student sign-in; uniform answer, rate limited, reveals no roster data.
         "StudentAuthController.VerifyCode", // Opaque server-side challenge plus the emailed code; issues only the student's own session.

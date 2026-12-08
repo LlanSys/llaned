@@ -11,7 +11,7 @@
         <div class="card-heading">
             <span>Connected Sign-In</span>
         </div>
-        <p>Confirm your current password and authenticate with the provider you want to connect.</p>
+        <p>Enter your password for this account, not your Microsoft or Google password. Then sign in with the provider you want to connect.</p>
         @if (_ticket is null)
         {
             <label for="connect-password">Current password</label>
@@ -57,7 +57,10 @@
         }
         @if (_message is not null)
         {
-            <p role="alert">@_message</p>
+            <MudText Color="Color.Error"
+                     Typo="Typo.body2"
+                     Class="mt-2"
+                     role="alert">@_message</MudText>
         }
     </article>
 }
@@ -82,7 +85,14 @@
 
     private async Task PrepareAsync(SsoProviderResponse provider)
     {
+        if (string.IsNullOrEmpty(_password))
+        {
+            _message = "Enter your current password.";
+            return;
+        }
+
         _busy = true;
+        _message = null;
         try
         {
             var result = await Api.SendAsync<string>(HttpMethod.Post, $"{Path}/connect",
