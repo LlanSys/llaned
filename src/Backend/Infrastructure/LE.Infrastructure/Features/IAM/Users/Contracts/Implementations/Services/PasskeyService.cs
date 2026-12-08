@@ -1,5 +1,7 @@
 using LE.Domain.Features.IAM.Contracts;
 using LE.Domain.Shared.Contracts.Common;
+using LE.Domain.Shared.Contracts.Settings;
+using Microsoft.Extensions.Options;
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -19,10 +21,14 @@ public class PasskeyService : IPasskeyService
     private readonly TimeProvider _timeProvider;
     private readonly IFido2 _fido2;
     private readonly PasskeyCredentialPolicy _credentialPolicy;
+    private readonly string? _relyingPartyDomain;
 
-    public PasskeyService(IFido2 fido2, IIamUnitOfWork unitOfWork, ICurrentTenantProvider tenantProvider, TimeProvider timeProvider)
+    public PasskeyService(IFido2 fido2, IIamUnitOfWork unitOfWork, ICurrentTenantProvider tenantProvider,
+        IOptions<PasskeySettings> passkeySettings, TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(passkeySettings);
         _fido2 = fido2;
+        _relyingPartyDomain = PasskeyRelyingParty.Normalize(passkeySettings.Value.ServerDomain);
         _timeProvider = timeProvider;
         _credentialPolicy = new PasskeyCredentialPolicy(unitOfWork, tenantProvider);
     }
@@ -58,14 +64,22 @@ public class PasskeyService : IPasskeyService
     public async Task<Fido2Credential> MakeNewCredentialAsync(AppUser user, JsonElement attestationResponse, JsonElement originalOptions, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(user, nameof(user));
-        if (!_credentialPolicy.CanUseAccount(user)) throw new ArgumentException("Account is unavailable.");
+
+        if (!_credentialPolicy.CanUseAccount(user))
+        {
+            throw new ArgumentException("Account is unavailable.");
+        }
+
         var response = attestationResponse.Deserialize<AuthenticatorAttestationRawResponse>()
             ?? throw new ArgumentException("Invalid attestation response.");
 
         var options = originalOptions.Deserialize<CredentialCreateOptions>()
             ?? throw new ArgumentException("Invalid original options.");
+
         if (!CryptographicOperations.FixedTimeEquals(options.User.Id, Encoding.UTF8.GetBytes(user.Id)))
+        {
             throw new ArgumentException("Registration account does not match the challenge.");
+        }
 
         IsCredentialIdUniqueToUserAsyncDelegate callback = async (args, token) =>
         {
@@ -93,6 +107,7 @@ public class PasskeyService : IPasskeyService
             CredType = success.Type.ToString(),
             RegDate = now,
             AaGuid = success.AaGuid,
+            RelyingPartyDomain = _relyingPartyDomain,
             CreatedBy = user.Id,
             CreatedAt = now
         };
@@ -117,7 +132,11 @@ public class PasskeyService : IPasskeyService
 
     public async Task<uint?> MakeAssertionAsync(AppUser user, JsonElement assertionResponse, JsonElement originalOptions, byte[] storedPublicKey, uint storedSignCount, CancellationToken cancellationToken = default)
     {
-        if (!_credentialPolicy.CanUseAccount(user)) throw new ArgumentException("Account is unavailable.");
+        if (!_credentialPolicy.CanUseAccount(user))
+        {
+            throw new ArgumentException("Account is unavailable.");
+        }
+
         var response = assertionResponse.Deserialize<AuthenticatorAssertionRawResponse>()
             ?? throw new ArgumentException("Invalid assertion response.");
 

@@ -138,6 +138,8 @@ internal sealed class IamAuthEndpointSettings
 
     public string Passkeys { get; init; } = "api/v{version}/iam/auth/passkeys";
 
+    public string RemovePasskey { get; init; } = "api/v{version}/iam/auth/passkeys/{passkeyId}";
+
     public string StudentRequestCode { get; init; } = "api/v{version}/iam/auth/student/request-code";
 
     public string StudentVerifyCode { get; init; } = "api/v{version}/iam/auth/student/verify-code";

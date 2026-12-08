@@ -22,7 +22,9 @@ public sealed class AuthController(ISender sender) : BaseController
     [AllowAnonymous]
     [EnableRateLimiting("TwoFactorPolicy")]
     public async Task<IActionResult> AcceptInvitation(AcceptAccountInvitationRequest request, CancellationToken cancellationToken)
-        => HandleResponse(await sender.Send(new AcceptAccountInvitationCommand(request), cancellationToken).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new AcceptAccountInvitationCommand(request), cancellationToken).ConfigureAwait(false));
+    }
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -258,6 +260,17 @@ public sealed class AuthController(ISender sender) : BaseController
     {
         var response = await sender
             .Send(new GetPasskeysQuery())
+            .ConfigureAwait(false);
+
+        return HandleResponse(response);
+    }
+
+    [HttpDelete("passkeys/{passkeyId:guid}")]
+    [Authorize]
+    public async Task<IActionResult> RemovePasskey(Guid passkeyId)
+    {
+        var response = await sender
+            .Send(new RemovePasskeyCommand(passkeyId))
             .ConfigureAwait(false);
 
         return HandleResponse(response);
