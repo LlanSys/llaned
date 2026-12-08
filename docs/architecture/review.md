@@ -86,7 +86,8 @@ Module `review`, page `/review`. Permissions: `review.view`, `review.mark`, `rev
 | Reopen a batch | `review.manage-all` |
 
 `review.manage-all` covers every offering for the permissions the user holds. Reviews the user cannot see are not found.
-`GrantReviewToGradingRoles` gives existing grading roles the review permissions.
+`GrantReviewToGradingRoles` gives the review permissions to existing grading roles and the Tenant Administrator role in
+the default workspace, the only one that has the module when the migration runs.
 
 ## API
 

@@ -305,9 +305,10 @@ tied to a roster record; they hold only `submissions.submit` and see no staff pa
 
 The approved plan is in [phase-5-review-plan.md](phase-5-review-plan.md).
 
-- [ ] Review workspace, moderation and releasing marks to students.
+- [x] Review workspace, moderation and releasing marks to students.
 
-Built as described in [review.md](review.md); the browser walkthrough is still open.
+Built as described in [review.md](review.md); walked through in the browser as lecturer, moderator and student on
+2026-12-08.
 
 ### Phase 5b: Offline Marking
 

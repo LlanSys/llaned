@@ -93,7 +93,26 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             TemplateKey = "iam-administrator"
         };
 
-        db.Roles.AddRange(managed, copied);
+        // The default workspace has the review module; the foreign one does not, so its role must keep only what it can use.
+        var lecturer = new AppRole
+        {
+            Id = Guid.CreateVersion7().ToString(),
+            TenantId = Tenant.PlatformTenantId,
+            Name = "Grading Lecturer",
+            NormalizedName = "GRADING LECTURER",
+            TemplateKey = "grading-lecturer"
+        };
+
+        var foreignLecturer = new AppRole
+        {
+            Id = Guid.CreateVersion7().ToString(),
+            TenantId = Guid.CreateVersion7(),
+            Name = "Grading Lecturer",
+            NormalizedName = "GRADING LECTURER",
+            TemplateKey = "grading-lecturer"
+        };
+
+        db.Roles.AddRange(managed, copied, lecturer, foreignLecturer);
 
         // The fixture writes the old schema with today's model; columns added by later migrations (StudentAccounts)
         // exist only for this insert and are removed again so the upgrade adds them as it would in production.
@@ -104,6 +123,16 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
         var settingsGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("tenant-settings.")).ToArrayAsync();
         Assert.Equal(4, settingsGrants.Length);
         Assert.All(settingsGrants, c => Assert.Equal(managed.Id, c.RoleId));
+        var reviewGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("review.")).ToArrayAsync();
+        Assert.Equal(
+            ["review.manage-all", "review.mark", "review.moderate", "review.release", "review.view"],
+            reviewGrants.Where(c => c.RoleId == managed.Id).Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
+
+        Assert.Equal(
+            ["review.mark", "review.release", "review.view"],
+            reviewGrants.Where(c => c.RoleId == lecturer.Id).Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
+
+        Assert.DoesNotContain(reviewGrants, c => c.RoleId == copied.Id || c.RoleId == foreignLecturer.Id);
         var granted = await db.UserClaims.Where(c => c.ClaimType == "permission" && (c.ClaimValue == PlatformPermissions.ViewPlatformStaff || c.ClaimValue == PlatformPermissions.ManagePlatformStaff)).ToArrayAsync();
         Assert.Equal(2, granted.Length);
         Assert.All(granted, c => Assert.Equal(accounts["full"].Id, c.UserId));
