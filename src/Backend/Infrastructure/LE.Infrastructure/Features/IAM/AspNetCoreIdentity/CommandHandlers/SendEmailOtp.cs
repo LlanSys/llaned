@@ -6,6 +6,7 @@ using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Features.IAM.Users.Enums;
 using LE.SharedKernel.Features.IAM.Users.Enums;
 using LE.Domain.Features.IAM.Users.Events;
+using LE.Infrastructure.Features.IAM.Users.Contracts.Implementations.Services;
 using LE.Infrastructure.Logging;
 using LE.SharedKernel.Features.IAM.Users.Dtos;
 using LE.SharedKernel.Dtos.Common;
@@ -19,10 +20,17 @@ using System.Text;
 
 namespace LE.Infrastructure.Features.IAM.AspNetCoreIdentity.CommandHandlers;
 
+/// <summary>
+/// Emails a one-time code. Through the public endpoint only a login code can be requested, and only with the sign-in
+/// challenge for the same user, so nobody can send codes to (or replace the pending code of) an account they have not
+/// signed in to. Password-reset and student sign-in codes come only from
+/// their own server flows.
+/// </summary>
 internal sealed class SendEmailOtp(
     UserManager<AppUser> userManager,
     IDistributedCache cache,
     IPublisher publisher,
+    SignInChallengeFactory challengeFactory,
     ILogger<SendEmailOtp> logger,
     TimeProvider timeProvider) : IRequestHandler<SendEmailOtpCommand, AppResponse<SendEmailOtpResponse>>
 {
@@ -35,18 +43,42 @@ internal sealed class SendEmailOtp(
         var user = await userManager.FindByIdAsync(request.UserId).ConfigureAwait(false);
 
         if (user == null || string.IsNullOrWhiteSpace(user.Email))
+        {
             return AppResponses.Failure<SendEmailOtpResponse>("User not found");
+        }
+
+        if (!command.FromServerFlow)
+        {
+            if (!string.Equals(request.Purpose, OtpPurpose.Login.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                return AppResponses.Failure<SendEmailOtpResponse>(AppError.Forbidden("Only login codes can be requested here."));
+            }
+
+            if (!IsFirstFactorChallenge(user, request.ChallengeToken))
+            {
+                ServiceLogDefinitions.LogTwoFactorChallengeRejected(logger, user.Id);
+                return AppResponses.Failure<SendEmailOtpResponse>(AppError.Unauthorized("Sign in again before requesting a login code."));
+            }
+        }
 
         if (!user.IsActive || user.IsDeleted)
+        {
             return AppResponses.Failure<SendEmailOtpResponse>("Account is disabled");
+        }
 
         var requiresConfirmed = !string.Equals(request.Purpose, OtpPurpose.EmailConfirmation.ToString(), StringComparison.OrdinalIgnoreCase);
+
         if (requiresConfirmed && !await userManager.IsEmailConfirmedAsync(user).ConfigureAwait(false))
+        {
             return AppResponses.Failure<SendEmailOtpResponse>("Email not confirmed");
+        }
 
         var cooldownKey = CacheKeys.EmailOtpCooldown(user.Id);
+
         if (await cache.GetStringAsync(cooldownKey, ct).ConfigureAwait(false) != null)
+        {
             return AppResponses.Failure<SendEmailOtpResponse>("Please wait before requesting another code");
+        }
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
         var otpKey = CacheKeys.EmailOtp(user.Id);
@@ -72,6 +104,12 @@ internal sealed class SendEmailOtp(
                 user.Id,
                 expiresAt,
                 (int)Cooldown.TotalSeconds));
+    }
+
+    private bool IsFirstFactorChallenge(AppUser user, string? token)
+    {
+        var proof = challengeFactory.Validate(user, token);
+        return proof is not null && SignInChallengeFactory.IsFirstFactorChallenge(proof, user);
     }
 
     private static string HashCode(string userId, string code, string purpose)

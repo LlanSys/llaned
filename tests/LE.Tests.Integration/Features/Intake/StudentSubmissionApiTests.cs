@@ -9,6 +9,7 @@ using LE.Application.Features.Intake.Contracts;
 using LE.Domain.Features.Intake.Scripts.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Features.Intake.Reading;
+using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.AcademicRegistry;
@@ -106,6 +107,24 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.False(decoy.IsSuccess);
         Assert.False(wrong.IsSuccess);
         Assert.Equal(decoy.Message, wrong.Message);
+
+        // The general email-code endpoints refuse a student account, even with the right code, and leave the code usable.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var accountId = await scope.ServiceProvider.GetRequiredService<IamDBContext>().Users.IgnoreQueryFilters()
+            .Where(user => user.Email == withEmail).Select(user => user.Id).SingleAsync();
+
+        using var publicSend = await anonymous.PostAsJsonAsync("/api/v1/iam/auth/email-otp/send", new SendEmailOtpRequest { UserId = accountId });
+        Assert.Equal(HttpStatusCode.Unauthorized, publicSend.StatusCode);
+        using var publicVerify = await anonymous.PostAsJsonAsync("/api/v1/iam/auth/email-otp/verify",
+            new
+            {
+                UserId = accountId,
+                Code = code,
+                Purpose = "Login",
+                FromStudentSignIn = true
+            });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, publicVerify.StatusCode);
 
         var signedIn = await VerifyAsync(anonymous, answers["SIGN/001"].ChallengeId, code);
         Assert.True(signedIn.IsSuccess, signedIn.Message);

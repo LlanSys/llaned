@@ -37,7 +37,8 @@ active enrollment; a withdrawn student cannot.
 registration number that cannot sign in (unknown, no email, withdrawn, or an email already used by another account
 in the workspace) the challenge is a decoy that the server never stored. Verification resolves the challenge from
 the cache (stored by its SHA-256 with the workspace), checks the code through the existing `VerifyEmailOtp` Login
-flow (session, access token and refresh token as for any email-code sign-in) and answers "The code is wrong or has
+flow (session, access token and refresh token as for any email-code sign-in; `FromStudentSignIn` replaces the
+password challenge and is honoured only for student accounts) and answers "The code is wrong or has
 expired" for every failure, so a decoy cannot be told from a real challenge. The masked email in the plan was left
 out for the same reason. The roster page flags students without an email.
 

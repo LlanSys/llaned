@@ -49,7 +49,7 @@ internal sealed class VerifyStudentSignInCode(
             Code = request.Code,
             Purpose = "Login",
             DeviceFingerprint = request.DeviceFingerprint
-        }), cancellationToken).ConfigureAwait(false);
+        }, FromStudentSignIn: true), cancellationToken).ConfigureAwait(false);
 
         if (!verified.IsSuccess || verified.Data is null || string.IsNullOrEmpty(verified.Data.Token))
         {
