@@ -42,7 +42,8 @@ internal class TenantModuleConfiguration : IEntityTypeConfiguration<TenantModule
             CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000009"), defaultTenantId, "intake", createdAt),
             CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-00000000000a"), defaultTenantId, "grading", createdAt),
             CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-00000000000b"), defaultTenantId, "submissions", createdAt),
-            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-00000000000c"), defaultTenantId, "review", createdAt)
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-00000000000c"), defaultTenantId, "review", createdAt),
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-00000000000d"), defaultTenantId, "reporting", createdAt)
         );
     }
 

@@ -70,7 +70,8 @@ marked by hand, and ones that left are excluded.
 Grading again updates untouched scripts. Touched or approved scripts keep their marks and show **New AI grade available**;
 **Use New Grade** replaces the marks and comments and reopens the script. Locked batches do not change.
 
-Emits `ScriptApprovedEvent`, `BatchModeratedEvent` and `MarksReleasedEvent` for Phase 6.
+Emits `ScriptApprovedEvent`, `BatchModeratedEvent` and `MarksReleasedEvent`. Reporting reads final marks through
+`GetFinalMarksForOfferingQuery` instead ([reporting.md](reporting.md)).
 
 ## Access
 
@@ -120,4 +121,4 @@ Completed grading runs have a **Review** link.
 
 - Once a batch is locked, Intake changes such as matching a script to another student are not followed until it is
   returned or reopened.
-- Not built: offline marking (5b), marksheets and exports (6), release emails, appeals, second marking, external examiners.
+- Not built: offline marking (5b), release emails, appeals, second marking, external examiners.

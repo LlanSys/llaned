@@ -21,6 +21,7 @@ using LE.Persistence.Features.Assessment.Extensions;
 using LE.Persistence.Features.Intake.Extensions;
 using LE.Persistence.Features.Grading.Extensions;
 using LE.Persistence.Features.Review.Extensions;
+using LE.Persistence.Features.Reporting.Extensions;
 using LE.Persistence.Features.ControlPlane.Extensions;
 using LE.Persistence.Features.Shared.Extensions;
 
@@ -130,6 +131,7 @@ try
     builder.Services.AddIntakePersistence(builder.Configuration, builder.Environment);
     builder.Services.AddGradingPersistence(builder.Configuration, builder.Environment);
     builder.Services.AddReviewPersistence(builder.Configuration, builder.Environment);
+    builder.Services.AddReportingPersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();
 

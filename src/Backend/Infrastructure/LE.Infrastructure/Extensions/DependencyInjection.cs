@@ -19,7 +19,9 @@ using LE.Infrastructure.Features.Grading.Models;
 using LE.Infrastructure.Features.Grading.Processing;
 using LE.Infrastructure.Contracts.Implementations.Common.Aws;
 using LE.Application.Features.Grading.Contracts;
+using LE.Application.Features.Reporting.Contracts;
 using LE.Application.Features.Review.Contracts;
+using LE.Infrastructure.Features.Reporting;
 using LE.Infrastructure.Features.Review;
 using LE.Application.Features.Grading.Processing;
 using LE.Domain.Shared;
@@ -136,6 +138,8 @@ public static class DependencyInjection
         AddIntake(services, configuration);
         AddGrading(services, configuration);
         AddReview(services, configuration);
+        services.AddSingleton<IMarksheetPdfRenderer, QuestPdfMarksheetRenderer>();
+        services.AddSingleton<ISpreadsheetWriter, OpenXmlSpreadsheetWriter>();
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")

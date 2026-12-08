@@ -62,6 +62,10 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d03", "Review", "review", "moderate", "Check, accept or return marks as an offering's moderator or head of department."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d04", "Review", "review", "release", "Release final marks to students as an offering's lead lecturer."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d05", "Review", "review", "manage-all", "Exams clerk: review marks for every offering and reopen batches."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10e01", "Reporting", "reporting", "view", "View marksheets on offerings you lecture or departments you head."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10e02", "Reporting", "reporting", "issue", "Issue marksheets and choose which exams count as an offering's lead lecturer."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10e03", "Reporting", "reporting", "manage-all", "Exams officer: view and issue marksheets for every offering."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10e04", "Reporting", "reporting", "settings", "Change CAT and exam weights, and grade scales."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10801", "AcademicRegistry", "academic-structure", "view", "View faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10802", "AcademicRegistry", "academic-structure", "manage", "Manage faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10803", "AcademicRegistry", "course-offerings", "view", "View course offerings and their lecturers."),
@@ -117,6 +121,7 @@ internal static class PermissionSeed
             "intake" => "intake",
             "grading" => "grading",
             "review" => "review",
+            "reporting" => "reporting",
             "submissions" => "submissions",
             _ => "iam"
         };

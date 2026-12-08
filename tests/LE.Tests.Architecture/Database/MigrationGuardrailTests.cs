@@ -4,6 +4,7 @@ using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.Review.DataContext;
+using LE.Persistence.Features.Reporting.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -67,6 +68,12 @@ public class MigrationGuardrailTests
     public void ReviewPostgreSql_ShouldNotHavePendingModelChanges()
     {
         AssertNoPendingModelChanges<ReviewPostgreSqlDBContext>(options => options.UseNpgsql("Host=localhost;Database=dummy;Username=postgres;Password=postgres"));
+    }
+
+    [Fact]
+    public void ReportingPostgreSql_ShouldNotHavePendingModelChanges()
+    {
+        AssertNoPendingModelChanges<ReportingPostgreSqlDBContext>(options => options.UseNpgsql("Host=localhost;Database=dummy;Username=postgres;Password=postgres"));
     }
 
     private static void AssertNoPendingModelChanges<TContext>(Action<DbContextOptionsBuilder> configureOptions) where TContext : DbContext

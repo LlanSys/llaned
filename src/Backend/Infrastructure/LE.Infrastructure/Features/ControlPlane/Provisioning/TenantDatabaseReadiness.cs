@@ -12,6 +12,7 @@ using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Grading.DataContext;
 using LE.Persistence.Features.Review.DataContext;
+using LE.Persistence.Features.Reporting.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.SharedKernel.Dtos.Common;
@@ -38,8 +39,9 @@ internal sealed partial class TenantDatabaseReadiness(
             await using var intake = CreateIntake(connectionString, provider);
             await using var grading = CreateGrading(connectionString, provider);
             await using var review = CreateReview(connectionString, provider);
+            await using var reporting = CreateReporting(connectionString, provider);
 
-            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake, grading, review })
+            foreach (var context in new DbContext[] { iam, shared, academicRegistry, assessment, intake, grading, review, reporting })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -149,6 +151,19 @@ internal sealed partial class TenantDatabaseReadiness(
             return new ReviewPostgreSqlDBContext(
                 new DbContextOptionsBuilder<ReviewPostgreSqlDBContext>()
                     .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Review")).Options,
+                clock, null!, null!);
+        }
+
+        throw new ArgumentException("Unsupported destination database provider.");
+    }
+
+    private ReportingPostgreSqlDBContext CreateReporting(string connection, string provider)
+    {
+        if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
+        {
+            return new ReportingPostgreSqlDBContext(
+                new DbContextOptionsBuilder<ReportingPostgreSqlDBContext>()
+                    .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Reporting")).Options,
                 clock, null!, null!);
         }
 

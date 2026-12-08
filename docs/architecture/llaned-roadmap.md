@@ -56,7 +56,7 @@ LlanEd keeps the template's architecture. Read `AGENTS.md` and
 | Intake | Upload batches, scripts, page images, script-to-student matching, transcribed answers, exception queue | `ScriptMatched`, `AnswersTranscribed` | Grading |
 | Grading | Deterministic scores, AI suggestions, confidence, grading audit records | `AutoGradingCompleted` | Review |
 | Review | Lecturer approvals and overrides, HOD and external moderation, offline sync | `ScriptApproved`, `BatchModerated` | Reporting |
-| Reporting | Read-only projections: marksheets, CAT and exam consolidation, analytics, exports | (read models only) | — |
+| Reporting | Course results, issued marksheets, CAT and exam consolidation, analytics, exports | (nothing) | — |
 | Delivery (later) | Timed online sittings, autosave, lockdown, digital submission | `OnlineExamSubmitted` | Grading |
 
 Cross-context rule: a context calls another through its operations, identifiers, projections or events. No
@@ -114,8 +114,8 @@ context writes another context's tables. This is the existing template rule, enf
 
 ### Reporting
 
-- Builds projections only from Review events (`ScriptApproved`, `BatchModerated`), never from Grading's
-  draft scores.
+- Reads final marks from Review through a named query, never Grading's draft scores. It keeps no copy built from
+  events, because reopening a batch raises none and a copy could show withdrawn marks.
 - Outputs: CAT + main exam consolidation, departmental and senate marksheets, missing-mark flags, grade
   distributions, CSV/Excel exports for institutional ERPs and portals.
 
@@ -316,7 +316,12 @@ Built as described in [review.md](review.md); walked through in the browser as l
 
 ### Phase 6: Reporting
 
-- [ ] Marksheets, CAT + exam consolidation, exports.
+The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); what was built is in
+[reporting.md](reporting.md).
+
+- [x] CAT + exam results, marksheets, and PDF, Excel and CSV files.
+- [ ] Iron tools as options.
+- [ ] Consolidated marksheets, transcripts, grade distributions and ZIP downloads.
 
 ### Phase 7: Delivery And Native Host
 
@@ -331,4 +336,4 @@ Built as described in [review.md](review.md); walked through in the browser as l
 | AI model provider and data region | Phase 4 (built behind settings: Bedrock Claude, Bedrock Nova, Foundry Claude, Anthropic API; chosen with tools/LE.GradingEval on real marked scripts; no Claude option processes data in Africa, see grading.md) |
 | Offline roles, retention and wipe policy | Phase 5b |
 | Moderation workflow detail (sampling, second marking) | Phase 5 (resolved: a banded 10% sample, at least 5 scripts; no second marking yet) |
-| ERP export formats per institution | Phase 6 |
+| ERP export formats per institution | Phase 6 (a general CSV for now; institution layouts wait for a real sample) |

@@ -167,13 +167,14 @@ jobs:
           export ConnectionStrings__IntakeConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__GradingConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__ReviewConnection="$DESIGN_CONNECTION"
+          export ConnectionStrings__ReportingConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__ControlPlaneConnection="$DESIGN_CONNECTION"
 
 
           # One bundle per bounded context, in the order the migrations job applies them. Free space is printed
           # before each one, and a failing bundle is retried with --verbose so the log shows the real error
           # instead of EF's bare "Build failed".
-          for context in Iam Shared AcademicRegistry Assessment Intake Grading Review ControlPlane; do
+          for context in Iam Shared AcademicRegistry Assessment Intake Grading Review Reporting ControlPlane; do
             output="./publish-api/efbundle-$(echo "$context" | tr '[:upper:]' '[:lower:]')"
             echo "::group::Bundle $context"
             df -h . | tail -1
@@ -315,6 +316,7 @@ jobs:
           export ConnectionStrings__IntakeConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__GradingConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__ReviewConnection="$TARGET_CONNECTION_STRING"
+          export ConnectionStrings__ReportingConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__ControlPlaneConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__DefaultConnection="$TARGET_CONNECTION_STRING"
 
@@ -325,6 +327,7 @@ jobs:
           chmod +x ./api-app/efbundle-intake
           chmod +x ./api-app/efbundle-grading
           chmod +x ./api-app/efbundle-review
+          chmod +x ./api-app/efbundle-reporting
           chmod +x ./api-app/efbundle-controlplane
 
           run_bundle() {
@@ -369,6 +372,7 @@ jobs:
           run_bundle efbundle-intake
           run_bundle efbundle-grading
           run_bundle efbundle-review
+          run_bundle efbundle-reporting
 
       - name: Remove temporary database firewall rule
         if: always() && vars.AZURE_SQL_NETWORK_MODE == 'PublicRunner' && steps.db-firewall.outputs.rule_name != ''

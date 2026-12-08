@@ -1,0 +1,174 @@
+<MudText Typo="Typo.body2"
+         Class="mb-2">A programme uses its level's scale unless it has its own.</MudText>
+@if (_editing is null)
+{
+    <div class="d-flex flex-wrap align-center gap-2 mb-2">
+        <MudSelect @bind-Value="_programmeId"
+                   T="Guid?"
+                   Label="Programme"
+                   Variant="Variant.Outlined"
+                   Margin="Margin.Dense"
+                   Style="min-width: 16rem">
+            @foreach (var programme in Settings.Programmes.Where(item => Settings.Scales.All(scale => scale.TargetKey != item.Id.ToString("D"))))
+            {
+                <MudSelectItem T="Guid?"
+                               Value="@programme.Id">@programme.Label</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   Disabled="@(Busy || _programmeId is null)"
+                   OnClick="Add">Add Scale</MudButton>
+    </div>
+}
+else
+{
+    <MudPaper Outlined="true"
+              Elevation="0"
+              Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2"
+                 Class="mb-2">@_editingLabel</MudText>
+        <MudNumericField @bind-Value="_editing.PassMark"
+                         Label="Pass Mark"
+                         Min="1"
+                         Max="100"
+                         Variant="Variant.Outlined"
+                         Margin="Margin.Dense"
+                         Style="max-width: 10rem" />
+        @foreach (var band in _bands)
+        {
+            <div @key="band"
+                 class="d-flex align-center gap-2 mt-2">
+                <MudTextField @bind-Value="band.Grade"
+                              Label="Grade"
+                              MaxLength="20"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Style="max-width: 12rem" />
+                <MudNumericField @bind-Value="band.MinMark"
+                                 Label="From"
+                                 Min="0"
+                                 Max="100"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Style="max-width: 8rem" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                               Size="Size.Small"
+                               Color="Color.Error"
+                               title="Remove"
+                               OnClick="@(() => _bands.Remove(band))" />
+            </div>
+        }
+        <MudButton Variant="Variant.Text"
+                   Class="mt-2"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => _bands.Add(new GradeBandDto()))">Add Grade</MudButton>
+        @if (_error is not null)
+        {
+            <MudText Color="Color.Error"
+                     Class="mt-2">@_error</MudText>
+        }
+        <div class="d-flex gap-2 mt-3">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="Busy"
+                       OnClick="SaveAsync">Save</MudButton>
+            <CancelButton OnClick="@(() => _editing = null)" />
+        </div>
+    </MudPaper>
+}
+<div class="st-table-scroll">
+    <MudTable Items="Settings.Scales"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>For</MudTh>
+            <MudTh>Grades</MudTh>
+            <MudTh>Pass Mark</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Label</MudTd>
+            <MudTd>@string.Join(", ", context.Bands.Select(band => $"{band.Grade} {band.MinMark}+"))</MudTd>
+            <MudTd>@context.PassMark</MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                               Size="Size.Small"
+                               title="Edit"
+                               Disabled="Busy"
+                               OnClick="@(() => Edit(context))" />
+                @if (context.Id is { } id)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Restore"
+                                   Size="Size.Small"
+                                   title="Use Default"
+                                   Disabled="Busy"
+                                   OnClick="@(() => Removed.InvokeAsync(id))" />
+                }
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</div>
+
+@code {
+    private ReportingSettingsResponse? _shown;
+    private SaveGradeScaleRequest? _editing;
+    private List<GradeBandDto> _bands = [];
+    private string? _editingLabel;
+    private string? _error;
+    private Guid? _programmeId;
+
+    [Parameter, EditorRequired]
+    public ReportingSettingsResponse Settings { get; set; } = default!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Saves the scale and returns what is wrong with it, if anything.</summary>
+    [Parameter, EditorRequired]
+    public Func<SaveGradeScaleRequest, Task<string?>> Save { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<Guid> Removed { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // New settings mean the save went through, or someone else's change replaced what was being edited.
+        if (!ReferenceEquals(_shown, Settings))
+        {
+            _shown = Settings;
+            _editing = null;
+            _programmeId = null;
+        }
+    }
+
+    private void Add()
+    {
+        var programme = Settings.Programmes.First(item => item.Id == _programmeId);
+        Edit(Settings.Scales.First(scale => scale.TargetKey == "Degree") with
+        {
+            Id = null,
+            Scope = "Programme",
+            TargetKey = programme.Id.ToString("D"),
+            Label = programme.Label,
+            RowVersion = null
+        });
+    }
+
+    private void Edit(GradeScaleResponse scale)
+    {
+        _error = null;
+        _editingLabel = scale.Label;
+        _bands = scale.Bands.Select(band => new GradeBandDto { Grade = band.Grade, MinMark = band.MinMark }).ToList();
+        _editing = new SaveGradeScaleRequest { Scope = scale.Scope, TargetKey = scale.TargetKey, PassMark = scale.PassMark, RowVersion = scale.RowVersion };
+    }
+
+    private async Task SaveAsync()
+    {
+        _editing!.Bands = _bands.OrderByDescending(band => band.MinMark).ToList();
+        _error = await Save(_editing);
+    }
+}

@@ -72,6 +72,8 @@ else if (AuthSession.IsAuthenticated)
         _ when CurrentPath.StartsWith("/intake", StringComparison.OrdinalIgnoreCase) => "Script Intake",
         _ when CurrentPath.StartsWith("/grading", StringComparison.OrdinalIgnoreCase) => "Grading",
         _ when CurrentPath.StartsWith("/review", StringComparison.OrdinalIgnoreCase) => "Review",
+        _ when CurrentPath.StartsWith("/reporting/settings", StringComparison.OrdinalIgnoreCase) => "Marksheet Settings",
+        _ when CurrentPath.StartsWith("/reporting", StringComparison.OrdinalIgnoreCase) => "Marksheets",
         _ => "Application"
     };
 
