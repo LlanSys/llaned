@@ -10,6 +10,7 @@ using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Grading.DataContext;
+using LE.Persistence.Features.Review.DataContext;
 using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -105,7 +106,7 @@ internal sealed class LocalDatabaseTarget
             throw new LocalDatabaseOperationException("Set the API's ConnectionStrings:DefaultConnection in user secrets, or set ST_DATABASE_CONNECTION for this process.");
         }
 
-        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection", "AssessmentConnection", "IntakeConnection", "GradingConnection"];
+        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection", "AssessmentConnection", "IntakeConnection", "GradingConnection", "ReviewConnection"];
 
         foreach (var name in contextConnections)
         {
@@ -179,6 +180,15 @@ internal sealed class LocalDatabaseTarget
         if (Is(DatabaseProviders.PostgreSql))
         {
             return new GradingPostgreSqlDBContext(CreateOptions<GradingPostgreSqlDBContext>("Grading"), clock, tenant, actor);
+        }
+        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
+    }
+
+    public ReviewDBContext CreateReviewContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
+    {
+        if (Is(DatabaseProviders.PostgreSql))
+        {
+            return new ReviewPostgreSqlDBContext(CreateOptions<ReviewPostgreSqlDBContext>("Review"), clock, tenant, actor);
         }
         throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
     }

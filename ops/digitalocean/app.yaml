@@ -40,6 +40,9 @@ services:
       - key: ConnectionStrings__GradingConnection
         scope: RUN_TIME
         value: ${db.DATABASE_URL}
+      - key: ConnectionStrings__ReviewConnection
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
       - key: CacheSettings__Provider
         value: Redis
       - key: CacheSettings__Redis__ConnectionString

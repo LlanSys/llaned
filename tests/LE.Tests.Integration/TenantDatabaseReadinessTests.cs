@@ -24,6 +24,7 @@ using LE.Persistence.Features.AcademicRegistry.DataContext;
 using LE.Persistence.Features.Assessment.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.Persistence.Features.Grading.DataContext;
+using LE.Persistence.Features.Review.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
 using LE.Tests.Integration.TestFixtures;
 
@@ -225,6 +226,11 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
             TimeProvider.System, null!, null!);
 
         await grading.Database.MigrateAsync();
+        await using var review = new ReviewPostgreSqlDBContext(new DbContextOptionsBuilder<ReviewPostgreSqlDBContext>()
+            .UseNpgsql(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory_Review")).Options,
+            TimeProvider.System, null!, null!);
+
+        await review.Database.MigrateAsync();
     }
 
     private static SharedDBContext CreateShared(string connection, string provider)

@@ -55,6 +55,11 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10b01", "Grading", "grading", "view", "View grading runs and script grades on offerings you lecture."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10b02", "Grading", "grading", "run", "Start, cancel, resume and re-grade on offerings you lecture."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10b03", "Grading", "grading", "manage-all", "Exams clerk: grade scripts for every offering in the workspace."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d01", "Review", "review", "view", "View batches, marks and history on offerings you lecture."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d02", "Review", "review", "mark", "Edit, approve and submit marks as an offering's lead or assistant lecturer."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d03", "Review", "review", "moderate", "Check, accept or return marks as an offering's moderator or head of department."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d04", "Review", "review", "release", "Release final marks to students as an offering's lead lecturer."),
+        Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10d05", "Review", "review", "manage-all", "Exams clerk: review marks for every offering and reopen batches."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10801", "AcademicRegistry", "academic-structure", "view", "View faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10802", "AcademicRegistry", "academic-structure", "manage", "Manage faculties, departments, programmes, courses and terms."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10803", "AcademicRegistry", "course-offerings", "view", "View course offerings and their lecturers."),
@@ -108,6 +113,7 @@ internal static class PermissionSeed
             "exams" => "assessment",
             "intake" => "intake",
             "grading" => "grading",
+            "review" => "review",
             "submissions" => "submissions",
             _ => "iam"
         };
