@@ -265,6 +265,13 @@ internal sealed class AuthService(IBackendApiClient apiClient, ITokenStorage sto
                 Format(_apiSettings.Endpoints.Iam.Auth.Passkeys));
     }
 
+    public Task<AppResponse<bool>> RemovePasskeyAsync(Guid passkeyId)
+    {
+        return SendWithRefreshAsync<bool>(
+            HttpMethod.Delete,
+            Format(_apiSettings.Endpoints.Iam.Auth.RemovePasskey, ("passkeyId", passkeyId.ToString())));
+    }
+
     public async Task<AppResponse<bool>> LogoutAsync()
     {
         try
