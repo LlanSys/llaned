@@ -1,5 +1,6 @@
 using LE.SharedKernel.Features.Submissions.Windows.Dtos;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
+using LE.UI.Rcl.Features.Submissions.Marks.Components;
 using LE.UI.Rcl.Features.Submissions.Windows.Services;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -10,6 +11,7 @@ namespace LE.UI.Rcl.Features.Submissions.Windows.Pages;
 public partial class StudentWindowsPage
 {
     private IReadOnlyList<StudentWindowResponse> _windows = [];
+    private MyMarksPanel? _marks;
     private bool _loading;
 
     [Inject]
@@ -24,6 +26,16 @@ public partial class StudentWindowsPage
     protected override Task OnInitializedAsync()
     {
         return LoadAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        await LoadAsync();
+
+        if (_marks is not null)
+        {
+            await _marks.LoadAsync();
+        }
     }
 
     private async Task LoadAsync()

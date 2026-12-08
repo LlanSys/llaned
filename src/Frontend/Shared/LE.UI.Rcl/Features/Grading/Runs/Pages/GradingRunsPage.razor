@@ -107,6 +107,13 @@
                                  Color="@GradingUi.StatusColor(context.Status)">@GradingUi.Label(context.Status)</MudChip>
                     </MudTd>
                     <MudTd Class="st-actions-column">
+                        @if (Access.Can(ReviewAccess.View) && context.Status is "Completed" or "CompletedWithReview")
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.RateReview"
+                                           Size="Size.Small"
+                                           title="Review"
+                                           Href="@($"/review/batches/{context.BatchId}")" />
+                        }
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility"
                                        Size="Size.Small"
                                        title="Open"

@@ -1,0 +1,166 @@
+@page "/review/scripts/{ScriptId:guid}"
+@attribute [Authorize(Policy = "Page:/review")]
+
+<PageTitle>Review Script</PageTitle>
+<NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+<section class="dashboard-page">
+    @if (_script is null)
+    {
+        <MudButton Href="/review"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Review</MudButton>
+        @if (_notFound)
+        {
+            <MudAlert Severity="Severity.Info">This script is not in review, or you cannot see it.</MudAlert>
+        }
+        else
+        {
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        }
+    }
+    else
+    {
+        <MudButton Href="@($"/review/batches/{_script.BatchReviewId}")"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Batch</MudButton>
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@ReviewUi.Student(_script.RegistrationNumber, _script.StudentName)</h2>
+                    <MudText Typo="Typo.caption">
+                        @_script.CourseCode · @_script.ExamTitle · @ReviewUi.Marks(_script.TotalMarks) / @ReviewUi.Marks(_script.MaxMarks)
+                    </MudText>
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Text"
+                             Color="@ReviewUi.StatusColor(_script.Status)">@_script.Status</MudChip>
+                    @if (_script.IsLate)
+                    {
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="Color.Warning">Late</MudChip>
+                    }
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                                   Size="Size.Small"
+                                   title="Previous Script"
+                                   Disabled="@(_script.PreviousScriptId is null)"
+                                   Href="@ScriptLink(_script.PreviousScriptId)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                                   Size="Size.Small"
+                                   title="Next Script"
+                                   Disabled="@(_script.NextScriptId is null)"
+                                   Href="@ScriptLink(_script.NextScriptId)" />
+                    @if (CanEdit)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Flag"
+                                   Disabled="_busy"
+                                   OnClick="NextFlaggedAsync">Next Flagged</MudButton>
+                        <MudButton Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Done"
+                                   Disabled="_busy"
+                                   OnClick="ApproveAsync">@(_script.NextScriptId is null ? "Approve" : "Approve And Next")</MudButton>
+                    }
+                    else if (CanReopen)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   Disabled="_busy"
+                                   OnClick="ReopenAsync">Reopen Script</MudButton>
+                    }
+                </div>
+            </div>
+            @if (_script.IsLocked)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Class="mb-3">@LockedText</MudAlert>
+            }
+            else if (_script.IsMarkedByHand)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Class="mb-3">There are no suggestions for this script. Mark it by hand.</MudAlert>
+            }
+            @if (_script.HasNewGrade)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Class="mb-3">
+                    <div class="d-flex flex-wrap align-center gap-2">
+                        New AI grade available.
+                        @if (_script.Permissions.CanMark && !_script.IsLocked)
+                        {
+                            <MudButton Variant="Variant.Outlined"
+                                       Size="Size.Small"
+                                       Color="Color.Primary"
+                                       Disabled="_busy"
+                                       OnClick="UseNewGradeAsync">Use New Grade</MudButton>
+                        }
+                    </div>
+                </MudAlert>
+            }
+            <MudGrid Spacing="3">
+                <MudItem xs="12"
+                         md="6">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @for (var number = 1; number <= _script.PageCount; number++)
+                        {
+                            var pageNumber = number;
+                            <MudButton Size="Size.Small"
+                                       Variant="@(pageNumber == _page ? Variant.Filled : Variant.Outlined)"
+                                       OnClick="@(() => ShowPageAsync(pageNumber))">@pageNumber</MudButton>
+                        }
+                    </div>
+                    @if (_image is not null)
+                    {
+                        <img src="@_image"
+                             alt="@($"Page {_page}")"
+                             style="width: 100%; border: 1px solid var(--mud-palette-lines-default);" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption">No page image is available.</MudText>
+                    }
+                </MudItem>
+                <MudItem xs="12"
+                         md="6">
+                    @if (_script.BatchStatus == "InModeration" && _script.Permissions.HelpedMark)
+                    {
+                        <MudAlert Severity="Severity.Info"
+                                  Dense="true"
+                                  Class="mb-3">You helped mark this batch, so someone else must moderate it.</MudAlert>
+                    }
+                    else if (_script.BatchStatus == "InModeration" && _script.Permissions.CanModerate)
+                    {
+                        <VerdictPanel Script="_script"
+                                      Changed="ReloadAsync" />
+                    }
+                    @foreach (var answer in _script.Answers)
+                    {
+                        <AnswerReviewPanel @key="answer.Id"
+                                           @ref="Panel"
+                                           Answer="answer"
+                                           Edit="_edits[answer.Id]"
+                                           ReadOnly="@(!CanEdit)"
+                                           Busy="_busy"
+                                           SaveAndNext="SaveAndNextAsync" />
+                    }
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    }
+</section>

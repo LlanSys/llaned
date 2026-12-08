@@ -35,6 +35,14 @@
                                    Size="Size.Small"
                                    title="Refresh"
                                    OnClick="LoadAsync" />
+                    @if (Access.Can(ReviewAccess.View) && run.Status is "Completed" or "CompletedWithReview")
+                    {
+                        <MudButton Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.RateReview"
+                                   Href="@($"/review/batches/{run.BatchId}")">Review</MudButton>
+                    }
                     @if (_run.Can.CanRun && run.Status == "Paused")
                     {
                         <MudButton Variant="Variant.Filled"

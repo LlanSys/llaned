@@ -1,0 +1,112 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 mb-3">
+    <div class="d-flex justify-space-between align-center">
+        <MudText Typo="Typo.subtitle2">@Answer.Label</MudText>
+        <MudText Typo="Typo.caption">
+            @(Answer.SuggestedMark is { } suggested ? $"AI suggests {ReviewUi.Marks(suggested)} / {ReviewUi.Marks(Answer.MaxMarks)}" : "No suggestion")
+        </MudText>
+    </div>
+    @if (Answer.Confidence is { } confidence)
+    {
+        <MudText Typo="Typo.caption"
+                 Class="d-block mb-1">Read with @GradingUi.Percent(confidence) confidence@(string.IsNullOrWhiteSpace(Answer.PageRefs) ? string.Empty : " · page " + Answer.PageRefs)</MudText>
+    }
+    @if (Answer.IsFlagged)
+    {
+        <MudAlert Severity="@(Answer.Decision == "Pending" ? Severity.Warning : Severity.Success)"
+                  Dense="true"
+                  Class="my-2">@(Answer.FlagReason ?? "Needs checking.")</MudAlert>
+    }
+    @if (!string.IsNullOrWhiteSpace(Answer.ChosenOptions))
+    {
+        <MudText Typo="Typo.body2">Chose: @Answer.ChosenOptions</MudText>
+    }
+    @if (!string.IsNullOrWhiteSpace(Answer.Reading))
+    {
+        <MudText Typo="Typo.body2"
+                 Style="white-space: pre-wrap;">@Answer.Reading</MudText>
+    }
+    @if (Answer.Criteria.Count > 0)
+    {
+        <MudSimpleTable Dense="true"
+                        Elevation="0"
+                        Class="mt-2">
+            <tbody>
+                @foreach (var criterion in Answer.Criteria)
+                {
+                    <tr>
+                        <td>@criterion.Description</td>
+                        <td style="white-space: nowrap;">@ReviewUi.Marks(criterion.Score) / @ReviewUi.Marks(criterion.MaxMarks)</td>
+                        <td>@criterion.Reason</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+    @if (ReadOnly)
+    {
+        <MudText Typo="Typo.body2"
+                 Class="mt-2">
+            <strong>Mark: @(Answer.FinalMark is { } mark ? ReviewUi.Marks(mark) : "none") / @ReviewUi.Marks(Answer.MaxMarks)</strong>
+        </MudText>
+        @if (!string.IsNullOrWhiteSpace(Answer.InternalReason))
+        {
+            <MudText Typo="Typo.body2">Internal reason: @Answer.InternalReason</MudText>
+        }
+        @if (!string.IsNullOrWhiteSpace(Answer.StudentComment))
+        {
+            <MudText Typo="Typo.body2">Comment to student: @Answer.StudentComment</MudText>
+        }
+    }
+    else
+    {
+        <div class="mt-2"
+             @onkeydown="OnKeyDownAsync">
+            <MudNumericField @ref="_mark"
+                             T="decimal?"
+                             @bind-Value="Edit.Mark"
+                             Label="@($"Mark (out of {ReviewUi.Marks(Answer.MaxMarks)})")"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Min="0m"
+                             Max="Answer.MaxMarks"
+                             Step="0.5m"
+                             Immediate="true"
+                             Class="mb-2" />
+            <MudTextField @bind-Value="Edit.InternalReason"
+                          Label="Internal Reason"
+                          HelperText="@(NeedsReason ? "Say why the mark differs from the suggestion." : null)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          MaxLength="500"
+                          Immediate="true"
+                          Class="mb-2" />
+            <MudTextField @bind-Value="Edit.StudentComment"
+                          Label="Comment To Student"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Lines="2"
+                          MaxLength="1000"
+                          Immediate="true"
+                          Class="mb-2" />
+            <div class="d-flex align-center gap-2">
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Success"
+                           StartIcon="@Icons.Material.Filled.Save"
+                           Disabled="Busy"
+                           title="Ctrl+Enter"
+                           OnClick="@(() => SaveAndNext.InvokeAsync(Answer.Id))">Save And Next</MudButton>
+                @if (Edit.IsChanged)
+                {
+                    <MudText Typo="Typo.caption">Not saved</MudText>
+                }
+                else if (Answer.Decision != "Pending")
+                {
+                    <MudText Typo="Typo.caption">@(Answer.Decision == "Overridden" ? "Changed by a lecturer" : "Accepted")</MudText>
+                }
+            </div>
+        </div>
+    }
+</MudPaper>

@@ -1,0 +1,44 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 mb-3">
+    <MudText Typo="Typo.subtitle2"
+             Class="mb-2">Moderation</MudText>
+    @if (Script.Verdict is null)
+    {
+        <MudButton Variant="Variant.Outlined"
+                   Size="Size.Small"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.PlaylistAdd"
+                   Disabled="_busy"
+                   OnClick="AddAsync">Add To Sample</MudButton>
+    }
+    else
+    {
+        <MudChip T="string"
+                 Size="Size.Small"
+                 Variant="Variant.Text"
+                 Color="@ReviewUi.StatusColor(Script.Verdict)">@Script.Verdict</MudChip>
+        <MudTextField @bind-Value="_comment"
+                      Label="Comment"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Lines="2"
+                      MaxLength="1000"
+                      Immediate="true"
+                      Class="mb-2" />
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Filled"
+                       Size="Size.Small"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ThumbUp"
+                       Disabled="_busy"
+                       OnClick="@(() => RecordAsync("Agree"))">Agree</MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Size="Size.Small"
+                       Color="Color.Warning"
+                       StartIcon="@Icons.Material.Filled.QuestionMark"
+                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_comment))"
+                       OnClick="@(() => RecordAsync("Query"))">Query</MudButton>
+        </div>
+    }
+</MudPaper>

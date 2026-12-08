@@ -1,0 +1,44 @@
+<div class="st-table-scroll">
+    <MudTable Items="Items"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Student</MudTh>
+            <MudTh>Mark</MudTh>
+            <MudTh>Verdict</MudTh>
+            <MudTh>Comment</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <strong>@(context.RegistrationNumber ?? "Script")</strong>
+                <MudText Typo="Typo.caption"
+                         Class="d-block">@context.StudentName@(context.IsAdded ? " · added by the moderator" : string.Empty)</MudText>
+            </MudTd>
+            <MudTd>@ReviewUi.Marks(context.TotalMarks) / @ReviewUi.Marks(context.MaxMarks)</MudTd>
+            <MudTd>
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Text"
+                         Color="@ReviewUi.StatusColor(context.Verdict)">@context.Verdict</MudChip>
+            </MudTd>
+            <MudTd>@context.Comment</MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                               Size="Size.Small"
+                               title="Open"
+                               Href="@($"/review/scripts/{context.ScriptId}")" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">A sample is picked when the batch is submitted.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<ModerationSampleResponse> Items { get; set; } = [];
+}

@@ -30,6 +30,9 @@ public partial class GradingRunPage : IAsyncDisposable
     private IGradingClient Client { get; set; } = default!;
 
     [Inject]
+    private IAcademicAccess Access { get; set; } = default!;
+
+    [Inject]
     private IAcademicPresentation Presentation { get; set; } = default!;
 
     [Inject]

@@ -1,0 +1,84 @@
+@page "/review"
+@attribute [Authorize(Policy = "Page:/review")]
+
+<PageTitle>Review</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Review</h2>
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                           Size="Size.Small"
+                           title="Refresh"
+                           OnClick="LoadAsync" />
+        </div>
+        <div class="list-toolbar">
+            <MudSelect T="string"
+                       Value="_status"
+                       ValueChanged="Filter"
+                       Label="Status"
+                       Placeholder="All statuses"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var status in ReviewUi.BatchStatuses)
+                {
+                    <MudSelectItem T="string"
+                                   Value="@status">@ReviewUi.Label(status)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <div class="st-table-scroll">
+            <MudTable Items="PageItems"
+                      Dense="true"
+                      Elevation="0"
+                      Loading="_loading"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Course</MudTh>
+                    <MudTh>Exam</MudTh>
+                    <MudTh>Approved</MudTh>
+                    <MudTh>Flagged</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh Class="st-actions-column">Actions</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <strong>@context.CourseCode</strong>
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@context.TermName · Group @context.GroupCode</MudText>
+                    </MudTd>
+                    <MudTd>@context.ExamTitle</MudTd>
+                    <MudTd>@context.Approved / @context.Scripts</MudTd>
+                    <MudTd>@context.Flagged</MudTd>
+                    <MudTd>
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="@ReviewUi.StatusColor(context.Status)">@ReviewUi.Label(context.Status)</MudChip>
+                        @if (context.WaitsForYou)
+                        {
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Variant="Variant.Text"
+                                     Color="Color.Warning">Waiting For You</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd Class="st-actions-column">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       title="Open"
+                                       Href="@($"/review/batches/{context.Id}")" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-3">No graded batches to review.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+        <AcademicPager Page="_page"
+                       PageSize="ReviewUi.PageSize"
+                       TotalRecords="_filtered.Count"
+                       PageChanged="@(page => _page = page)" />
+    </MudPaper>
+</section>

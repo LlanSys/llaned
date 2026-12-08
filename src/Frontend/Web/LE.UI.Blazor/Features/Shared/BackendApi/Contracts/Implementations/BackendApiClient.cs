@@ -276,6 +276,7 @@ internal sealed class BackendApiClient(
         {
             HttpStatusCode.Unauthorized => AppResponses.Failure<T>(new AppError(ErrorType.Unauthorized, "UNAUTHORIZED", message)),
             HttpStatusCode.Forbidden => AppResponses.Failure<T>(AppError.Forbidden(message)),
+            HttpStatusCode.Conflict => AppResponses.Failure<T>(new AppError(ErrorType.Conflict, "CONFLICT", message)) with { Message = message },
             _ => AppResponses.Failure<T>(message)
         };
     }
