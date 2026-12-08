@@ -62,7 +62,7 @@ public partial class TenantSignInDirectoriesDialog
         var binding = _selected;
         var parameters = new DialogParameters
         {
-            { nameof(ConfirmDialog.Message), $"Release {binding.DirectoryLabel} from this workspace? Its people can no longer sign in from it here once directories are enforced. Your reason is recorded." },
+            { nameof(ConfirmDialog.Message), $"Release {binding.DirectoryLabel} from this workspace? Its people can no longer sign in from it here. Your reason is recorded." },
             { nameof(ConfirmDialog.ConfirmText), "Remove" }
         };
 

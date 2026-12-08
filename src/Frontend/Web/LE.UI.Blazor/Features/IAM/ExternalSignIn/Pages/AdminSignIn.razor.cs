@@ -128,7 +128,7 @@ public partial class AdminSignIn
     private async Task RemoveAsync(SignInBindingResponse binding)
     {
         var confirmed = await ConfirmAsync("Remove Directory", "Remove",
-            $"Remove {binding.DirectoryLabel}? Once sign-in directories are enforced, people from it can no longer use {ProviderName(binding.Provider)} to sign in here. This is logged for audit.");
+            $"Remove {binding.DirectoryLabel}? People from it will no longer be able to use {ProviderName(binding.Provider)} to sign in here. This is logged for audit.");
 
         if (!confirmed)
         {

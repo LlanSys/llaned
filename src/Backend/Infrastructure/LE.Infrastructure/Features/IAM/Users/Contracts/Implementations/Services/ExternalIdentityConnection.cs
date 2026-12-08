@@ -28,10 +28,21 @@ internal sealed partial class ExternalIdentityConnection(
 
         var user = await users.FindByIdAsync(userId).ConfigureAwait(false);
 
-        if (user is null || user.Kind != AccountKind.Human || user.TenantId != scope.TenantId || !user.IsActive || user.IsDeleted || user.RequiresAdministratorSetup
-            || !(await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true).ConfigureAwait(false)).Succeeded)
+        if (user is null || user.Kind != AccountKind.Human || user.TenantId != scope.TenantId || !user.IsActive || user.IsDeleted || user.RequiresAdministratorSetup)
         {
-            return AppResponses.Failure<string>("Confirm your current password to connect a provider.");
+            return AppResponses.Failure<string>("This account cannot connect a provider.");
+        }
+
+        var password = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true).ConfigureAwait(false);
+
+        if (password.IsLockedOut)
+        {
+            return AppResponses.Failure<string>("Too many incorrect password attempts. Wait a few minutes, then try again.");
+        }
+
+        if (!password.Succeeded)
+        {
+            return AppResponses.Failure<string>("That password is incorrect. Enter the password for this account, not your Microsoft or Google password.");
         }
 
         return AppResponses.Success(await codes.IssueAsync(user, request.Provider, cancellationToken).ConfigureAwait(false));

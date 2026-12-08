@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using LE.Application.Features.IAM.ExternalSignIn.Commands;
@@ -9,10 +10,13 @@ using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Features.IAM.Users.Contracts.Implementations.Services;
 using LE.Persistence.Features.IAM.DataContext;
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.IAM.ExternalSignIn;
+using LE.SharedKernel.Features.IAM.Users.Dtos;
 using LE.Tests.Integration.TestFixtures;
 using MediatR;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -127,6 +131,47 @@ public sealed class SignInEnforcementTests(LlanEdWebApplicationFactory factory)
         }
 
         Assert.Equal("identity", await MicrosoftAsync(host, workspace, directory, person));
+    }
+
+    [Fact]
+    public async Task ConnectingExplainsAWrongPasswordAndALockedAccount()
+    {
+        const string password = "Correct-Horse-42!";
+        await using var host = Host();
+        var workspace = await RegisterAsync();
+        await AddUserAsync(host, workspace, ExternalSignInProviders.Google, $"unused-{workspace:N}");
+        await using var scope = Scope(host, workspace);
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = (await users.FindByNameAsync($"lecturer-{workspace:N}"))!;
+        Assert.True((await users.AddPasswordAsync(user, password)).Succeeded);
+
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            RequestServices = scope.ServiceProvider,
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim("session_id", Guid.CreateVersion7().ToString()),
+                new Claim("tenant_id", workspace.ToString())
+            ], "Test"))
+        };
+
+        var connections = scope.ServiceProvider.GetRequiredService<IExternalIdentityConnection>();
+        Task<AppResponse<string>> TryAsync(string value) => connections.StartAsync(
+            new ConnectExternalIdentityRequest(ExternalSignInProviders.Microsoft, value), CancellationToken.None);
+
+        Assert.True((await TryAsync(password)).IsSuccess);
+        Assert.Contains("password is incorrect", (await TryAsync("wrong")).Message, StringComparison.Ordinal);
+
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            await TryAsync("wrong");
+        }
+
+        // Once locked, the right password is refused too, so the message must say why.
+        var locked = await TryAsync(password);
+        Assert.False(locked.IsSuccess);
+        Assert.Contains("Too many incorrect password attempts", locked.Message, StringComparison.Ordinal);
     }
 
     private WebApplicationFactory<Program> Host()
