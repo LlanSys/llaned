@@ -120,7 +120,7 @@ A person must already have an account in the workspace, then connect Microsoft o
   - Supported account types: *Accounts in any organizational directory (multitenant)*.
   - ID token optional claim: `xms_edov`.
   - Web redirect URIs for the sign-in callback and the admin-consent callback (`{PublicApiOrigin}/api/v1/iam/auth/sso/bind/consent`), per public API origin, including each deployment stamp.
-  - Publisher verification, which needs a Microsoft partner (MPN) ID. Without it, many organizations can't consent to the app.
+  - [Publisher verification](https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview), recommended before launch. Microsoft's block on unverified apps covers users consenting to more than basic sign-in; this app asks only for basic sign-in and a directory administrator approves it. Without verification the consent screen says the app is unverified, and some organizations may refuse it. It needs a verified Microsoft AI Cloud Partner Program global account, a DNS-verified company domain (not `.onmicrosoft.com`) and an app registered with a work account, not a personal one.
 - **Google:** the OAuth consent screen user type is *External*, with scopes `openid email profile`. These are non-sensitive scopes, so expect brand verification only.
 - **Isolated deployment stamps** may share the app registration (register each stamp's redirect URIs) or use their own.
 
