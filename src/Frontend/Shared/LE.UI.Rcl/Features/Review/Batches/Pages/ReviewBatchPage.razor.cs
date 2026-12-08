@@ -32,6 +32,9 @@ public partial class ReviewBatchPage
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
 
+    /// <summary>Links from grading carry the intake batch's id, so actions use the loaded review's own.</summary>
+    private Guid ReviewId => _batch?.Summary.Id ?? BatchId;
+
     private string? Status => _batch?.Summary.Status;
 
     private bool CanEdit => _batch?.Permissions.CanMark == true && Status is "Reviewing" or "Returned";
@@ -69,7 +72,7 @@ public partial class ReviewBatchPage
     private async Task ApproveUnflaggedAsync()
     {
         _busy = true;
-        var response = await Client.ApproveUnflaggedAsync(BatchId);
+        var response = await Client.ApproveUnflaggedAsync(ReviewId);
         _busy = false;
 
         if (response.IsSuccess && response.Data is not null)
@@ -87,7 +90,7 @@ public partial class ReviewBatchPage
     {
         if (await ConfirmAsync("Submit For Moderation", "Marks lock until moderation ends.", "Submit"))
         {
-            await RunAsync(version => Client.SubmitAsync(BatchId, version), "Submitted for moderation.");
+            await RunAsync(version => Client.SubmitAsync(ReviewId, version), "Submitted for moderation.");
         }
     }
 
@@ -95,7 +98,7 @@ public partial class ReviewBatchPage
     {
         if (await ConfirmAsync("Accept Marks", "The marks become final.", "Accept"))
         {
-            await RunAsync(version => Client.AcceptAsync(BatchId, version), "Marks accepted.");
+            await RunAsync(version => Client.AcceptAsync(ReviewId, version), "Marks accepted.");
         }
     }
 
@@ -103,13 +106,13 @@ public partial class ReviewBatchPage
     {
         if (await ConfirmAsync("Release Marks", "Students will see their marks and comments.", "Release"))
         {
-            await RunAsync(version => Client.ReleaseAsync(BatchId, version), "Marks released.");
+            await RunAsync(version => Client.ReleaseAsync(ReviewId, version), "Marks released.");
         }
     }
 
     private Task AddToSampleAsync(Guid scriptId)
     {
-        return RunAsync(version => Client.AddToSampleAsync(BatchId, new AddToSampleRequest { ScriptId = scriptId, RowVersion = version }),
+        return RunAsync(version => Client.AddToSampleAsync(ReviewId, new AddToSampleRequest { ScriptId = scriptId, RowVersion = version }),
             "Added to the sample.");
     }
 
@@ -119,11 +122,11 @@ public partial class ReviewBatchPage
 
         if (_asking == "Return")
         {
-            await RunAsync(version => Client.ReturnAsync(BatchId, comment, version), "Batch returned.");
+            await RunAsync(version => Client.ReturnAsync(ReviewId, comment, version), "Batch returned.");
         }
         else
         {
-            await RunAsync(version => Client.ReopenAsync(BatchId, comment, version), "Batch reopened.");
+            await RunAsync(version => Client.ReopenAsync(ReviewId, comment, version), "Batch reopened.");
         }
     }
 

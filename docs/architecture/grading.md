@@ -143,7 +143,7 @@ template now also carries the three grading permissions.
 Needs Review and Summary tabs (mark distribution, provider and model, tokens and cost against the limit) and one
 Cancel or Resume action. `/grading/scripts/{id}` shows the page images beside each answer's marks, reading, chosen
 options, diagram flag, review reason and criterion scores with reasons, the audit line and the grading history,
-with one Grade Again action. Scripts a student uploaded late to a submission window carry a **Late** chip on the run and
+with one Grade Again action. Completed runs have a **Review** link ([review.md](review.md)). Scripts a student uploaded late to a submission window carry a **Late** chip on the run and
 script pages; superseded uploads are never graded ([student-submissions.md](student-submissions.md)).
 
 ## Configuration and secrets
@@ -201,4 +201,7 @@ are chosen, once real marked scripts with diagrams are available.
 
 - Message Batches for the Anthropic API (`Grading:AnthropicApi:UseBatches` in the plan): runs use one synchronous
   call per script.
-- Accepting or overriding flagged answers (Phase 5 Review).
+
+Accepting or overriding suggestions is in [Review](review.md), which reads current grades through
+`GetGradesForReviewQuery`, `GetGradeForReviewQuery` and `GetGradedBatchesForReviewQuery` and listens to
+`GradingRunCompletedEvent`. Grading does not depend on Review.

@@ -186,7 +186,7 @@ This is the decision record for where shared code lives.
 ```
 Phase 0  Foundations ─► Phase 1  AcademicRegistry ─► Phase 2  Assessment ─► Phase 3  Intake
                                                                                   │
-Phase 6  Reporting ◄─ Phase 5  Review + offline ◄─ Phase 4  Grading ◄─────────────┘
+Phase 6  Reporting ◄─ Phase 5  Review, 5b offline ◄─ Phase 4  Grading ◄─────────────┘
 Phase 7  Delivery (online exams), optional MAUI host
 ```
 
@@ -306,6 +306,8 @@ tied to a roster record; they hold only `submissions.submit` and see no staff pa
 The approved plan is in [phase-5-review-plan.md](phase-5-review-plan.md).
 
 - [ ] Review workspace, moderation and releasing marks to students.
+
+Built as described in [review.md](review.md); the browser walkthrough is still open.
 
 ### Phase 5b: Offline Marking
 
