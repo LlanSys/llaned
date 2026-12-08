@@ -609,6 +609,48 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10b01"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Course results, marksheets and files for the university system.",
+                            DisplayOrder = 13,
+                            Icon = "Assignment",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting-marksheets",
+                            Placement = "Sidebar",
+                            RequiredModule = "reporting",
+                            RequiredPermissionKey = "reporting.view",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Marksheets",
+                            Url = "/reporting/marksheets"
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10b02"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "CAT and exam weights, and grade scales.",
+                            DisplayOrder = 14,
+                            Icon = "Tune",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting-settings",
+                            Placement = "Sidebar",
+                            RequiredModule = "reporting",
+                            RequiredPermissionKey = "reporting.settings",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Marksheet Settings",
+                            Url = "/reporting/settings"
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10402"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1545,6 +1587,70 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Key = "review.manage-all",
                             ModuleKey = "review",
                             Resource = "review",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e01"),
+                            Action = "view",
+                            Context = "Reporting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View marksheets on offerings you lecture or departments you head.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting.view",
+                            ModuleKey = "reporting",
+                            Resource = "reporting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e02"),
+                            Action = "issue",
+                            Context = "Reporting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Issue marksheets and choose which exams count as an offering's lead lecturer.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting.issue",
+                            ModuleKey = "reporting",
+                            Resource = "reporting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e03"),
+                            Action = "manage-all",
+                            Context = "Reporting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Exams officer: view and issue marksheets for every offering.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting.manage-all",
+                            ModuleKey = "reporting",
+                            Resource = "reporting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e04"),
+                            Action = "settings",
+                            Context = "Reporting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Change CAT and exam weights, and grade scales.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting.settings",
+                            ModuleKey = "reporting",
+                            Resource = "reporting",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2574,6 +2680,32 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Rate review",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10523"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved MudBlazor icon key.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Assignment",
+                            Label = "Assignment",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10524"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved MudBlazor icon key.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Tune",
+                            Label = "Tune",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -3140,6 +3272,36 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
                             Url = "/review"
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10629"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting-marksheets",
+                            Label = "Marksheets",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/reporting/marksheets"
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10630"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting-settings",
+                            Label = "Marksheet Settings",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/reporting/settings"
                         });
                 });
 
@@ -3495,6 +3657,32 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             Label = "Release",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10323"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Issue numbered official copies.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "issue",
+                            Label = "Issue",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10324"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Change how a module works.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "settings",
+                            Label = "Settings",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });
                 });
 
@@ -3666,6 +3854,19 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "Review",
                             Label = "Review",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10113"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Course results, marksheets and exports.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Reporting",
+                            Label = "Reporting",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -3923,6 +4124,20 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "review",
                             Label = "Review",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10219"),
+                            ContextKey = "Reporting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Marksheets, weights and grade scales.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "reporting",
+                            Label = "Reporting",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },

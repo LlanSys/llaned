@@ -1,0 +1,60 @@
+<div class="st-table-scroll">
+    <MudTable Items="@Sheet.Rows.Skip((_page - 1) * ReportingUi.PageSize).Take(ReportingUi.PageSize)"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Student</MudTh>
+            <MudTh>CAT / @Sheet.CatPercent</MudTh>
+            <MudTh>Exam / @(100 - Sheet.CatPercent)</MudTh>
+            <MudTh>Supplementary</MudTh>
+            <MudTh>Total</MudTh>
+            <MudTh>Grade</MudTh>
+            <MudTh>Status</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <strong>@context.RegistrationNumber</strong>
+                <MudText Typo="Typo.caption"
+                         Class="d-block">@context.FullName</MudText>
+            </MudTd>
+            <MudTd>@ReportingUi.Mark(context.Cat)</MudTd>
+            <MudTd>@ReportingUi.Mark(context.Exam)</MudTd>
+            <MudTd>@(context.Supplementary is null ? "-" : ReportingUi.Mark(context.Supplementary) + "%")</MudTd>
+            <MudTd>
+                <strong>@ReportingUi.Mark(context.Total)</strong>
+            </MudTd>
+            <MudTd>@(context.Grade ?? "-")</MudTd>
+            <MudTd>
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Text"
+                         Color="@ReportingUi.StatusColor(context.Status)">@context.Status</MudChip>
+                @if (context.Note is not null)
+                {
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.Note</MudText>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">No enrolled students.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+<AcademicPager Page="_page"
+               PageSize="ReportingUi.PageSize"
+               TotalRecords="Sheet.Rows.Count"
+               PageChanged="@(page => _page = page)" />
+
+@code {
+    private int _page = 1;
+
+    [Parameter, EditorRequired]
+    public MarksheetResponse Sheet { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        _page = Math.Clamp(_page, 1, Math.Max(1, (Sheet.Rows.Count + ReportingUi.PageSize - 1) / ReportingUi.PageSize));
+    }
+}

@@ -1,0 +1,112 @@
+<MudText Typo="Typo.body2"
+         Class="mb-2">How much CATs count. The main exam makes up the rest.</MudText>
+<div class="d-flex flex-wrap align-center gap-2 mb-4">
+    <MudNumericField @bind-Value="_catPercent"
+                     Label="CAT Weight (%)"
+                     Min="0"
+                     Max="100"
+                     Variant="Variant.Outlined"
+                     Margin="Margin.Dense"
+                     Class="flex-grow-0"
+                     Style="width: 10rem" />
+    <MudText>Exam @(100 - _catPercent)%</MudText>
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Success"
+               StartIcon="@Icons.Material.Filled.Save"
+               Disabled="Busy"
+               OnClick="@(() => Saved.InvokeAsync(new SaveWeightingRequest { Scope = "Workspace", CatPercent = _catPercent, RowVersion = Settings.RowVersion }))">Save</MudButton>
+</div>
+<MudText Typo="Typo.subtitle2"
+         Class="mb-2">Courses With Their Own Weights</MudText>
+<div class="d-flex flex-wrap align-center gap-2 mb-2">
+    <MudSelect @bind-Value="_courseId"
+               T="Guid?"
+               Label="Course"
+               Variant="Variant.Outlined"
+               Margin="Margin.Dense"
+               Style="min-width: 16rem">
+        @foreach (var course in Settings.Courses)
+        {
+            <MudSelectItem T="Guid?"
+                           Value="@course.Id">@course.Label</MudSelectItem>
+        }
+    </MudSelect>
+    <MudNumericField @bind-Value="_courseCatPercent"
+                     Label="CAT Weight (%)"
+                     Min="0"
+                     Max="100"
+                     Variant="Variant.Outlined"
+                     Margin="Margin.Dense"
+                     Class="flex-grow-0"
+                     Style="width: 10rem" />
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Success"
+               StartIcon="@Icons.Material.Filled.Save"
+               Disabled="@(Busy || _courseId is null)"
+               OnClick="SaveCourseAsync">Save</MudButton>
+</div>
+<div class="st-table-scroll">
+    <MudTable Items="Settings.Weightings"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Course</MudTh>
+            <MudTh>CAT</MudTh>
+            <MudTh>Exam</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Label</MudTd>
+            <MudTd>@context.CatPercent%</MudTd>
+            <MudTd>@(100 - context.CatPercent)%</MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                               Size="Size.Small"
+                               Color="Color.Error"
+                               title="Remove"
+                               Disabled="Busy"
+                               OnClick="@(() => Removed.InvokeAsync(context.Id))" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">Every course uses the weights above.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+
+@code {
+    private ReportingSettingsResponse? _shown;
+    private int _catPercent;
+    private int _courseCatPercent;
+    private Guid? _courseId;
+
+    [Parameter, EditorRequired]
+    public ReportingSettingsResponse Settings { get; set; } = default!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<SaveWeightingRequest> Saved { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> Removed { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_shown, Settings))
+        {
+            _shown = Settings;
+            _catPercent = Settings.CatPercent;
+            _courseCatPercent = Settings.CatPercent;
+            _courseId = null;
+        }
+    }
+
+    private Task SaveCourseAsync()
+    {
+        var existing = Settings.Weightings.FirstOrDefault(item => item.Scope == "Course" && item.TargetId == _courseId);
+        return Saved.InvokeAsync(new SaveWeightingRequest { Scope = "Course", TargetId = _courseId, CatPercent = _courseCatPercent, RowVersion = existing?.RowVersion });
+    }
+}

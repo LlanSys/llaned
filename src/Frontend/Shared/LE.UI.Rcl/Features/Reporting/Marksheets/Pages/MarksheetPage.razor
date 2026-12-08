@@ -1,0 +1,86 @@
+@page "/reporting/marksheets/{OfferingId:guid}"
+@attribute [Authorize(Policy = "Page:/reporting/marksheets")]
+
+<PageTitle>Marksheet</PageTitle>
+<section class="dashboard-page">
+    <MudButton Href="/reporting/marksheets"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="px-0 mb-4">Back To Marksheets</MudButton>
+    @if (_sheet is null)
+    {
+        @if (_error is not null)
+        {
+            <MudText Color="Color.Error">@_error</MudText>
+        }
+        else
+        {
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        }
+    }
+    else
+    {
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@_sheet.CourseCode · @_sheet.CourseTitle</h2>
+                    <MudText Typo="Typo.caption">@_sheet.TermName · Group @_sheet.GroupCode · CAT @_sheet.CatPercent / Exam @(100 - _sheet.CatPercent)</MudText>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                   Size="Size.Small"
+                                   title="Refresh"
+                                   Disabled="_busy"
+                                   OnClick="LoadAsync" />
+                    @if (_sheet.CanIssue)
+                    {
+                        <MudButton Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Verified"
+                                   Disabled="@(_busy || !CanIssueNow)"
+                                   OnClick="IssueAsync">@($"Issue Version {NextVersion}")</MudButton>
+                    }
+                </div>
+            </div>
+            @if (_sheet.IsOutOfDate)
+            {
+                <MudText Color="Color.Warning"
+                         Class="mb-3">Results have changed since version @_sheet.Issued[0].Version was issued.</MudText>
+            }
+            <MudTabs Rounded="true"
+                     Elevation="0"
+                     KeepPanelsAlive="true">
+                <MudTabPanel Text="Marks">
+                    <div class="d-flex flex-wrap justify-end gap-2 my-2">
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                                   Disabled="_busy"
+                                   OnClick="@(() => DownloadAsync("pdf", null))">Draft PDF</MudButton>
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.TableView"
+                                   Disabled="_busy"
+                                   OnClick="@(() => DownloadAsync("xlsx", null))">Draft Excel</MudButton>
+                    </div>
+                    <MarksheetTable Sheet="_sheet" />
+                </MudTabPanel>
+                <MudTabPanel Text="Exams And Weights">
+                    <MarksheetRulesPanel Sheet="_sheet"
+                                         Busy="_busy"
+                                         ExamChanged="SetExamAsync"
+                                         WeightSaved="SaveWeightAsync"
+                                         WeightRemoved="RemoveWeightAsync" />
+                </MudTabPanel>
+                <MudTabPanel Text="@($"Issued ({_sheet.Issued.Count})")">
+                    <IssuedMarksheetTable Sheet="_sheet"
+                                          Busy="_busy"
+                                          Download="@(item => DownloadAsync(item.Format, item.Version))" />
+                </MudTabPanel>
+            </MudTabs>
+        </MudPaper>
+    }
+</section>

@@ -1,0 +1,41 @@
+@page "/reporting/settings"
+@attribute [Authorize(Policy = "Page:/reporting/settings")]
+
+<PageTitle>Marksheet Settings</PageTitle>
+<section class="dashboard-page">
+    @if (_settings is null)
+    {
+        @if (_error is not null)
+        {
+            <MudText Color="Color.Error">@_error</MudText>
+        }
+        else
+        {
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        }
+    }
+    else
+    {
+        <MudPaper Class="poc-panel mb-4"
+                  Elevation="0">
+            <div class="panel-heading">
+                <h2>Weights</h2>
+            </div>
+            <WeightingsPanel Settings="_settings"
+                             Busy="_busy"
+                             Saved="@(request => RunAsync(() => Client.SaveWeightingAsync(request)))"
+                             Removed="@(id => RunAsync(() => Client.RemoveWeightingAsync(id)))" />
+        </MudPaper>
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <h2>Grade Scales</h2>
+            </div>
+            <GradeScalesPanel Settings="_settings"
+                              Busy="_busy"
+                              Save="SaveScaleAsync"
+                              Removed="@(id => RunAsync(() => Client.RemoveScaleAsync(id)))" />
+        </MudPaper>
+    }
+</section>

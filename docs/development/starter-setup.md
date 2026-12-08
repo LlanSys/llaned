@@ -2,7 +2,7 @@
 
 LlanEd contains its own application code, plans, scripts and tests. A downstream application uses the LlanEd revision it clones; no separate repository, source commit or extraction document is required to rename, configure, build or extend it.
 
-The retained platform contexts are IAM, Shared and ControlPlane. Each has a fresh InitialStarter migration for SQL Server and PostgreSQL. The first product context, AcademicRegistry, starts from its own `InitialAcademicRegistry` migration (PostgreSQL), Assessment from `InitialAssessment`, Intake from `InitialIntake`, Grading from `InitialGrading`, and Review from `InitialReview`. Business entities and policies belong in the application clone. See the certification evidence and remaining environment-specific checks in the refactor plan.
+The retained platform contexts are IAM, Shared and ControlPlane. Each has a fresh InitialStarter migration for SQL Server and PostgreSQL. The first product context, AcademicRegistry, starts from its own `InitialAcademicRegistry` migration (PostgreSQL), Assessment from `InitialAssessment`, Intake from `InitialIntake`, Grading from `InitialGrading`, Review from `InitialReview`, and Reporting from `InitialReporting`. Business entities and policies belong in the application clone. See the certification evidence and remaining environment-specific checks in the refactor plan.
 
 Use the [downstream configuration and release checklist](downstream-configuration-checklist.md) for every new application and environment. It covers settings the rename script does not allocate and records acceptance evidence.
 
@@ -77,9 +77,9 @@ LlanEd currently uses starter-azure-prod/starter-non-azure-prod environments and
 
 ## Apply the fresh database baseline
 
-Set DatabaseSettings:Provider to the provider this clone kept (the rename script sets it) and configure matching ControlPlaneConnection, IamConnection, SharedConnection, AcademicRegistryConnection, AssessmentConnection, IntakeConnection, GradingConnection, ReviewConnection and DefaultConnection strings. DefaultConnection is also used by Quartz. Keep these connections on the same local database unless deliberately configuring deployment stamps.
+Set DatabaseSettings:Provider to the provider this clone kept (the rename script sets it) and configure matching ControlPlaneConnection, IamConnection, SharedConnection, AcademicRegistryConnection, AssessmentConnection, IntakeConnection, GradingConnection, ReviewConnection, ReportingConnection and DefaultConnection strings. DefaultConnection is also used by Quartz. Keep these connections on the same local database unless deliberately configuring deployment stamps.
 
-Restore the pinned tools with `dotnet tool restore`, then apply ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading and Review in that order:
+Restore the pinned tools with `dotnet tool restore`, then apply ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading, Review and Reporting in that order:
 
 ```powershell
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ControlPlanePostgreSqlDBContext
@@ -90,6 +90,7 @@ dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Pe
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context IntakePostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context GradingPostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ReviewPostgreSqlDBContext
+dotnet ef database update --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ReportingPostgreSqlDBContext
 ```
 
 Each context owns its migration history table. Shared creates Quartz tables along with platform payment, notification and outbox persistence. Run application hosts from Visual Studio after migrations.
@@ -103,7 +104,7 @@ From the LlanEd root, run the check after pulling changes or scaffolding migrati
 .\scripts\update-local-database.ps1 -Apply
 ```
 
-The default command lists pending migration IDs for ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading and Review. With `-Apply`, all eight contexts are checked before any migration runs. An existing local database that predates AcademicRegistry, Assessment, Intake, Grading or Review has no history for them; the tool treats each such context's whole migration list as pending and applies it. A missing LlanEd baseline, unknown migration, history gap, or model drift blocks the update. The command rechecks all eight histories after applying migrations. Each context is upgraded separately. If a later context fails, correct the reported problem and rerun the check before applying again.
+The default command lists pending migration IDs for ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading, Review and Reporting. With `-Apply`, all nine contexts are checked before any migration runs. An existing local database that predates AcademicRegistry, Assessment, Intake, Grading, Review or Reporting has no history for them; the tool treats each such context's whole migration list as pending and applies it. A missing LlanEd baseline, unknown migration, history gap, or model drift blocks the update. The command rechecks all eight histories after applying migrations. Each context is upgraded separately. If a later context fails, correct the reported problem and rerun the check before applying again.
 
 The command uses the API's Development configuration, user-secrets and process environment. The provider must match `DatabaseSettings:Provider`, and the six contexts must share `ConnectionStrings:DefaultConnection`. Set `ST_DATABASE_CONNECTION` in the current process to select an explicit local application database instead. Both paths reject remote and system databases. Keep database credentials out of arguments and logs.
 

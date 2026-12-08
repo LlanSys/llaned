@@ -1,0 +1,81 @@
+<MudText Typo="Typo.subtitle2"
+         Class="mt-3">Exams That Count</MudText>
+@if (Sheet.Exams.Count == 0)
+{
+    <MudText Class="py-2">No published exams.</MudText>
+}
+@foreach (var exam in Sheet.Exams)
+{
+    <MudCheckBox @key="exam.ExamId"
+                 T="bool"
+                 Value="exam.Included"
+                 ValueChanged="@(_ => ExamChanged.InvokeAsync(exam))"
+                 Disabled="@(Busy || !Sheet.CanIssue)"
+                 Color="Color.Primary"
+                 Dense="true"
+                 Label="@($"{exam.Title} ({ReportingUi.Label(exam.Kind)})")" />
+}
+<MudText Typo="Typo.subtitle2"
+         Class="mt-4">Weights</MudText>
+<MudText Typo="Typo.body2"
+         Class="mb-2">CAT @Sheet.CatPercent%, exam @(100 - Sheet.CatPercent)%. @Source</MudText>
+@if (Sheet.CanChangeWeights)
+{
+    <div class="d-flex flex-wrap align-center gap-2">
+        <MudNumericField @bind-Value="_catPercent"
+                         Label="CAT Weight (%)"
+                         Min="0"
+                         Max="100"
+                         Variant="Variant.Outlined"
+                         Margin="Margin.Dense"
+                         Class="flex-grow-0"
+                         Style="width: 10rem" />
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Success"
+                   StartIcon="@Icons.Material.Filled.Save"
+                   Disabled="Busy"
+                   OnClick="@(() => WeightSaved.InvokeAsync(_catPercent))">Save</MudButton>
+        @if (Sheet.OfferingWeighting is not null)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Disabled="Busy"
+                       OnClick="WeightRemoved">Use Default</MudButton>
+        }
+    </div>
+}
+
+@code {
+    private MarksheetResponse? _shown;
+    private int _catPercent;
+
+    [Parameter, EditorRequired]
+    public MarksheetResponse Sheet { get; set; } = default!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<MarksheetExamResponse> ExamChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<int> WeightSaved { get; set; }
+
+    [Parameter]
+    public EventCallback WeightRemoved { get; set; }
+
+    private string Source => Sheet.WeightSource switch
+    {
+        "Offering" => "Set for this class.",
+        "Course" => "Set for this course.",
+        _ => "The default."
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_shown, Sheet))
+        {
+            _shown = Sheet;
+            _catPercent = Sheet.CatPercent;
+        }
+    }
+}

@@ -32,6 +32,8 @@ public static class AdministrationPageAccess
             "/intake/batches" or "/intake/exceptions" => keys.Contains("intake.view"),
             "/grading/runs" => keys.Contains("grading.view"),
             "/review" => keys.Contains("review.view"),
+            "/reporting/marksheets" => keys.Contains("reporting.view"),
+            "/reporting/settings" => keys.Contains("reporting.settings"),
             "/student" => keys.Contains("submissions.submit"),
             _ => true
         };

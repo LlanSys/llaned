@@ -133,6 +133,16 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
             reviewGrants.Where(c => c.RoleId == lecturer.Id).Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
 
         Assert.DoesNotContain(reviewGrants, c => c.RoleId == copied.Id || c.RoleId == foreignLecturer.Id);
+        var reportingGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("reporting.")).ToArrayAsync();
+        Assert.Equal(
+            ["reporting.issue", "reporting.manage-all", "reporting.settings", "reporting.view"],
+            reportingGrants.Where(c => c.RoleId == managed.Id).Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
+
+        Assert.Equal(
+            ["reporting.issue", "reporting.view"],
+            reportingGrants.Where(c => c.RoleId == lecturer.Id).Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
+
+        Assert.DoesNotContain(reportingGrants, c => c.RoleId == copied.Id || c.RoleId == foreignLecturer.Id);
         var signInGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("sign_in.")).ToArrayAsync();
         Assert.Equal(["sign_in.manage", "sign_in.view"], signInGrants.Select(c => c.ClaimValue!).Order(StringComparer.Ordinal));
         Assert.All(signInGrants, c => Assert.Equal(managed.Id, c.RoleId));

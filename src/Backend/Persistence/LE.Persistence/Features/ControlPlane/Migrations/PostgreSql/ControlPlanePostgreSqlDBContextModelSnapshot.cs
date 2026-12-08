@@ -830,6 +830,46 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10b01"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 13,
+                            Icon = "Assignment",
+                            IsActive = true,
+                            Key = "reporting-marksheets",
+                            Kind = 0,
+                            ModuleKey = "reporting",
+                            Path = "/reporting/marksheets",
+                            PermissionKeys = new[] { "reporting.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = true,
+                            Title = "Marksheets",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10b02"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 14,
+                            Icon = "Tune",
+                            IsActive = true,
+                            Key = "reporting-settings",
+                            Kind = 0,
+                            ModuleKey = "reporting",
+                            Path = "/reporting/settings",
+                            PermissionKeys = new[] { "reporting.settings" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = true,
+                            Title = "Marksheet Settings",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9c10402"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1755,6 +1795,86 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e01"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "reporting.view",
+                            Kind = 1,
+                            ModuleKey = "reporting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "View marksheets on offerings you lecture or departments you head.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e02"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "reporting.issue",
+                            Kind = 1,
+                            ModuleKey = "reporting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Issue marksheets and choose which exams count as an offering's lead lecturer.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e03"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "reporting.manage-all",
+                            Kind = 1,
+                            ModuleKey = "reporting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Exams officer: view and issue marksheets for every offering.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10e04"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "reporting.settings",
+                            Kind = 1,
+                            ModuleKey = "reporting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Change CAT and exam weights, and grade scales.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b10801"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2107,7 +2227,7 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "assessment",
                             Path = "",
-                            PermissionKeys = new[] { "exams.view", "exams.author", "exams.moderate", "exams.publish", "exams.manage-all", "course-offerings.view", "rosters.view", "staff-directory.search" },
+                            PermissionKeys = new[] { "exams.view", "exams.author", "exams.moderate", "exams.publish", "exams.manage-all", "reporting.view", "reporting.issue", "reporting.manage-all", "reporting.settings", "course-offerings.view", "rosters.view", "staff-directory.search" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
@@ -2147,7 +2267,7 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "intake",
                             Path = "",
-                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.manage-all", "intake.windows", "grading.view", "grading.run", "grading.manage-all", "review.view", "review.mark", "review.moderate", "review.release", "review.manage-all", "course-offerings.view", "rosters.view" },
+                            PermissionKeys = new[] { "intake.view", "intake.upload", "intake.resolve", "intake.manage-all", "intake.windows", "grading.view", "grading.run", "grading.manage-all", "review.view", "review.mark", "review.moderate", "review.release", "review.manage-all", "reporting.view", "reporting.issue", "reporting.manage-all", "reporting.settings", "course-offerings.view", "rosters.view" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
@@ -2213,6 +2333,26 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Review Moderator",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000000f3"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "reporting-lecturer",
+                            Kind = 2,
+                            ModuleKey = "reporting",
+                            Path = "",
+                            PermissionKeys = new[] { "reporting.view", "reporting.issue", "course-offerings.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Marksheet Lecturer",
                             Version = 1
                         },
                         new
@@ -2472,6 +2612,19 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             IsRetired = false,
                             Key = "review",
                             Name = "Review",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000001b"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DependencyKeys = new[] { "core" },
+                            Description = "Final marks become course results, marksheets and files for the university system.",
+                            IsActive = true,
+                            IsRetired = false,
+                            Key = "reporting",
+                            Name = "Reporting",
                             RowVersion = new byte[0]
                         },
                         new
@@ -3128,6 +3281,16 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedBy = "System",
                             IsActive = true,
                             ModuleKey = "review",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000000d"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            IsActive = true,
+                            ModuleKey = "reporting",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });

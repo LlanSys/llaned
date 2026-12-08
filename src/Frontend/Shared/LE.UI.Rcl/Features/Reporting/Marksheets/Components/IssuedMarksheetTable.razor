@@ -1,0 +1,53 @@
+@using LE.UI.Rcl.Features.AcademicRegistry.Common.Services
+@inject IAcademicPresentation Presentation
+
+<div class="st-table-scroll">
+    <MudTable Items="Sheet.Issued"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Version</MudTh>
+            <MudTh>Issued</MudTh>
+            <MudTh>Download</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                @context.Version
+                @if (context.Version == Sheet.Issued[0].Version)
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Text"
+                             Color="@(Sheet.IsOutOfDate ? Color.Warning : Color.Success)">@(Sheet.IsOutOfDate ? "Out Of Date" : "Current")</MudChip>
+                }
+            </MudTd>
+            <MudTd>@Presentation.FormatInstant(context.IssuedAt)</MudTd>
+            <MudTd>
+                @foreach (var(format, label)in Formats)
+                {
+                    <MudButton Variant="Variant.Text"
+                               Size="Size.Small"
+                               Disabled="Busy"
+                               OnClick="@(() => Download.InvokeAsync(new IssuedDownload(context.Version, format)))">@label</MudButton>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">Nothing issued yet.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+
+@code {
+    private static readonly (string Format, string Label)[] Formats = [("pdf", "PDF"), ("xlsx", "Excel"), ("csv", "University System (CSV)")];
+
+    [Parameter, EditorRequired]
+    public MarksheetResponse Sheet { get; set; } = default!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<IssuedDownload> Download { get; set; }
+}

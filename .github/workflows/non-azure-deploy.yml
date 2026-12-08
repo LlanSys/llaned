@@ -173,6 +173,7 @@ jobs:
           export ConnectionStrings__IntakeConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__GradingConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__ReviewConnection="$DESIGN_CONNECTION"
+          export ConnectionStrings__ReportingConnection="$DESIGN_CONNECTION"
           export ConnectionStrings__ControlPlaneConnection="$DESIGN_CONNECTION"
 
 
@@ -183,6 +184,7 @@ jobs:
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Intake${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-intake --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Grading${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-grading --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Review${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-review --configuration Release
+          dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context Reporting${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-reporting --configuration Release
           dotnet ef migrations bundle --project src/Backend/Persistence/LE.Persistence/LE.Persistence.csproj --startup-project src/Backend/Api/LE.Api/LE.Api.csproj --context ControlPlane${PROVIDER}DBContext --self-contained -r linux-x64 -o ./publish-migrations/efbundle-controlplane --configuration Release
 
       - name: Upload Migration Artifacts
@@ -230,6 +232,7 @@ jobs:
           export ConnectionStrings__IntakeConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__GradingConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__ReviewConnection="$TARGET_CONNECTION_STRING"
+          export ConnectionStrings__ReportingConnection="$TARGET_CONNECTION_STRING"
           export ConnectionStrings__DefaultConnection="$TARGET_CONNECTION_STRING"
 
           chmod +x ./db-migrations/efbundle-controlplane
@@ -240,6 +243,7 @@ jobs:
           chmod +x ./db-migrations/efbundle-intake
           chmod +x ./db-migrations/efbundle-grading
           chmod +x ./db-migrations/efbundle-review
+          chmod +x ./db-migrations/efbundle-reporting
 
           run_bundle() {
             local bundle="$1"
@@ -283,6 +287,7 @@ jobs:
           run_bundle efbundle-intake
           run_bundle efbundle-grading
           run_bundle efbundle-review
+          run_bundle efbundle-reporting
         env:
           DATABASE_PROVIDER: ${{ needs.build-migrations.outputs.database_provider }}
           POSTGRES_CONNECTION_STRING: ${{ secrets.POSTGRES_CONNECTION_STRING }}
