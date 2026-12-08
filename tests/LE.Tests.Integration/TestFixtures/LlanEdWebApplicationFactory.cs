@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
+using LE.Infrastructure.Features.ControlPlane.Provisioning;
 using LE.Application.Contracts.Interfaces.Common;
 using LE.Infrastructure.Features.Intake.Processing;
 using LE.Infrastructure.Features.Grading.Processing;
@@ -172,7 +173,8 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
                 && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker)
-                || item.ImplementationType == typeof(GradingWorker) || item.ImplementationType == typeof(SubmissionWindowWorker))).ToArray())
+                || item.ImplementationType == typeof(GradingWorker) || item.ImplementationType == typeof(SubmissionWindowWorker)
+                || item.ImplementationType == typeof(WorkspaceAdministratorAccessWorker))).ToArray())
             {
                 services.Remove(hosted);
             }

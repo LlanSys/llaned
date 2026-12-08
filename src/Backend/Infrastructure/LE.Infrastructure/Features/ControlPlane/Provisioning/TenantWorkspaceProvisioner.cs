@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using LE.Application.Features.ControlPlane.Modules;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
+using LE.Application.Features.IAM.Users;
 using LE.Domain.Features.ControlPlane.Contracts;
-using LE.Domain.Features.ControlPlane.Modules.Entities;
 using LE.Domain.Features.ControlPlane.Tenants.Entities;
 using LE.Domain.Features.ControlPlane.Tenants.Enums;
 using LE.Domain.Features.IAM.Users.Entities;
@@ -20,7 +20,8 @@ using LE.SharedKernel.Features.ControlPlane.Tenants.Dtos;
 namespace LE.Infrastructure.Features.ControlPlane.Provisioning;
 
 internal sealed partial class TenantWorkspaceProvisioner(
-    IControlPlaneUnitOfWork plane, IServiceScopeFactory scopes, TimeProvider timeProvider, IOptions<OrgSettings> hostSettings, ILogger<TenantWorkspaceProvisioner> logger) : ITenantWorkspaceProvisioner
+    IControlPlaneUnitOfWork plane, IServiceScopeFactory scopes, TimeProvider timeProvider, IOptions<OrgSettings> hostSettings,
+    IWorkspaceAdministratorAccess administratorAccess, ILogger<TenantWorkspaceProvisioner> logger) : ITenantWorkspaceProvisioner
 {
     public async Task<AppResponse<WorkspaceSetupResponse>> InitializeAsync(
         Guid tenantId, InitializeWorkspaceRequest? request, string actorId, CancellationToken cancellationToken)
@@ -120,7 +121,7 @@ internal sealed partial class TenantWorkspaceProvisioner(
         }
 
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
-        var role = await roles.FindByNameAsync("Tenant Administrator").ConfigureAwait(false);
+        var role = await roles.FindByNameAsync(RoleAccessRules.TenantAdministratorRole).ConfigureAwait(false);
         if (role is null)
         {
             var roleFactory = scope.ServiceProvider.GetRequiredService<IIamUnitOfWork>();
@@ -128,16 +129,14 @@ internal sealed partial class TenantWorkspaceProvisioner(
             {
                 Id = Guid.CreateVersion7().ToString(),
                 TenantId = tenantId,
-                Name = "Tenant Administrator",
-                TemplateKey = "iam-administrator",
+                Name = RoleAccessRules.TenantAdministratorRole,
+                TemplateKey = RoleAccessRules.TenantAdministratorTemplateKey,
                 TemplateVersion = 1
             };
             await roleFactory.ExecuteInTransactionAsync(async () =>
             {
                 Ensure(await roles.CreateAsync(newRole).ConfigureAwait(false));
-                foreach (var key in policy.Catalogue
-                    .Where(entry => entry.Kind == ModuleCatalogueKind.Permission && policy.EntryAvailable(entry))
-                    .Select(entry => entry.Key).Distinct(StringComparer.OrdinalIgnoreCase))
+                foreach (var key in policy.AvailablePermissionKeys)
                 {
                     Ensure(await roles.AddClaimAsync(newRole, new Claim("permission", key)).ConfigureAwait(false));
                 }
@@ -145,6 +144,10 @@ internal sealed partial class TenantWorkspaceProvisioner(
                 await roleFactory.CompleteAsync(cancellationToken).ConfigureAwait(false);
                 return true;
             }, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await administratorAccess.GrantAvailableAsync(tenantId, cancellationToken).ConfigureAwait(false);
         }
 
         tenant.CompleteWorkspaceSetup(leaseId, timeProvider.GetUtcNow());

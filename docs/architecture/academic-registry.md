@@ -70,8 +70,9 @@ The API and pages require the `academic-registry` module entitlement and these w
 | `rosters.import` | Enroll and withdraw students and import roster files |
 
 The `Academic Registrar` role template bundles all six plus IAM's `staff-directory.search` for the lecturer and
-head-of-department pickers; the Tenant Administrator template includes it with the other IAM permissions. The default seeded workspace has the module; grant it to other
-workspaces from the Control Panel.
+head-of-department pickers; the Tenant Administrator template includes it with the other IAM permissions. The default seeded workspace has the module.
+Give it to another workspace from Control Panel → Tenants → Manage modules; that workspace's Tenant Administrator then
+receives these permissions and can delegate them. See [module rollout](module-rollout.md).
 
 ## Roster CSV format
 

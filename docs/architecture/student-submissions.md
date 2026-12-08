@@ -110,6 +110,7 @@ pages, short checksum and the Late flag).
 | `Intake:Windows:PollSeconds` | `60` | 10 to 600. |
 
 Student sign-in codes use the existing email OTP settings and `IEmailService` (Mailpit locally). Existing workspaces
-need the `submissions` module assigned (the default workspace is seeded with it), and roles created from the Intake
+need the `submissions` module assigned (the default workspace is seeded with it; see
+[module rollout](module-rollout.md) for others), and roles created from the Intake
 Lecturer or Exams Clerk templates before this phase need the template re-applied (or `intake.windows` granted) to
 open windows.

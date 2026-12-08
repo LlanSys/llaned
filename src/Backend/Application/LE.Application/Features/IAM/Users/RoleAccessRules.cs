@@ -7,6 +7,9 @@ public static class RoleAccessRules
     public const string BootstrapRole = "System Administrator";
     public const string TenantAdministratorRole = "Tenant Administrator";
 
+    /// <summary>With the role name, identifies the role workspace setup owns. Copies of the template share only this key.</summary>
+    public const string TenantAdministratorTemplateKey = "iam-administrator";
+
     /// <summary>Assigned automatically to student accounts at sign-in; administrators never assign or edit it.</summary>
     public const string StudentRole = StudentAccountAccess.RoleName;
 
