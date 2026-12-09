@@ -358,15 +358,21 @@ public static class DependencyInjection
 
         AddDocumentTool<ISpreadsheetWriter>(services, settings => settings.Excel, DocumentProviders.IronXl,
             () => new OpenXmlSpreadsheetWriter(), key => new IronXlSpreadsheetWriter(key));
+
+        AddDocumentTool<IZipWriter>(services, settings => settings.Zip, DocumentProviders.IronZip,
+            () => new BuiltInZipWriter(), key => new IronZipWriter(key));
 #if IRON_TOOLS
         AddDocumentTool<IMarksheetPdfRenderer>(services, settings => settings.Pdf, DocumentProviders.IronPdf,
             () => new QuestPdfMarksheetRenderer(), key => new IronPdfMarksheetRenderer(key));
+        AddDocumentTool<IReportPdfRenderer>(services, settings => settings.Pdf, DocumentProviders.IronPdf,
+            () => new QuestPdfReportRenderer(), key => new IronPdfReportRenderer(key));
         AddDocumentTool<IScriptPageReader>(services, settings => settings.PdfRead, DocumentProviders.IronPdf,
             () => new PdfiumPageReader(), key => new IronPdfPageReader(key));
         AddDocumentTool<IQrReader>(services, settings => settings.QrRead, DocumentProviders.IronQr,
             () => new ZXingQrReader(), key => new IronQrReader(key));
 #else
         services.AddSingleton<IMarksheetPdfRenderer, QuestPdfMarksheetRenderer>();
+        services.AddSingleton<IReportPdfRenderer, QuestPdfReportRenderer>();
         services.AddSingleton<IScriptPageReader, PdfiumPageReader>();
         services.AddSingleton<IQrReader, ZXingQrReader>();
 #endif

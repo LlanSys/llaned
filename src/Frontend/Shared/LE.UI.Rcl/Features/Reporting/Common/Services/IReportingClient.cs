@@ -1,5 +1,6 @@
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Reporting.Marksheets.Dtos;
+using LE.SharedKernel.Features.Reporting.Reports.Dtos;
 using LE.SharedKernel.Features.Reporting.Settings.Dtos;
 
 namespace LE.UI.Rcl.Features.Reporting.Common.Services;
@@ -17,6 +18,18 @@ public interface IReportingClient
 
     /// <summary>Format is pdf, xlsx or csv. Without a version the file shows the current draft.</summary>
     Task<AppResponse<FileContentResponse>> GetFileAsync(Guid offeringId, string format, int? version, CancellationToken ct = default);
+
+    /// <summary>The latest issued marksheets in one ZIP. Format is pdf, xlsx or csv.</summary>
+    Task<AppResponse<FileContentResponse>> GetZipAsync(IReadOnlyCollection<Guid> offeringIds, string format, CancellationToken ct = default);
+
+    Task<AppResponse<ReportChoicesResponse>> GetReportChoicesAsync(CancellationToken ct = default);
+
+    Task<AppResponse<IReadOnlyList<ReportStudentResponse>>> FindStudentsAsync(string search, CancellationToken ct = default);
+
+    /// <summary>Format is pdf or xlsx.</summary>
+    Task<AppResponse<FileContentResponse>> GetConsolidatedAsync(Guid programmeId, Guid termId, string format, CancellationToken ct = default);
+
+    Task<AppResponse<FileContentResponse>> GetTranscriptAsync(Guid studentId, bool gradesOnly, CancellationToken ct = default);
 
     Task<AppResponse<ReportingSettingsResponse>> GetSettingsAsync(CancellationToken ct = default);
 

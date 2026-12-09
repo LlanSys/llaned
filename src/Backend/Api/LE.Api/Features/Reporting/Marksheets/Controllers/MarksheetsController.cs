@@ -42,6 +42,15 @@ public sealed class MarksheetsController(ISender sender) : BaseController
         return response is { IsSuccess: true, Data: { } file } ? File(file.Content, file.ContentType, file.FileName) : HandleResponse(response);
     }
 
+    /// <summary>The latest issued marksheets of the chosen offerings, in one ZIP.</summary>
+    [HttpGet("files/{format:regex(^(pdf|xlsx|csv)$)}")]
+    public async Task<IActionResult> Zip(string format, [FromQuery(Name = "offering")] IReadOnlyList<Guid> offerings, CancellationToken ct)
+    {
+        var query = new GetMarksheetZipQuery(ReportingClaims.Actor(User), offerings, Enum.Parse<MarksheetFileFormat>(format, ignoreCase: true));
+        var response = await sender.Send(query, ct).ConfigureAwait(false);
+        return response is { IsSuccess: true, Data: { } file } ? File(file.Content, file.ContentType, file.FileName) : HandleResponse(response);
+    }
+
     [HttpPost("{offeringId:guid}/issue")]
     [RequirePermission(ReportingAccess.Issue)]
     public async Task<IActionResult> Issue(Guid offeringId, [FromBody] IssueMarksheetRequest request, CancellationToken ct)

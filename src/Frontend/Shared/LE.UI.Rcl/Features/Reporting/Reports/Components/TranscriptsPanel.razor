@@ -1,0 +1,48 @@
+<MudTextField T="string"
+              Value="_search"
+              ValueChanged="SearchAsync"
+              Label="Search By Name Or Registration Number"
+              Variant="Variant.Outlined"
+              Margin="Margin.Dense"
+              DebounceInterval="300"
+              Immediate="true"
+              Clearable="true"
+              Class="my-2" />
+<div class="st-table-scroll">
+    <MudTable Items="_students"
+              Dense="true"
+              Elevation="0"
+              Loading="_loading"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Student</MudTh>
+            <MudTh>Programme</MudTh>
+            <MudTh>Transcript</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <strong>@context.FullName</strong>
+                <MudText Typo="Typo.caption"
+                         Class="d-block">@context.RegistrationNumber</MudText>
+            </MudTd>
+            <MudTd>@(context.ProgrammeName ?? "-")</MudTd>
+            <MudTd>
+                <MudButton Variant="Variant.Text"
+                           Size="Size.Small"
+                           Disabled="_busy"
+                           OnClick="@(() => DownloadAsync(context, false))">Marks And Grades</MudButton>
+                <MudButton Variant="Variant.Text"
+                           Size="Size.Small"
+                           Disabled="_busy"
+                           OnClick="@(() => DownloadAsync(context, true))">Grades Only</MudButton>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">@(_searched ? "No students found." : "Type at least two characters.")</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+@if (_students.Count == PageLimit)
+{
+    <MudText Typo="Typo.caption">Showing the first @PageLimit. Type more to narrow the list.</MudText>
+}

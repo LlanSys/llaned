@@ -15,6 +15,9 @@ public interface IRosterRepository
         int pageSize,
         CancellationToken cancellationToken);
 
+    /// <summary>The first students, by registration number, whose name or registration number contains the text.</summary>
+    Task<List<Student>> SearchStudentsAsync(string search, int take, CancellationToken cancellationToken);
+
     /// <summary>Tracked, non-archived students whose normalised registration numbers are listed.</summary>
     Task<List<Student>> FindStudentsForImportAsync(IReadOnlyCollection<string> registrationNumbers, CancellationToken cancellationToken);
 

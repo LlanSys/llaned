@@ -70,6 +70,7 @@ services:
       Documents__Pdf__Provider: ${APP_PDF_PROVIDER:-}
       Documents__PdfRead__Provider: ${APP_PDF_READ_PROVIDER:-}
       Documents__QrRead__Provider: ${APP_QR_READ_PROVIDER:-}
+      Documents__Zip__Provider: ${APP_ZIP_PROVIDER:-}
       Intake__Extraction__PreferTextLayer: ${APP_INTAKE_PREFER_TEXT_LAYER:-true}
       # Handwriting reader: Auto (IronOCR when licensed, then Azure, then Textract), or IronOcr, AzureDocumentIntelligence, AwsTextract.
       Intake__Extraction__Provider: ${APP_INTAKE_EXTRACTION_PROVIDER:-Auto}

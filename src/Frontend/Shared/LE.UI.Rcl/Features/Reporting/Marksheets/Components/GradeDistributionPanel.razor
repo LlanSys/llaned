@@ -1,0 +1,53 @@
+<div class="d-flex flex-wrap gap-6 my-3">
+    <div>
+        <MudText Typo="Typo.caption">Mean</MudText>
+        <MudText Typo="Typo.h6">@ReportingUi.Mark(Distribution.Mean)</MudText>
+    </div>
+    <div>
+        <MudText Typo="Typo.caption">Pass Rate</MudText>
+        <MudText Typo="Typo.h6">@(Distribution.PassRate is null ? "-" : $"{ReportingUi.Mark(Distribution.PassRate)}%")</MudText>
+    </div>
+    <div>
+        <MudText Typo="Typo.caption">With A Result</MudText>
+        <MudText Typo="Typo.h6">@Distribution.WithResult</MudText>
+    </div>
+    <div>
+        <MudText Typo="Typo.caption">Without A Result</MudText>
+        <MudText Typo="Typo.h6">@Distribution.WithoutResult</MudText>
+    </div>
+</div>
+<div class="st-table-scroll">
+    <MudTable Items="Distribution.Grades"
+              Dense="true"
+              Elevation="0"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh>Grade</MudTh>
+            <MudTh>Students</MudTh>
+            <MudTh Style="width: 60%">Share</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Grade</MudTd>
+            <MudTd>@context.Students</MudTd>
+            <MudTd>
+                <div class="d-flex align-center gap-3">
+                    <MudProgressLinear Value="Share(context)"
+                                       Color="Color.Primary"
+                                       Size="Size.Medium"
+                                       aria-label="@($"Grade {context.Grade}")" />
+                    <span style="min-width: 4em">@($"{Share(context):0.#}%")</span>
+                </div>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public GradeDistributionResponse Distribution { get; set; } = default!;
+
+    private double Share(GradeCountResponse grade)
+    {
+        return Distribution.WithResult == 0 ? 0 : 100.0 * grade.Students / Distribution.WithResult;
+    }
+}

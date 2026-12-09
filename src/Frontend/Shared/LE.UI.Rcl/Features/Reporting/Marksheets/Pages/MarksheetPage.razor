@@ -68,6 +68,9 @@
                     </div>
                     <MarksheetTable Sheet="_sheet" />
                 </MudTabPanel>
+                <MudTabPanel Text="Grades">
+                    <GradeDistributionPanel Distribution="_sheet.Distribution" />
+                </MudTabPanel>
                 <MudTabPanel Text="Exams And Weights">
                     <MarksheetRulesPanel Sheet="_sheet"
                                          Busy="_busy"

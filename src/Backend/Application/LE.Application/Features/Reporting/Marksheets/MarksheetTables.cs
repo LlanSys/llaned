@@ -81,11 +81,7 @@ public static class MarksheetTables
     public static IReadOnlyList<string> Summary(MarksheetResults results)
     {
         ArgumentNullException.ThrowIfNull(results);
-        var grades = results.Rows.Where(row => row.Grade is not null).GroupBy(row => row.Grade!).ToDictionary(group => group.Key, group => group.Count());
-
-        // Highest grade first, following the scales the students were graded on.
-        var order = results.Scales.SelectMany(scale => scale.Bands).OrderByDescending(band => band.MinMark).Select(band => band.Grade).Distinct();
-        var counts = order.Where(grades.ContainsKey).Select(grade => $"{grade}: {grades[grade]}").ToList();
+        var counts = GradeDistribution.Of(results).Grades.Where(item => item.Students > 0).Select(item => $"{item.Grade}: {item.Students}").ToList();
         var ungraded = results.Rows.Count(row => row.Grade is null);
 
         if (ungraded > 0)

@@ -173,7 +173,8 @@ internal sealed class MarksheetHandler(IReportingUnitOfWork unit, ISender sender
             results.Rows.Select(row => new MarksheetRowResponse(row.RegistrationNumber, row.FullName, row.Cat, row.Exam, row.Supplementary, row.Total,
                 row.Grade, row.Status, row.Note)).ToList(),
             fingerprint, issued.Select(item => new IssuedMarksheetResponse(item.Version, item.IssuedAt)).ToList(),
-            issued.Count > 0 && issued[0].Fingerprint != fingerprint, ReportingAccessRules.CanIssue(actor, offering), actor.CanChangeSettings);
+            issued.Count > 0 && issued[0].Fingerprint != fingerprint, ReportingAccessRules.CanIssue(actor, offering), actor.CanChangeSettings,
+            GradeDistribution.Of(results));
     }
 
     private static WeightingResponse? OwnWeighting(WeightingRule? rule, OfferingAccessResponse offering)

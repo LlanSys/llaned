@@ -142,30 +142,8 @@ public partial class MarksheetPage
     private async Task DownloadAsync(string format, int? version)
     {
         _busy = true;
-
-        try
-        {
-            var response = await Client.GetFileAsync(OfferingId, format, version);
-
-            if (!response.IsSuccess || response.Data is null)
-            {
-                Snackbar.Add(ReportingUi.Message(response, "The file could not be prepared. Please try again."), Severity.Error);
-                return;
-            }
-
-            var name = $"{_sheet?.CourseCode} {_sheet?.TermName} {_sheet?.GroupCode} {(version is null ? "draft" : $"v{version}")}.{format}";
-            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/documentDownload.js");
-            using var stream = new MemoryStream(response.Data.Content, writable: false);
-            using var reference = new DotNetStreamReference(stream);
-            await module.InvokeVoidAsync("download", name.Replace('/', '-'), response.Data.ContentType, reference);
-        }
-        catch (JSException)
-        {
-            Snackbar.Add("The download could not start. Please try again.", Severity.Error);
-        }
-        finally
-        {
-            _busy = false;
-        }
+        var name = $"{_sheet?.CourseCode} {_sheet?.TermName} {_sheet?.GroupCode} {(version is null ? "draft" : $"v{version}")}.{format}";
+        await ReportingDownload.SaveAsync(JS, Snackbar, await Client.GetFileAsync(OfferingId, format, version), name);
+        _busy = false;
     }
 }

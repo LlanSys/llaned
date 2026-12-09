@@ -39,6 +39,24 @@ request carries the fingerprint (a SHA-256 of the results) of what the user saw;
 The CSV columns are RegistrationNumber, FullName, CourseCode, Term, Group, Cat, Exam, Total, Grade and Status. CSV text
 that starts like a formula gets a leading apostrophe; Excel text is written as inline strings, which never run.
 
+Choosing several issued marksheets downloads their latest versions as one ZIP, 50 at most.
+
+## Reports
+
+The marksheet screen's **Grades** tab shows a draft's students per grade, mean and pass rate. The mean and pass rate leave
+out students without a result.
+
+Two reports cover several courses. They use each offering's latest issued marksheet, so a draft mark never appears.
+
+| Report | Covers | Files |
+|---|---|---|
+| Consolidated marksheet | A programme's students and all their courses in a term | PDF, Excel |
+| Transcript | All of a student's issued results; marks and grades, or grades only | PDF |
+
+Issued marksheets hold registration numbers, which never change, so students are matched by them. On a consolidated
+marksheet, a course with nothing issued for the student says "Not issued", and results in two groups of one course say
+"Unclear". A transcript leaves out a course the student withdrew from without a result.
+
 ## Links to other contexts
 
 Reporting reads the others through named queries; none depends on Reporting. A failed read is an error, never a missing
@@ -50,6 +68,7 @@ mark.
 | Assessment | `GetPublishedExamsForIntakeQuery` | Exams and their kinds |
 | AcademicRegistry | `GetOfferingAccessQuery`, `GetStaffOfferingsQuery` | Row-level access and the list |
 | AcademicRegistry | `GetOfferingForReportingQuery`, `GetReportingTargetsQuery` | Students and their programmes; settings choices |
+| AcademicRegistry | `GetReportChoicesForReportingQuery`, `GetProgrammeTermForReportingQuery`, `GetStudentRecordForReportingQuery`, `FindStudentsForReportingQuery` | Reports across courses |
 | ControlPlane | `ResolveWorkspaceQuery` | The university's name |
 
 `ReportingDBContext` holds only settings, exclusions and issued copies. `ReportingConnection` overrides the default
@@ -63,7 +82,7 @@ Module `reporting`, pages `/reporting/marksheets` and `/reporting/settings`.
 |---|---|
 | `reporting.view` | Marksheets of offerings the user lectures, or of the department they head |
 | `reporting.issue` | The Lead issues and chooses which exams count; also needs `reporting.view` |
-| `reporting.manage-all` | Every offering, for the permissions the user holds |
+| `reporting.manage-all` | Every offering, for the permissions the user holds; consolidated marksheets and transcripts |
 | `reporting.settings` | Weights and grade scales |
 
 Marksheets the user cannot see are not found. `GrantReportingToMarkingRoles` gives existing roles these permissions in
@@ -79,6 +98,10 @@ the default workspace, the only one that has the module when the migration runs.
 | `POST marksheets/{offeringId}/issue` | Issue what the user saw |
 | `PUT marksheets/{offeringId}/exams/{examId}` | Count an exam or leave it out |
 | `GET marksheets/{offeringId}/files/{pdf, xlsx or csv}?issue=` | A file; without `issue`, the draft |
+| `GET marksheets/files/{pdf, xlsx or csv}?offering=&offering=` | The latest issued marksheets as a ZIP |
+| `GET reports/choices`, `GET reports/students?search=` | What a report can be for |
+| `GET reports/consolidated/{programmeId}/{termId}/{pdf or xlsx}` | A consolidated marksheet |
+| `GET reports/transcripts/{studentId}?gradesOnly=` | A transcript |
 | `GET settings`, `PUT` and `DELETE` on `settings/weights` and `settings/scales` | Settings |
 
 Breaking a rule is 422 and a stale save 409.
@@ -87,4 +110,6 @@ Breaking a rule is 422 and a stale save 409.
 
 - Special exams (a first sitting on another date) are not covered.
 - An exam withdrawn from publication stops counting.
-- Not built yet: consolidated marksheets, transcripts, grade distributions and ZIP downloads (the next pull request), and university-specific file layouts.
+- Year of study is not recorded, so a consolidated marksheet covers the whole programme.
+- A consolidated marksheet uses the programme a student is on now, not the one they were on in that term.
+- Not built yet: university-specific file layouts.

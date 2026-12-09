@@ -21,7 +21,11 @@ public sealed class RosterRepository(AcademicRegistryDBContext dbContext) : IRos
             from enrollment in dbContext.Enrollments.AsNoTracking()
             join student in dbContext.Students.AsNoTracking() on enrollment.StudentId equals student.Id
             where enrollment.OfferingId == offeringId
-            select new { enrollment, student };
+            select new
+            {
+                enrollment,
+                student
+            };
 
         if (status is { } wanted)
         {
@@ -54,6 +58,20 @@ public sealed class RosterRepository(AcademicRegistryDBContext dbContext) : IRos
             .ConfigureAwait(false);
 
         return (items, total);
+    }
+
+    public async Task<List<Student>> SearchStudentsAsync(string search, int take, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(search);
+        var text = search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+        var term = $"%{text}%";
+        return await dbContext.Students.AsNoTracking()
+            .Where(student => EF.Functions.ILike(student.RegistrationNumber, term, "\\") || EF.Functions.ILike(student.FullName, term, "\\"))
+            .OrderBy(student => student.RegistrationNumber)
+            .ThenBy(student => student.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<List<Student>> FindStudentsForImportAsync(

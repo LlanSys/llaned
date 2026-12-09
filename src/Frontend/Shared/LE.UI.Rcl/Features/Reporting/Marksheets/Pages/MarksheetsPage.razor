@@ -7,83 +7,31 @@
               Elevation="0">
         <div class="panel-heading">
             <h2>Marksheets</h2>
-            <MudIconButton Icon="@Icons.Material.Filled.Refresh"
-                           Size="Size.Small"
-                           title="Refresh"
-                           OnClick="LoadAsync" />
         </div>
-        <div class="d-flex flex-wrap gap-2 mb-2">
-            <MudTextField T="string"
-                          Value="_search"
-                          ValueChanged="Search"
-                          Label="Search Courses"
-                          Variant="Variant.Outlined"
-                          Margin="Margin.Dense"
-                          Immediate="true"
-                          Clearable="true" />
-            <MudSelect T="Guid?"
-                       Value="_termId"
-                       ValueChanged="FilterTerm"
-                       Label="Term"
-                       Placeholder="All terms"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Clearable="true">
-                @foreach (var term in _items.DistinctBy(item => item.TermId))
-                {
-                    <MudSelectItem T="Guid?"
-                                   Value="@term.TermId">@term.TermName</MudSelectItem>
-                }
-            </MudSelect>
-        </div>
-        <div class="st-table-scroll">
-            <MudTable Items="PageItems"
-                      Dense="true"
-                      Elevation="0"
-                      Loading="_loading"
-                      Breakpoint="Breakpoint.None">
-                <HeaderContent>
-                    <MudTh>Course</MudTh>
-                    <MudTh>Term</MudTh>
-                    <MudTh>Group</MudTh>
-                    <MudTh>Issued</MudTh>
-                    <MudTh Class="st-actions-column">Actions</MudTh>
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd>
-                        <strong>@context.CourseCode</strong>
-                        <MudText Typo="Typo.caption"
-                                 Class="d-block">@context.CourseTitle</MudText>
-                    </MudTd>
-                    <MudTd>@context.TermName</MudTd>
-                    <MudTd>@context.GroupCode</MudTd>
-                    <MudTd>
-                        @if (context is { IssuedVersion: { } version, IssuedAt: { } issuedAt })
-                        {
-                            @($"Version {version}")
-                            <MudText Typo="Typo.caption"
-                                     Class="d-block">@Presentation.FormatInstant(issuedAt)</MudText>
-                        }
-                        else
-                        {
-                            @("Not issued")
-                        }
-                    </MudTd>
-                    <MudTd Class="st-actions-column">
-                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                                       Size="Size.Small"
-                                       title="Open"
-                                       Href="@($"/reporting/marksheets/{context.OfferingId}")" />
-                    </MudTd>
-                </RowTemplate>
-                <NoRecordsContent>
-                    <MudText Class="pa-3">No courses to show.</MudText>
-                </NoRecordsContent>
-            </MudTable>
-        </div>
-        <AcademicPager Page="_page"
-                       PageSize="ReportingUi.PageSize"
-                       TotalRecords="_filtered.Count"
-                       PageChanged="@(page => _page = page)" />
+        @if (_choices is null)
+        {
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        }
+        else if (_choices.CanReport)
+        {
+            <MudTabs Rounded="true"
+                     Elevation="0"
+                     KeepPanelsAlive="true">
+                <MudTabPanel Text="Courses">
+                    <CourseMarksheetsPanel />
+                </MudTabPanel>
+                <MudTabPanel Text="Programmes">
+                    <ConsolidatedPanel Choices="_choices" />
+                </MudTabPanel>
+                <MudTabPanel Text="Transcripts">
+                    <TranscriptsPanel />
+                </MudTabPanel>
+            </MudTabs>
+        }
+        else
+        {
+            <CourseMarksheetsPanel />
+        }
     </MudPaper>
 </section>

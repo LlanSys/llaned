@@ -1,0 +1,41 @@
+<MudText Typo="Typo.body2"
+         Class="my-2">All issued results for one programme and term.</MudText>
+<div class="d-flex flex-wrap align-center gap-2 mb-2">
+    <MudSelect T="Guid?"
+               @bind-Value="_programmeId"
+               Label="Programme"
+               Variant="Variant.Outlined"
+               Margin="Margin.Dense">
+        @foreach (var item in Choices.Programmes)
+        {
+            <MudSelectItem T="Guid?"
+                           Value="@item.Id">@item.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="Guid?"
+               @bind-Value="_termId"
+               Label="Term"
+               Variant="Variant.Outlined"
+               Margin="Margin.Dense">
+        @foreach (var item in Choices.Terms)
+        {
+            <MudSelectItem T="Guid?"
+                           Value="@item.Id">@item.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudButton Variant="Variant.Outlined"
+               Size="Size.Small"
+               StartIcon="@Icons.Material.Filled.PictureAsPdf"
+               Disabled="@(!CanDownload)"
+               OnClick="@(() => DownloadAsync("pdf"))">PDF</MudButton>
+    <MudButton Variant="Variant.Outlined"
+               Size="Size.Small"
+               StartIcon="@Icons.Material.Filled.TableView"
+               Disabled="@(!CanDownload)"
+               OnClick="@(() => DownloadAsync("xlsx"))">Excel</MudButton>
+</div>
+@if (_busy)
+{
+    <MudProgressLinear Indeterminate="true"
+                       Color="Color.Success" />
+}

@@ -16,7 +16,7 @@ Intake adds PDFtoImage (PDFium rasterising through bblanchon PDFium and SkiaShar
 
 Grading adds the official Anthropic C# SDK (`Anthropic`) with its `Anthropic.Bedrock` (Bedrock Mantle client) and `Anthropic.Foundry` packages, `AWSSDK.BedrockRuntime` (Nova through the Converse API) and `AWSSDK.Textract` (an extra Intake reader). Keep the AWSSDK packages on the shared 4.x family. `AWSSDK.Textract` stays on 4.0.100.24, the last release without `AWSSDK.Extensions.CborProtocol`: later releases require `System.Formats.Cbor` 11.x, which conflicts with the reviewed 9.0.x CBOR pin and the .NET 10 package policy. `Anthropic.Bedrock` sets the minimum `Anthropic` version, so update the three Anthropic packages together.
 
-Reporting adds DocumentFormat.OpenXml (Microsoft's Open XML SDK, MIT) to write Excel files. ClosedXML was not usable: it needs SixLabors.Fonts below 3.0 and IronOCR's graph needs 3.2 or later. IronXL is always referenced; IronPDF and IronQR only with `IncludeIronTools=true`, because they add hundreds of megabytes (see [document providers](../architecture/document-providers.md)).
+Reporting adds DocumentFormat.OpenXml (Microsoft's Open XML SDK, MIT) to write Excel files. ClosedXML was not usable: it needs SixLabors.Fonts below 3.0 and IronOCR's graph needs 3.2 or later. IronXL and IronZIP are always referenced; IronPDF and IronQR only with `IncludeIronTools=true`, because they add hundreds of megabytes (see [document providers](../architecture/document-providers.md)).
 
 ## Restore and verify
 
