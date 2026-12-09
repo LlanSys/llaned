@@ -9,14 +9,16 @@ namespace LE.Tests.Unit.Features.Intake;
 /// rendered, or the handwriting reader sees blank answer lines.
 /// </summary>
 [Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
-public sealed class InkAnnotationRenderingTests
+public class InkAnnotationRenderingTests
 {
+    private protected virtual IScriptPageReader Pages { get; } = new PdfiumPageReader();
+
     [Fact]
     public void InkAnnotationsAreDrawnOnTheRenderedPage()
     {
         var pdf = PageWithOnlyAnInkStroke();
 
-        var (gray, width, height) = Assert.Single(ScriptPdfReader.RenderGray(pdf, 72, 40));
+        var (gray, width, height) = Assert.Single(Pages.Render(pdf, 72, 40));
 
         // The stroke runs across y = 100 from the top (page y = 100 of 200); the page content itself is empty.
         var row = height / 2;

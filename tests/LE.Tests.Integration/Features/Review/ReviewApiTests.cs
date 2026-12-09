@@ -5,6 +5,7 @@ using System.Text.Json;
 using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Contracts;
+using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Persistence.Features.Review.DataContext;
 using LE.SharedKernel.Dtos.Common;
@@ -472,7 +473,7 @@ public sealed class ReviewApiTests(LlanEdWebApplicationFactory factory)
     private List<byte[]> SplitByStudent(byte[] booklets)
     {
         var signer = factory.Services.GetRequiredService<IBookletQrSigner>();
-        var pages = new ScriptPdfReader().Read(booklets, 150, 500);
+        var pages = new ScriptPdfReader(new PdfiumPageReader(), new ZXingQrReader()).Read(booklets, 150, 500);
         var groups = new List<List<int>>();
 
         foreach (var page in pages)

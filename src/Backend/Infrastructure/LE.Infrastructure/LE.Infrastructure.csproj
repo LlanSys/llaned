@@ -22,6 +22,7 @@
     <PackageReference Include="Azure.Security.KeyVault.Secrets" />
     <PackageReference Include="Azure.Storage.Blobs" />
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="IronXL.Excel" />
     <PackageReference Include="PDFtoImage" />
     <PackageReference Include="Fido2.AspNet" />
     <PackageReference Include="MailKit" />
@@ -68,6 +69,26 @@
   </ItemGroup>
   <ItemGroup Condition="'$([MSBuild]::IsOSPlatform(`Linux`))' != 'true'">
     <PackageReference Include="IronOcr" />
+  </ItemGroup>
+
+  <!-- IronPDF (Chromium) and IronQR (machine-learning models) add hundreds of megabytes, so only a build that asks gets them. -->
+  <PropertyGroup Condition="'$(IncludeIronTools)' == 'true'">
+    <DefineConstants>$(DefineConstants);IRON_TOOLS</DefineConstants>
+  </PropertyGroup>
+  <!-- IronPDF adds its namespace to every file, which clashes with the other PDF and Iron libraries. -->
+  <ItemGroup Condition="'$(IncludeIronTools)' == 'true'">
+    <Using Remove="IronPdf" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IncludeIronTools)' != 'true'">
+    <Compile Remove="Features\Documents\IronTools\**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IncludeIronTools)' == 'true' And '$([MSBuild]::IsOSPlatform(`Linux`))' == 'true'">
+    <PackageReference Include="IronPdf.Linux" />
+    <PackageReference Include="IronQR.Linux" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IncludeIronTools)' == 'true' And '$([MSBuild]::IsOSPlatform(`Linux`))' != 'true'">
+    <PackageReference Include="IronPdf" />
+    <PackageReference Include="IronQR" />
   </ItemGroup>
 
   <ItemGroup>

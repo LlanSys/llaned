@@ -59,6 +59,7 @@ When a Key Vault belongs to an isolated stamp, keep secret names simple and alig
 | Response compression | ASP.NET Core ResponseCompression | `ResponseCompression:Enabled`, `ResponseCompression:EnableForHttps` | Implemented |
 | Feature flags | Configuration-backed feature gate | `FeatureFlags:Provider`, `FeatureFlags:Flags` | Implemented; fail-closed by default |
 | SignalR | Authenticated notification hub | `/hubs/notifications` | Implemented baseline |
+| Document tools | Built-in tools, or Iron Software's ([document providers](../architecture/document-providers.md)) | `Documents` | Implemented |
 | Reporting | QuestPDF via reporting abstraction | `Reporting:QuestPdf:License` | Implemented baseline |
 | Payments | Payment gateway abstraction with NoOp, Stripe, and M-Pesa adapters | `Payments:Provider`, `Payments:Stripe:*`, `Payments:Mpesa:*` | Code-wired; provider credentials/callback smoke tests are environment-specific certification |
 | Entra ID SSO | Multi-tenant corporate OIDC sign-in | `EntraId:Enabled`, `EntraId:ClientId`, `EntraId:ClientSecret` (one multi-tenant app; no tenant ID) | Per-directory issuer validation, `tid`+`oid` identity keys, workspace directory bindings, protected state and one-use exchanges implemented; live provider acceptance is environment-specific |

@@ -87,5 +87,4 @@ Breaking a rule is 422 and a stale save 409.
 
 - Special exams (a first sitting on another date) are not covered.
 - An exam withdrawn from publication stops counting.
-- Not built yet: Iron tools as options, consolidated marksheets, transcripts, grade distributions and ZIP downloads (the
-  next two pull requests), and university-specific file layouts.
+- Not built yet: consolidated marksheets, transcripts, grade distributions and ZIP downloads (the next pull request), and university-specific file layouts.

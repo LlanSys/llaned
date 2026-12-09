@@ -3,6 +3,7 @@ using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Application.Features.Intake.Contracts;
 using LE.Domain.Features.Assessment.Questions.Enums;
 using LE.Infrastructure.Configuration;
+using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Assessment.Booklets;
 using LE.Infrastructure.Features.Intake.Extraction;
 using LE.Infrastructure.Features.Intake.Reading;
@@ -14,8 +15,12 @@ namespace LE.Tests.Unit.Features.Intake;
 
 /// <summary>Phase 2 follow-ups proved end to end: booklet QR codes decode from a rendered PDF, and answer space grows with marks.</summary>
 [Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
-public sealed class BookletReadingTests
+public class BookletReadingTests
 {
+    private protected virtual IScriptPageReader Pages { get; } = new PdfiumPageReader();
+
+    private protected virtual IQrReader Qr { get; } = new ZXingQrReader();
+
     private static readonly HmacBookletQrSigner Signer = new(Options.Create(new AssessmentBookletSettings
     {
         QrSigningKey = "unit-test-booklet-signing-key-0123456789"
@@ -40,7 +45,7 @@ public sealed class BookletReadingTests
         var (document, students) = Booklet();
         var pdf = new QuestPdfBookletRenderer(Signer).Render(document);
 
-        var pages = new ScriptPdfReader().Read(pdf, 200, 40);
+        var pages = new ScriptPdfReader(Pages, Qr).Read(pdf, 200, 40);
 
         Assert.True(pages.Count >= 4);
         var payloads = pages.Select(page => page.QrText is null ? null : Signer.Verify(page.QrText)).ToList();
@@ -66,7 +71,7 @@ public sealed class BookletReadingTests
             Students = [document.Students[0]]
         });
 
-        var pages = new ScriptPdfReader().Read(pdf, 100, 40);
+        var pages = new ScriptPdfReader(Pages, Qr).Read(pdf, 100, 40);
         var anchors = new List<ExamAnchorResponse>
         {
             new(Guid.Empty, null, "", "", "Section A", "Section", false, 0, []),
