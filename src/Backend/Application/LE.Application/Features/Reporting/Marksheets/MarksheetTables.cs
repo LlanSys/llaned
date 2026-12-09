@@ -64,6 +64,43 @@ public static class MarksheetTables
         return $"{string.Join(", ", bands)}; pass mark {scale.PassMark}";
     }
 
+    public static IReadOnlyList<string> Signatories { get; } = ["Examiner", "Department Chair", "External Examiner"];
+
+    public static string Mark(decimal? value)
+    {
+        return value is null ? "-" : Number(value);
+    }
+
+    public static string Footer(MarksheetDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return document.Version is { } version ? $"Version {version} · Issued {document.IssuedOn}" : "Draft: not for official use";
+    }
+
+    /// <summary>Students per grade, the exams counted and the scales used, a line each.</summary>
+    public static IReadOnlyList<string> Summary(MarksheetResults results)
+    {
+        ArgumentNullException.ThrowIfNull(results);
+        var grades = results.Rows.Where(row => row.Grade is not null).GroupBy(row => row.Grade!).ToDictionary(group => group.Key, group => group.Count());
+
+        // Highest grade first, following the scales the students were graded on.
+        var order = results.Scales.SelectMany(scale => scale.Bands).OrderByDescending(band => band.MinMark).Select(band => band.Grade).Distinct();
+        var counts = order.Where(grades.ContainsKey).Select(grade => $"{grade}: {grades[grade]}").ToList();
+        var ungraded = results.Rows.Count(row => row.Grade is null);
+
+        if (ungraded > 0)
+        {
+            counts.Add($"No grade: {ungraded}");
+        }
+
+        return
+        [
+            $"Students: {results.Rows.Count}   {string.Join("   ", counts)}",
+            $"Exams counted: {string.Join(", ", results.Exams.Select(exam => exam.Title))}",
+            .. results.Scales.Select(scale => $"Grades ({scale.Name}): {Describe(scale)}")
+        ];
+    }
+
     private static string Number(decimal? value)
     {
         return value?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty;

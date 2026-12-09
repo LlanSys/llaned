@@ -98,10 +98,10 @@ internal sealed class Evaluator(EvaluationOptions options)
 
     private static List<GradingPageImage> Render(byte[] pdf, int maxEdge)
     {
-        return ScriptPdfReader.RenderGray(pdf, 200, 60)
+        return new PdfiumPageReader().Render(pdf, 200, 60)
             .Select((page, index) =>
             {
-                var fitted = GrayImageScaler.FitWithin(new GrayImage(page.Gray, page.Width, page.Height), maxEdge);
+                var fitted = GrayImageScaler.FitWithin(page, maxEdge);
                 return new GradingPageImage(index + 1, PngEncoder.EncodeGray(fitted.Pixels, fitted.Width, fitted.Height), fitted.Width, fitted.Height);
             })
             .ToList();

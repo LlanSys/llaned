@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Intake.Reading;
 
 namespace LE.Tests.Unit.Features.Intake;
@@ -10,12 +11,14 @@ namespace LE.Tests.Unit.Features.Intake;
 /// questions and the script would be graded as blank.
 /// </summary>
 [Collection(LE.Tests.Unit.TestFixtures.NativePdfCollection.Name)]
-public sealed class InkPageTextLayerTests
+public class InkPageTextLayerTests
 {
+    private protected virtual IScriptPageReader Pages { get; } = new PdfiumPageReader();
+
     [Fact]
     public void APrintedPageWithInkReportsNoTextLayer()
     {
-        var page = Assert.Single(new ScriptPdfReader().Read(PrintedPage(withInk: true), 72, 40));
+        var page = Assert.Single(new ScriptPdfReader(Pages, new ZXingQrReader()).Read(PrintedPage(withInk: true), 72, 40));
 
         Assert.Null(page.TextLayer);
     }
@@ -23,7 +26,7 @@ public sealed class InkPageTextLayerTests
     [Fact]
     public void APrintedPageWithoutInkKeepsItsTextLayer()
     {
-        var page = Assert.Single(new ScriptPdfReader().Read(PrintedPage(withInk: false), 72, 40));
+        var page = Assert.Single(new ScriptPdfReader(Pages, new ZXingQrReader()).Read(PrintedPage(withInk: false), 72, 40));
 
         Assert.Contains("Define a stable sorting algorithm", page.TextLayer, StringComparison.Ordinal);
     }

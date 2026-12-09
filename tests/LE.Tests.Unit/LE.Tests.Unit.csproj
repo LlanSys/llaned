@@ -9,6 +9,11 @@
     <NoWarn>$(NoWarn);CA2007</NoWarn>
   </PropertyGroup>
 
+  <!-- Tests of the Iron tools; see LE.Infrastructure.csproj. -->
+  <ItemGroup Condition="'$(IncludeIronTools)' != 'true'">
+    <Compile Remove="Features\Documents\IronTools\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Application.Features.Intake.Contracts;
+using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.AcademicRegistry;
@@ -200,7 +201,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
     private List<(Guid Student, byte[] Pdf)> SplitByStudent(byte[] booklets)
     {
         var signer = factory.Services.GetRequiredService<IBookletQrSigner>();
-        var pages = new ScriptPdfReader().Read(booklets, 150, 500);
+        var pages = new ScriptPdfReader(new PdfiumPageReader(), new ZXingQrReader()).Read(booklets, 150, 500);
         var groups = new List<(Guid Student, List<int> Pages)>();
 
         foreach (var page in pages)

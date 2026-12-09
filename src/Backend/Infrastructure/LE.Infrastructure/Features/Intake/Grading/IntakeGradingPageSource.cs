@@ -11,11 +11,12 @@ namespace LE.Infrastructure.Features.Intake.Grading;
 
 /// <summary>
 /// Intake's page images for grading, downscaled to Grading:MaxImageEdge. A page whose stored image is missing or
-/// unreadable is rendered again from the original PDF (whose checksum must still match); PDFium rendering stays
+/// unreadable is rendered again from the original PDF (whose checksum must still match); rendering stays
 /// behind the reader's lock.
 /// </summary>
 internal sealed partial class IntakeGradingPageSource(
     IIntakeScriptStorage storage,
+    IScriptPageReader pageReader,
     IOptions<GradingSettings> gradingOptions,
     IOptions<IntakeSettings> intakeOptions,
     IOptions<IntakeScriptSettings> scriptOptions,
@@ -29,7 +30,7 @@ internal sealed partial class IntakeGradingPageSource(
             : Enumerable.Range(1, Math.Max(0, script.PageCount)).ToList();
 
         var images = new List<GradingPageImage>();
-        List<GrayImage>? rendered = null;
+        IReadOnlyList<GrayImage>? rendered = null;
 
         foreach (var number in numbers.Take(scriptOptions.Value.MaxPages))
         {
@@ -90,7 +91,7 @@ internal sealed partial class IntakeGradingPageSource(
     }
 
     /// <summary>Renders every page from the original once its size and checksum still match; empty when it does not.</summary>
-    private async Task<List<GrayImage>> RenderAsync(ScriptForGrading script, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<GrayImage>> RenderAsync(ScriptForGrading script, CancellationToken cancellationToken)
     {
         var pdf = await ReadAsync(script.OriginalKey, scriptOptions.Value.MaxFileBytes, cancellationToken).ConfigureAwait(false);
 
@@ -101,9 +102,7 @@ internal sealed partial class IntakeGradingPageSource(
             return [];
         }
 
-        return ScriptPdfReader.RenderGray(pdf, intakeOptions.Value.Extraction.RenderDpi, scriptOptions.Value.MaxPages)
-            .Select(page => new GrayImage(page.Gray, page.Width, page.Height))
-            .ToList();
+        return pageReader.Render(pdf, intakeOptions.Value.Extraction.RenderDpi, scriptOptions.Value.MaxPages);
     }
 
     private async Task<byte[]?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken)

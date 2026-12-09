@@ -8,6 +8,7 @@ using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Contracts;
 using LE.Domain.Features.Intake.Scripts.Entities;
 using LE.Domain.Shared.Contracts.Common;
+using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
@@ -183,7 +184,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
 
         var janeBooklet = await jane.GetByteArrayAsync($"{StudentRoot}/{window.Summary.Id}/booklet");
         var signer = factory.Services.GetRequiredService<IBookletQrSigner>();
-        Assert.All(new ScriptPdfReader().Read(janeBooklet, 150, 50), page => Assert.Equal(students["WIN/001"], signer.Verify(page.QrText ?? string.Empty)!.StudentId));
+        Assert.All(new ScriptPdfReader(new PdfiumPageReader(), new ZXingQrReader()).Read(janeBooklet, 150, 50), page => Assert.Equal(students["WIN/001"], signer.Verify(page.QrText ?? string.Empty)!.StudentId));
 
         var first = await UploadAsync(jane, window.Summary.Id, janeBooklet, "jane-booklet.pdf");
         Assert.Equal("Received", first.Status);
