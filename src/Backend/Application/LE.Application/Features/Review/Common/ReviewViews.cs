@@ -6,6 +6,7 @@ using LE.Application.Features.Intake.Review;
 using LE.Domain.Features.Review.Batches.Entities;
 using LE.Domain.Features.Review.Batches.Enums;
 using LE.Domain.Features.Review.Contracts;
+using LE.Domain.Features.Review.Offline.Enums;
 using LE.Domain.Features.Review.Scripts.Entities;
 using LE.Domain.Features.Review.Scripts.Enums;
 using LE.SharedKernel.Dtos.Common;
@@ -205,8 +206,17 @@ internal static class ReviewViews
         var summary = Summary(review, offering, titles.GetValueOrDefault(review.ExamId), sittings.GetValueOrDefault(review.BatchId), actor,
             review.IsContributor(actor.UserId), scripts.Count, scripts.Count(script => script.IsApproved), scripts.Count(script => script.UnsettledFlagCount > 0));
 
+        // Copies held on devices: collected, and either active or expired with changes still to sync.
+        var copies = await unit.OfflineCheckouts.ListAsync(query => query.Where(checkout => checkout.BatchReviewId == review.Id && checkout.DeviceId != null
+            && (checkout.Status == OfflineCheckoutStatus.Active || checkout.Status == OfflineCheckoutStatus.Expired)).Select(checkout => checkout.UserId),
+            cancellationToken).ConfigureAwait(false);
+
         return new ReviewBatchDetailResponse(summary, ReviewOutcome.VersionOf(review), review.ReturnComment, rows, flagged, moderation,
-            Permissions(review, offering, actor));
+            Permissions(review, offering, actor))
+        {
+            OfflineCopies = copies.Count,
+            MyOfflineCopies = copies.Count(userId => string.Equals(userId, actor.UserId, StringComparison.OrdinalIgnoreCase))
+        };
     }
 
     public static async Task<ReviewScriptDetailResponse> ScriptDetailAsync(
@@ -218,12 +228,31 @@ internal static class ReviewViews
         ReviewActor actor,
         CancellationToken cancellationToken)
     {
-        var current = (await sender.Send(new GetGradesForReviewQuery(review.BatchId, [script.ScriptId]), cancellationToken).ConfigureAwait(false)).Data?.Grades
-            .FirstOrDefault(grade => grade.ScriptId == script.ScriptId);
+        var details = await ScriptDetailsAsync(unit, sender, [script], review, offering, actor, cancellationToken).ConfigureAwait(false);
+        return details[0];
+    }
 
-        var source = script.SourceGradeId is not { } gradeId ? null
-            : current?.GradeId == gradeId ? current
-            : (await sender.Send(new GetGradeForReviewQuery(gradeId), cancellationToken).ConfigureAwait(false)).Data;
+    /// <summary>Several scripts of one batch, reading what they share (names, grades, order) once.</summary>
+    public static async Task<IReadOnlyList<ReviewScriptDetailResponse>> ScriptDetailsAsync(
+        IReviewUnitOfWork unit,
+        ISender sender,
+        IReadOnlyList<ScriptReview> scripts,
+        BatchReview review,
+        OfferingAccessResponse? offering,
+        ReviewActor actor,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scripts);
+        ArgumentNullException.ThrowIfNull(review);
+
+        if (scripts.Count == 0)
+        {
+            return [];
+        }
+
+        var scriptIds = scripts.Select(script => script.ScriptId).ToList();
+        var currentGrades = ((await sender.Send(new GetGradesForReviewQuery(review.BatchId, scriptIds), cancellationToken).ConfigureAwait(false)).Data?.Grades ?? [])
+            .GroupBy(grade => grade.ScriptId).ToDictionary(group => group.Key, group => group.First());
 
         var names = await StudentNamesAsync(sender, review.CourseOfferingId, cancellationToken).ConfigureAwait(false);
         var titles = await ExamTitlesAsync(sender, [review.ExamId], cancellationToken).ConfigureAwait(false);
@@ -231,33 +260,44 @@ internal static class ReviewViews
         var permissions = Permissions(review, offering, actor);
         var sample = review.CurrentSample.ToDictionary(item => item.ScriptReviewId);
 
-        var others = InOrder(await unit.Scripts.ListAsync(query => query.Where(item => item.BatchReviewId == review.Id && !item.IsExcluded),
+        var ordered = InOrder(await unit.Scripts.ListAsync(query => query.Where(item => item.BatchReviewId == review.Id && !item.IsExcluded),
             cancellationToken).ConfigureAwait(false)).Select(item => item.Id).ToList();
 
-        // A moderator steps through the sample; everyone else through the whole batch.
-        if (review.Status == BatchReviewStatus.InModeration && permissions.CanModerate && sample.ContainsKey(script.Id))
+        var details = new List<ReviewScriptDetailResponse>(scripts.Count);
+
+        foreach (var script in scripts)
         {
-            others = others.Where(sample.ContainsKey).ToList();
+            var current = currentGrades.GetValueOrDefault(script.ScriptId);
+            var source = script.SourceGradeId is not { } gradeId ? null
+                : current?.GradeId == gradeId ? current
+                : (await sender.Send(new GetGradeForReviewQuery(gradeId), cancellationToken).ConfigureAwait(false)).Data;
+
+            // A moderator steps through the sample; everyone else through the whole batch.
+            var others = review.Status == BatchReviewStatus.InModeration && permissions.CanModerate && sample.ContainsKey(script.Id)
+                ? ordered.Where(sample.ContainsKey).ToList()
+                : ordered;
+
+            var position = others.IndexOf(script.Id);
+            var mine = sample.GetValueOrDefault(script.Id);
+
+            var answers = script.Answers.Where(answer => !answer.IsDeleted).OrderBy(answer => answer.AnswerOrder).Select(answer =>
+            {
+                var grade = source?.Answers.FirstOrDefault(item => item.QuestionId == answer.QuestionId && item.PartId == answer.PartId);
+                return new ReviewAnswerResponse(answer.Id, answer.Label, answer.MaxMarks, answer.SuggestedMark, answer.IsFlagged, grade?.FlagReason,
+                    answer.FinalMark, answer.Decision.ToString(), answer.InternalReason, answer.StudentComment, grade?.Reading, grade?.ChosenOptions,
+                    grade?.Confidence, grade?.PageRefs,
+                    (grade?.Criteria ?? []).Select(item => new ReviewCriterionResponse(item.Description, item.Score, item.MaxMarks, item.Reason)).ToList());
+            }).ToList();
+
+            details.Add(new ReviewScriptDetailResponse(script.Id, review.Id, ReviewOutcome.VersionOf(script), ReviewOutcome.VersionOf(review),
+                review.Status.ToString(), titles.GetValueOrDefault(review.ExamId) ?? "Exam", offering?.CourseCode ?? string.Empty, script.RegistrationNumber,
+                names.GetValueOrDefault(script.StudentId), script.Status.ToString(), late.Contains(script.ScriptId), script.IsLocked, HasNewGrade(script, current),
+                answers.All(answer => answer.SuggestedMark is null), script.TotalMarks, script.MaxMarks, script.PageCount, answers,
+                position > 0 ? others[position - 1] : null, position >= 0 && position < others.Count - 1 ? others[position + 1] : null,
+                mine?.Verdict.ToString(), mine?.Comment, permissions));
         }
 
-        var position = others.IndexOf(script.Id);
-        var mine = sample.GetValueOrDefault(script.Id);
-
-        var answers = script.Answers.Where(answer => !answer.IsDeleted).OrderBy(answer => answer.AnswerOrder).Select(answer =>
-        {
-            var grade = source?.Answers.FirstOrDefault(item => item.QuestionId == answer.QuestionId && item.PartId == answer.PartId);
-            return new ReviewAnswerResponse(answer.Id, answer.Label, answer.MaxMarks, answer.SuggestedMark, answer.IsFlagged, grade?.FlagReason,
-                answer.FinalMark, answer.Decision.ToString(), answer.InternalReason, answer.StudentComment, grade?.Reading, grade?.ChosenOptions,
-                grade?.Confidence, grade?.PageRefs,
-                (grade?.Criteria ?? []).Select(item => new ReviewCriterionResponse(item.Description, item.Score, item.MaxMarks, item.Reason)).ToList());
-        }).ToList();
-
-        return new ReviewScriptDetailResponse(script.Id, review.Id, ReviewOutcome.VersionOf(script), ReviewOutcome.VersionOf(review),
-            review.Status.ToString(), titles.GetValueOrDefault(review.ExamId) ?? "Exam", offering?.CourseCode ?? string.Empty, script.RegistrationNumber,
-            names.GetValueOrDefault(script.StudentId), script.Status.ToString(), late.Contains(script.ScriptId), script.IsLocked, HasNewGrade(script, current),
-            answers.All(answer => answer.SuggestedMark is null), script.TotalMarks, script.MaxMarks, script.PageCount, answers,
-            position > 0 ? others[position - 1] : null, position >= 0 && position < others.Count - 1 ? others[position + 1] : null,
-            mine?.Verdict.ToString(), mine?.Comment, permissions);
+        return details;
     }
 
     private static bool HasNewGrade(ScriptReview script, GradeForReview? current)

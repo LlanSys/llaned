@@ -196,6 +196,7 @@ public static class DependencyInjection
         services.AddScoped<WorkspaceTenantOverride>();
         services.AddScoped<IWorkspaceTenantOverride>(provider => provider.GetRequiredService<WorkspaceTenantOverride>());
         services.AddScoped<IDemoFixture, NavigationDemoFixture>();
+        services.AddScoped<IDemoFixture, OfflineMarkingDemoFixture>();
         services.AddScoped<ISupportSessionGuard, SupportSessionGuard>();
         services.AddScoped<ITenantWorkspaceProvisioner, TenantWorkspaceProvisioner>();
         services.AddScoped<IWorkspaceAdministratorAccess, WorkspaceAdministratorAccess>();
