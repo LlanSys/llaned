@@ -21,7 +21,7 @@
                 <MudIconButton Icon="@Icons.Material.Filled.Visibility"
                                Size="Size.Small"
                                title="Open"
-                               Href="@($"/review/scripts/{context.ScriptId}?answer={context.AnswerId}")" />
+                               Href="@Routes.Script(context.ScriptId, context.AnswerId)" />
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>

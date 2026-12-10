@@ -31,6 +31,15 @@ public partial class ReviewScriptTable
         get; set;
     }
 
+    /// <summary>Online or offline links, from the batch view.</summary>
+    [CascadingParameter]
+    public ReviewLinks? Links
+    {
+        get; set;
+    }
+
+    private ReviewLinks Routes => Links ?? ReviewLinks.Online;
+
     private IEnumerable<ReviewScriptSummaryResponse> PageItems => Items.Skip((_page - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
 
     protected override void OnParametersSet()

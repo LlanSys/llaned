@@ -13,6 +13,15 @@ public partial class ReviewFlagTable
     [EditorRequired]
     public IReadOnlyList<ReviewFlagResponse> Items { get; set; } = [];
 
+    /// <summary>Online or offline links, from the batch view.</summary>
+    [CascadingParameter]
+    public ReviewLinks? Links
+    {
+        get; set;
+    }
+
+    private ReviewLinks Routes => Links ?? ReviewLinks.Online;
+
     private IEnumerable<ReviewFlagResponse> PageItems => Items.Skip((_page - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
 
     protected override void OnParametersSet()

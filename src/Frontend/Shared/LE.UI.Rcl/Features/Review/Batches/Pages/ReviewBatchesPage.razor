@@ -7,10 +7,20 @@
               Elevation="0">
         <div class="panel-heading">
             <h2>Review</h2>
-            <MudIconButton Icon="@Icons.Material.Filled.Refresh"
-                           Size="Size.Small"
-                           title="Refresh"
-                           OnClick="LoadAsync" />
+            <div class="d-flex flex-wrap align-center gap-2">
+                <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                               Size="Size.Small"
+                               title="Refresh"
+                               OnClick="LoadAsync" />
+                @if (CanManageOffline)
+                {
+                    <MudButton Href="/review/offline-marking"
+                               Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.CloudOff">Offline Marking</MudButton>
+                }
+            </div>
         </div>
         <div class="list-toolbar">
             <MudSelect T="string"

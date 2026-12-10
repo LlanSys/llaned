@@ -1,0 +1,81 @@
+@if (_copy is not null)
+{
+    @if (_copy.State == "Expired")
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Class="mb-3">This offline copy expired on @Presentation.FormatInstant(_copy.ExpiresAt). It is locked: sync it to send your changes, and it is then removed from this device.</MudAlert>
+    }
+    else if (_copy.State == "Revoked")
+    {
+        <MudAlert Severity="Severity.Error"
+                  Dense="true"
+                  Class="mb-3">This offline copy has ended@(string.IsNullOrWhiteSpace(_copy.Reason) ? "." : ": " + _copy.Reason) It is removed at the next sync.</MudAlert>
+    }
+    <div class="d-flex flex-wrap align-center gap-2 mb-3">
+        <MudText Typo="Typo.body2">
+            @(_copy.Unsynced == 0 ? "Everything is synced." : $"{OfflineUi.Changes(_copy.Unsynced)} not synced yet.")
+            Last sync: @(_copy.LastSyncAt is { } synced ? Presentation.FormatInstant(synced) : "not yet").
+        </MudText>
+        <MudButton Variant="Variant.Outlined"
+                   Size="Size.Small"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Sync"
+                   Disabled="@(!Offline.IsOnline || Offline.IsSyncing)"
+                   OnClick="SyncAsync">@(Offline.IsSyncing ? "Syncing" : "Sync Now")</MudButton>
+    </div>
+    @if (_changes.Count > 0)
+    {
+        <MudPaper Outlined="true"
+                  Elevation="0"
+                  Class="pa-3 mb-3">
+            <MudText Typo="Typo.subtitle2"
+                     Class="mb-2">Changes To Settle</MudText>
+            <div class="st-table-scroll">
+                <MudTable Items="_changes"
+                          Dense="true"
+                          Elevation="0"
+                          Breakpoint="Breakpoint.None">
+                    <HeaderContent>
+                        <MudTh>Student</MudTh>
+                        <MudTh>What</MudTh>
+                        <MudTh>Mine</MudTh>
+                        <MudTh>Theirs</MudTh>
+                        <MudTh>Why</MudTh>
+                        <MudTh Class="st-actions-column">Actions</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Student</MudTd>
+                        <MudTd>@context.What</MudTd>
+                        <MudTd>@context.Mine</MudTd>
+                        <MudTd>@(context.Theirs ?? "—")</MudTd>
+                        <MudTd>@context.Message</MudTd>
+                        <MudTd Class="st-actions-column">
+                            @if (context.State == "Conflict")
+                            {
+                                <div class="d-flex gap-1">
+                                    <MudButton Variant="Variant.Outlined"
+                                               Size="Size.Small"
+                                               Color="Color.Primary"
+                                               Disabled="_busy"
+                                               OnClick="@(() => ResolveAsync(context, keepMine: true))">Keep Mine</MudButton>
+                                    <MudButton Variant="Variant.Outlined"
+                                               Size="Size.Small"
+                                               Disabled="_busy"
+                                               OnClick="@(() => ResolveAsync(context, keepMine: false))">Use Theirs</MudButton>
+                                </div>
+                            }
+                            else
+                            {
+                                <MudButton Variant="Variant.Outlined"
+                                           Size="Size.Small"
+                                           Disabled="_busy"
+                                           OnClick="@(() => DismissAsync(context))">Dismiss</MudButton>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        </MudPaper>
+    }
+}

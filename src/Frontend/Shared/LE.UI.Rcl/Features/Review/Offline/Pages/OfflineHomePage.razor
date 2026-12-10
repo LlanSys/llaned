@@ -1,0 +1,118 @@
+@page "/marking"
+@implements IDisposable
+
+<PageTitle>Offline Marking | LlanEd</PageTitle>
+<OfflineGate>
+    <section class="dashboard-page">
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <h2>Offline Batches</h2>
+                <MudButton Variant="Variant.Filled"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Sync"
+                           Disabled="@(!Offline.IsOnline || Offline.IsSyncing || _busy)"
+                           OnClick="SyncAsync">@(Offline.IsSyncing ? "Syncing" : "Sync Now")</MudButton>
+            </div>
+            @if (_report is not null)
+            {
+                <MudAlert Severity="@(_report.Reached && _report.Conflicts + _report.Refused == 0 ? Severity.Success : Severity.Warning)"
+                          Dense="true"
+                          ShowCloseIcon="true"
+                          CloseIconClicked="@(() => _report = null)"
+                          Class="mb-3">@_report.Message</MudAlert>
+            }
+            <div class="st-table-scroll">
+                <MudTable Items="_batches"
+                          Dense="true"
+                          Elevation="0"
+                          Loading="_busy"
+                          Breakpoint="Breakpoint.None">
+                    <HeaderContent>
+                        <MudTh>Batch</MudTh>
+                        <MudTh>Approved</MudTh>
+                        <MudTh>Not Synced</MudTh>
+                        <MudTh>Expires</MudTh>
+                        <MudTh>Last Sync</MudTh>
+                        <MudTh>Status</MudTh>
+                        <MudTh Class="st-actions-column">Actions</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>
+                            <strong>@context.CourseCode</strong>
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">@context.ExamTitle</MudText>
+                            @if (context.MissingPages > 0)
+                            {
+                                <MudText Typo="Typo.caption"
+                                         Color="Color.Warning"
+                                         Class="d-block">@context.MissingPages page images not downloaded yet</MudText>
+                            }
+                        </MudTd>
+                        <MudTd>@context.Approved of @context.Scripts</MudTd>
+                        <MudTd>
+                            @OfflineUi.Changes(context.Unsynced)
+                            @if (context.Conflicts + context.Refused > 0)
+                            {
+                                <MudText Typo="Typo.caption"
+                                         Color="Color.Warning"
+                                         Class="d-block">@(context.Conflicts + context.Refused) to settle</MudText>
+                            }
+                        </MudTd>
+                        <MudTd>@Presentation.FormatInstant(context.ExpiresAt)</MudTd>
+                        <MudTd>@(context.LastSyncAt is { } synced ? Presentation.FormatInstant(synced) : "Not yet")</MudTd>
+                        <MudTd>
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Variant="Variant.Text"
+                                     Color="@OfflineUi.StatusColor(context.State)">@OfflineUi.StateLabel(context.State)</MudChip>
+                        </MudTd>
+                        <MudTd Class="st-actions-column">
+                            <div class="d-flex gap-1">
+                                @if (context.IsDownloaded)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                                   Size="Size.Small"
+                                                   title="Open"
+                                                   Href="@ReviewLinks.Offline.Batch(context.BatchReviewId)" />
+                                }
+                                else
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.CloudDownload"
+                                                   Size="Size.Small"
+                                                   title="Download"
+                                                   Disabled="@(!Offline.IsOnline || _busy)"
+                                                   OnClick="@(() => DownloadAsync(context))" />
+                                }
+                                <MudIconButton Icon="@Icons.Material.Filled.AssignmentReturn"
+                                               Size="Size.Small"
+                                               title="Return"
+                                               Disabled="@(!Offline.IsOnline || Offline.IsSyncing || _busy)"
+                                               OnClick="@(() => ReturnAsync(context))" />
+                            </div>
+                        </MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Class="pa-3">No batches on this device. Take a batch offline from its page in Review.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </div>
+            @if (_storage is not null)
+            {
+                <MudText Typo="Typo.caption"
+                         Class="d-block mt-3">
+                    This browser holds @OfflineSpace.Megabytes(_storage.Usage) of @OfflineSpace.Megabytes(_storage.Quota) available.
+                    @(_storage.Persisted ? "It has agreed to keep the offline batches." : "It may clear the offline batches if space runs low: sync often.")
+                </MudText>
+            }
+            @if (_progress is not null)
+            {
+                <MudText Typo="Typo.body2"
+                         Class="mt-3">@_progress.Step: @_progress.Done of @_progress.Total</MudText>
+                <MudProgressLinear Value="@(_progress.Total == 0 ? 0 : _progress.Done * 100d / _progress.Total)"
+                                   Color="Color.Success" />
+            }
+        </MudPaper>
+    </section>
+</OfflineGate>

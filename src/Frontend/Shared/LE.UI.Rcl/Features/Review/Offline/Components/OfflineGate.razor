@@ -1,0 +1,75 @@
+@if (!Offline.IsOnline)
+{
+    <MudAlert Severity="Severity.Warning"
+              Dense="true"
+              Icon="@Icons.Material.Filled.CloudOff"
+              Class="mb-3">You are offline. Your changes stay on this device and sync when the connection returns.</MudAlert>
+}
+@if (_status is null)
+{
+    <MudProgressLinear Indeterminate="true"
+                       Color="Color.Success" />
+}
+else if (_status.Unlocked)
+{
+    @ChildContent
+}
+else if (!_status.HasPin)
+{
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        @if (_wiped)
+        {
+            <MudAlert Severity="Severity.Error"
+                      Dense="true"
+                      Class="mb-3">The PIN was wrong five times, so the offline batches on this device were deleted.</MudAlert>
+        }
+        <MudText Typo="Typo.body1"
+                 Class="mb-3">There are no offline batches on this device. Take a batch offline from its page in Review.</MudText>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   OnClick="GoToReview">Go To Review</MudButton>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Class="poc-panel"
+              Elevation="0"
+              Style="max-width: 28rem;">
+        <div class="panel-heading">
+            <h2>Enter Your Offline PIN</h2>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Hint))
+        {
+            <MudText Typo="Typo.body2"
+                     Class="mb-2">@Hint</MudText>
+        }
+        <form @onsubmit="UnlockAsync"
+              @onsubmit:preventDefault="true">
+            <MudTextField @bind-Value="_pin"
+                          Label="PIN"
+                          InputType="InputType.Password"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          AutoFocus="true"
+                          MaxLength="32"
+                          UserAttributes="PinAttributes" />
+            @if (_error is not null)
+            {
+                <MudText Typo="Typo.body2"
+                         Color="Color.Error"
+                         Class="mt-2">@_error</MudText>
+            }
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.LockOpen"
+                       Disabled="@(_busy || string.IsNullOrEmpty(_pin))"
+                       Class="mt-3">Unlock</MudButton>
+        </form>
+        <MudText Typo="Typo.caption"
+                 Class="d-block mt-3">Five wrong PINs in a row delete the offline batches on this device.</MudText>
+    </MudPaper>
+}
