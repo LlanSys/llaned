@@ -24,6 +24,7 @@
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="IronXL.Excel" />
     <PackageReference Include="IronZip" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="PDFtoImage" />
     <PackageReference Include="Fido2.AspNet" />
     <PackageReference Include="MailKit" />
