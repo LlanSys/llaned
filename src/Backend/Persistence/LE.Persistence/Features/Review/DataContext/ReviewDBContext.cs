@@ -1,4 +1,5 @@
 using LE.Domain.Features.Review.Batches.Entities;
+using LE.Domain.Features.Review.Offline.Entities;
 using LE.Domain.Features.Review.Scripts.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Domain.Shared.Entities;
@@ -70,6 +71,26 @@ public class ReviewDBContext : DbContext, ITenantFilteredDBContext
         get; set;
     }
     public DbSet<AnswerReview> AnswerReviews
+    {
+        get; set;
+    }
+    public DbSet<OfflineDevice> OfflineDevices
+    {
+        get; set;
+    }
+    public DbSet<OfflineCheckout> OfflineCheckouts
+    {
+        get; set;
+    }
+    public DbSet<OfflineAuditEntry> OfflineAuditEntries
+    {
+        get; set;
+    }
+    public DbSet<OfflineMarkingBlock> OfflineMarkingBlocks
+    {
+        get; set;
+    }
+    public DbSet<OfflineSyncReceipt> OfflineSyncReceipts
     {
         get; set;
     }
