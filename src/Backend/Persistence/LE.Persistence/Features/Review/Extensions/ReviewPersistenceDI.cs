@@ -1,12 +1,14 @@
 using System.Reflection;
 using LE.Domain.Features.Review.Contracts;
 using LE.Domain.Features.Review.Batches.Contracts.Repositories;
+using LE.Domain.Features.Review.Offline.Contracts.Repositories;
 using LE.Domain.Features.Review.Scripts.Contracts.Repositories;
 using LE.Domain.Shared;
 using LE.Persistence.Common.Configuration;
 using LE.Persistence.Common.Interceptors;
 using LE.Persistence.Features.Review.DataContext;
 using LE.Persistence.Features.Review.Batches.Repositories;
+using LE.Persistence.Features.Review.Offline.Repositories;
 using LE.Persistence.Features.Review.Scripts.Repositories;
 using LE.Persistence.Features.Shared.Migrations.Generators;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +67,11 @@ public static class ReviewPersistenceDI
 
         services.AddScoped<IBatchReviewRepository, BatchReviewRepository>();
         services.AddScoped<IScriptReviewRepository, ScriptReviewRepository>();
+        services.AddScoped<IOfflineDeviceRepository, OfflineDeviceRepository>();
+        services.AddScoped<IOfflineCheckoutRepository, OfflineCheckoutRepository>();
+        services.AddScoped<IOfflineAuditRepository, OfflineAuditRepository>();
+        services.AddScoped<IOfflineMarkingBlockRepository, OfflineMarkingBlockRepository>();
+        services.AddScoped<IOfflineSyncReceiptRepository, OfflineSyncReceiptRepository>();
         services.AddScoped<IReviewUnitOfWork, ReviewUnitOfWork>();
 
         return services;

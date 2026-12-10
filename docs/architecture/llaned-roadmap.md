@@ -169,8 +169,8 @@ This is the decision record for where shared code lives.
   - each question mark carries a row version, and the server rejects stale writes with a conflict
     outcome the lecturer resolves;
   - moderated scripts are read-only offline.
-- To define before Phase 5b: which roles may download bundles, how long data stays on the device, expiry
-  and remote wipe on role change.
+- Phase 5b settles who may take a batch offline, how long it stays (14 days, renewed on sync), and wiping on
+  the next connection when access ends; see [phase-5b-offline-marking-plan.md](phase-5b-offline-marking-plan.md).
 
 ## 7. Compliance And AI Governance
 
@@ -312,7 +312,10 @@ Built as described in [review.md](review.md); walked through in the browser as l
 
 ### Phase 5b: Offline Marking
 
-- [ ] Review bundle download, IndexedDB storage, queued sync, conflict handling.
+The approved plan is in [phase-5b-offline-marking-plan.md](phase-5b-offline-marking-plan.md).
+
+- [ ] Server: offline copies, device sign-in, bundle download, sync, expiry and wipe.
+- [ ] Browser: encrypted storage with a PIN, offline screens, queued sync and conflict handling.
 
 ### Phase 6: Reporting
 
@@ -321,7 +324,7 @@ The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); 
 
 - [x] CAT + exam results, marksheets, and PDF, Excel and CSV files.
 - [x] Iron tools as options ([document-providers.md](document-providers.md)).
-- [ ] Consolidated marksheets, transcripts, grade distributions and ZIP downloads.
+- [x] Consolidated marksheets, transcripts, grade distributions and ZIP downloads.
 
 ### Phase 7: Delivery And Native Host
 
@@ -334,6 +337,6 @@ The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); 
 |---|---|
 | OCR/handwriting provider and per-page cost limits | Phase 3 (resolved: IronOCR now, Azure Document Intelligence ready; see intake.md) |
 | AI model provider and data region | Phase 4 (built behind settings: Bedrock Claude, Bedrock Nova, Foundry Claude, Anthropic API; chosen with tools/LE.GradingEval on real marked scripts; no Claude option processes data in Africa, see grading.md) |
-| Offline roles, retention and wipe policy | Phase 5b |
+| Offline roles, retention and wipe policy | Phase 5b (resolved: Lead and Assistant lecturers, 14 days renewed on sync, wipe at next connection; see phase-5b-offline-marking-plan.md) |
 | Moderation workflow detail (sampling, second marking) | Phase 5 (resolved: a banded 10% sample, at least 5 scripts; no second marking yet) |
 | ERP export formats per institution | Phase 6 (a general CSV for now; institution layouts wait for a real sample) |
