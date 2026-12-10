@@ -108,8 +108,8 @@ Students use `api/v1/student/marks` ([student-submissions.md](student-submission
 
 ## Offline marking
 
-Phase 5b, server side. A lecturer takes a batch offline from the online page; a browser on their device downloads it,
-marks offline, and syncs. Plan: [phase-5b-offline-marking-plan.md](phase-5b-offline-marking-plan.md).
+Phase 5b. A lecturer takes a batch offline from the online page; a browser on their device downloads it, marks offline,
+and syncs. Plan: [phase-5b-offline-marking-plan.md](phase-5b-offline-marking-plan.md).
 
 ### Model
 
@@ -169,6 +169,49 @@ device endpoints accept only it, not a bearer session. Live account checks share
 | `POST sync` | Device | Changes (up to 500), copies to check, copies wiped; returns each outcome and each copy's state and wipe flag |
 | `POST checkouts/{id}/return` | Device | Finished with the copy |
 
+### Online screens
+
+- `/review/batches/{id}` (Lead or Assistant, `Reviewing` or `Returned`): **Take Offline** asks for a device name, and the
+  first time shows the data-protection notice to accept. It takes the copy and opens `/marking/take` with the one-time
+  code and the workspace, as a full page load. The lecturer's own copies of the batch are listed with **Revoke**, which
+  warns that changes not yet synced are lost. **Submit For Moderation** warns when copies are out.
+- `/review/offline-marking` (`review.manage-all`, linked from `/review`): every offline copy with **Revoke**, and the
+  blocked lecturers with **Block Lecturer** and **Unblock**. Blocking says it revokes the lecturer's copies.
+- Take Offline shows whatever the setting; when the institution has it off the server's refusal is shown.
+
+### Offline app
+
+Interactive WebAssembly under `/marking` (`LE.UI.Blazor.Client`), with pages in `LE.UI.Rcl/Features/Review/Offline`:
+
+| Route | What |
+|---|---|
+| `/marking/take?code=&workspace=` | Exchanges the code first (it lasts 60 seconds), sending the device token this browser already has for the workspace. Then sets a PIN (first time) or asks for it, checks the storage estimate, asks for persistent storage, and downloads the bundle and page images. The code is removed from the address bar at once |
+| `/marking` | The batches on this device: expiry, changes not synced, state (`Active`, `Expired: locked, sync only`, `Revoked: wiping`), **Sync Now**, **Return** (sync, then remove), **Download** for a copy whose download did not finish, and storage used |
+| `/marking/batches/{id}`, `/marking/scripts/{id}` | The Phase 5 `ReviewBatchView` and `ReviewScriptView` with `ReviewLinks.Offline`, over a local `IReviewClient`. Save mark (an override needs a reason), comments and approve. Submit, bulk approve, Use New Grade, moderation and history stay online. An expired copy is read-only |
+
+Storage (`wwwroot/marking-store.js`): one IndexedDB database. Every record is AES-GCM encrypted (256-bit key, random
+12-byte IV, the record name as associated data). The key comes from the PIN by PBKDF2 SHA-256 with 600,000 iterations and
+a random salt kept in clear, is not extractable and lives only in the page's memory. A known value encrypted under the key
+checks the PIN. Five wrong PINs in a row delete the database. The device token is kept inside the encrypted store, one per
+copy. When the last copy leaves the device the whole store, PIN included, is deleted.
+
+Sync runs on the browser's `online` event, on **Sync Now**, after **Keep Mine** and before **Return**. Changes go oldest
+first, 500 a request, each with its idempotency key and the script's `RowVersion` when it was made. `Applied` and
+`AlreadyApplied` leave the queue; `Refused` keeps the reason until dismissed; `Conflict` shows mine and theirs with
+**Keep Mine** (sent again on the server's version, under a new key) and **Use Theirs**. Each copy's state renews its
+expiry or ends it; an ended copy is deleted and the deletion confirmed with `WipedCheckoutIds` at the next sync.
+
+The app calls the device endpoints through the web host at `/marking/api/...`, which passes only those routes, the
+`OfflineDevice` token, `X-Tenant-Id` and `X-Frontend-Origin` to the API. The browser stays on one origin, so no CORS rule
+is needed and the service worker can tell API calls from app files. The exchange's rate limit therefore sees the web
+host's address, as the online pages' calls already do.
+
+The service worker (`marking-sw.js`) keeps a versioned cache of the app shell (the `/marking` page, framework and static
+files). It never caches `/marking/api/`, `/api/` or `/_blazor`. Raise `VERSION` when the caching rules change.
+
+Pure rules (queue, sync results, conflicts, PIN, space) are in `Offline/Model` and unit tested in
+`tests/LE.Tests.Unit/Frontend/OfflineReview`.
+
 ## Screens
 
 In `LE.UI.Rcl/Features/Review` behind `IReviewClient`, so Phase 5b can reuse them.
@@ -184,5 +227,8 @@ Completed grading runs have a **Review** link.
 
 - Once a batch is locked, Intake changes such as matching a script to another student are not followed until it is
   returned or reopened.
-- Offline marking has its server side only; the offline app is the next pull request.
+- Offline: the wrong-PIN count is kept beside the encrypted store, so someone with the device and developer tools could
+  reset it; PBKDF2 slows each guess, but a 6-digit PIN is not strong against a determined attacker with the device.
+  Revoking the copy on the server still ends it at the next connection.
+- Offline: the browser may clear storage it was not allowed to persist; the home page says so.
 - Not built: release emails, appeals, second marking, external examiners.
