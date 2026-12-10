@@ -72,9 +72,15 @@ public partial class CourseMarksheetsPanel
     private async Task DownloadAsync(string format)
     {
         _busy = true;
-        await ReportingDownload.SaveAsync(JS, Snackbar, await Client.GetZipAsync(_chosen, format), "Marksheets.zip");
+        await ReportingDownload.SaveAsync(JS, Snackbar, await Client.GetZipAsync(_chosen, format), $"Marksheets {FormatName(format)}.zip");
         _busy = false;
     }
+
+    private static string FormatName(string format) => format switch
+    {
+        "xlsx" => "Excel",
+        _ => format.ToUpperInvariant(),
+    };
 
     private void Search(string? value)
     {

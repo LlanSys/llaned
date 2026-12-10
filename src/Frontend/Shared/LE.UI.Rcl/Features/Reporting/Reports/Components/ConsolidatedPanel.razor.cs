@@ -36,7 +36,8 @@ public partial class ConsolidatedPanel
         }
 
         _busy = true;
-        var programme = Choices.Programmes.First(item => item.Id == programmeId).Name;
+        // The choice reads "Code · Name"; the code alone keeps the file name short.
+        var programme = Choices.Programmes.First(item => item.Id == programmeId).Name.Split(" · ")[0];
         var term = Choices.Terms.First(item => item.Id == termId).Name;
         await ReportingDownload.SaveAsync(JS, Snackbar, await Client.GetConsolidatedAsync(programmeId, termId, format), $"{programme} {term}.{format}");
         _busy = false;
