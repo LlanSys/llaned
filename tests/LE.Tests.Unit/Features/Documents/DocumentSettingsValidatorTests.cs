@@ -33,6 +33,12 @@ public sealed class DocumentSettingsValidatorTests
     }
 
     [Fact]
+    public void SmallIronToolsAreInEveryBuild()
+    {
+        Assert.True(Validate(new DocumentToolSettings { Excel = new() { Provider = "IronXL" }, Zip = new() { Provider = "IronZip" } }, validKey: true).Succeeded);
+    }
+
+    [Fact]
     public void LargeIronToolsNeedABuildThatHasThem()
     {
         var result = Validate(new DocumentToolSettings { Pdf = new() { Provider = "IronPdf" }, QrRead = new() { Provider = "IronQr" } }, validKey: true);

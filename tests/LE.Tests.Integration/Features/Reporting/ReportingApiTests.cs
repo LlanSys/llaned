@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -21,6 +22,7 @@ using LE.SharedKernel.Features.Assessment.Schemes.Dtos;
 using LE.SharedKernel.Features.Assessment.Sections.Dtos;
 using LE.SharedKernel.Features.Reporting;
 using LE.SharedKernel.Features.Reporting.Marksheets.Dtos;
+using LE.SharedKernel.Features.Reporting.Reports.Dtos;
 using LE.SharedKernel.Features.Reporting.Settings.Dtos;
 using LE.SharedKernel.Features.Review;
 using LE.Tests.Integration.Features.AcademicRegistry;
@@ -250,6 +252,81 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         await AssertStatusAsync(HttpStatusCode.Forbidden, unentitled, HttpMethod.Get, "/marksheets", null);
     }
 
+    [Fact]
+    public async Task WiderReportsUseIssuedResultsAndOnlyExamsOfficersRunThem()
+    {
+        var tenant = await RegisterAsync(ReportingAccess.ModuleKey);
+        var course = await SeedCourseAsync(tenant);
+        await SeedMarksAsync(tenant, course);
+        await SetStatusAsync(tenant, BatchReviewStatus.Final);
+        using var lead = Client(tenant, "lead-1", Issuing);
+        using var officer = Client(tenant, "officer-1", Everything);
+
+        var choices = await SendAsync<ReportChoicesResponse>(officer, HttpMethod.Get, "/reports/choices", null);
+        var consolidated = $"/reports/consolidated/{Assert.Single(choices.Programmes).Id}/{Assert.Single(choices.Terms).Id}";
+        var student = Assert.Single(await SendAsync<IReadOnlyList<ReportStudentResponse>>(officer, HttpMethod.Get, "/reports/students?search=otieno", null));
+        Assert.Equal(("CSC/2026/101", "BSc Computer Science"), (student.RegistrationNumber, student.ProgrammeName));
+        Assert.Empty(await SendAsync<IReadOnlyList<ReportStudentResponse>>(officer, HttpMethod.Get, "/reports/students?search=%25%25", null));
+        Assert.Empty(await SendAsync<IReadOnlyList<ReportStudentResponse>>(officer, HttpMethod.Get, "/reports/students?search=o", null));
+        var transcript = $"/reports/transcripts/{student.Id}";
+        var zip = $"/marksheets/files/csv?offering={course.OfferingId}";
+
+        // Draft results are in none of them.
+        await AssertStatusAsync(HttpStatusCode.UnprocessableEntity, officer, HttpMethod.Get, consolidated + "/pdf", null);
+        await AssertStatusAsync(HttpStatusCode.UnprocessableEntity, officer, HttpMethod.Get, transcript, null);
+        await AssertStatusAsync(HttpStatusCode.NotFound, officer, HttpMethod.Get, zip, null);
+        await AssertStatusAsync(HttpStatusCode.UnprocessableEntity, officer, HttpMethod.Get, "/marksheets/files/csv", null);
+
+        var draft = await SendAsync<MarksheetResponse>(lead, HttpMethod.Get, $"/marksheets/{course.OfferingId}", null);
+        Assert.Equal((2, 1, 47.5m, 50m), (draft.Distribution.WithResult, draft.Distribution.WithoutResult, draft.Distribution.Mean, draft.Distribution.PassRate));
+        await SendAsync<MarksheetResponse>(lead, HttpMethod.Post, $"/marksheets/{course.OfferingId}/issue", new IssueMarksheetRequest { Fingerprint = draft.Fingerprint });
+
+        // Later changes wait for the next issue.
+        await SetStatusAsync(tenant, BatchReviewStatus.Reviewing);
+
+        var sheet = PdfText(await officer.GetByteArrayAsync(Root + consolidated + "/pdf"));
+
+        foreach (var expected in new[] { "CONSOLIDATED MARKSHEET", "BSc Computer Science", "CSC 301", "Amina Otieno", "65 B", "Missing", "Department Chair" })
+        {
+            Assert.Contains(expected, sheet, StringComparison.Ordinal);
+        }
+
+        using (var workbook = SpreadsheetDocument.Open(new MemoryStream(await officer.GetByteArrayAsync(Root + consolidated + "/xlsx")), isEditable: false))
+        {
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(workbook));
+        }
+
+        var full = PdfText(await officer.GetByteArrayAsync(Root + transcript));
+        Assert.Contains("CSC 301 Algorithms 65 B Pass", full, StringComparison.Ordinal);
+        Assert.DoesNotContain("Brian", full, StringComparison.Ordinal);
+        Assert.Contains("CSC 301 Algorithms B Pass", PdfText(await officer.GetByteArrayAsync(Root + transcript + "?gradesOnly=true")), StringComparison.Ordinal);
+
+        using (var archive = new ZipArchive(new MemoryStream(await lead.GetByteArrayAsync(Root + zip))))
+        {
+            var entry = Assert.Single(archive.Entries);
+            Assert.Equal("CSC-301-2026-27-Semester-1-A-v1.csv", entry.FullName);
+        }
+
+        // A lecturer sees no reports across courses, and another workspace finds nothing.
+        Assert.False((await SendAsync<ReportChoicesResponse>(lead, HttpMethod.Get, "/reports/choices", null)).CanReport);
+
+        foreach (var path in new[] { consolidated + "/pdf", transcript, "/reports/students?search=otieno" })
+        {
+            await AssertStatusAsync(HttpStatusCode.Forbidden, lead, HttpMethod.Get, path, null);
+        }
+
+        using var stranger = Client(tenant, "stranger", Issuing);
+        await AssertStatusAsync(HttpStatusCode.NotFound, stranger, HttpMethod.Get, zip, null);
+        using var outsider = Client(await RegisterAsync(ReportingAccess.ModuleKey), "officer-1", Everything);
+
+        foreach (var path in new[] { consolidated + "/pdf", transcript, zip })
+        {
+            await AssertStatusAsync(HttpStatusCode.NotFound, outsider, HttpMethod.Get, path, null);
+        }
+
+        Assert.Empty(await SendAsync<IReadOnlyList<ReportStudentResponse>>(outsider, HttpMethod.Get, "/reports/students?search=otieno", null));
+    }
+
     private static string PdfText(byte[] content)
     {
         using var document = PdfDocument.Open(content);
@@ -325,7 +402,7 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         foreach (var (number, name) in Students)
         {
             var entry = await AcademicRegistryApiTests.PostAsync<RosterEntryResponse>(registry, $"/offerings/{id}/roster/students",
-                new EnrollStudentRequest { RegistrationNumber = number, FullName = name });
+                new EnrollStudentRequest { RegistrationNumber = number, FullName = name, ProgrammeCode = "BSC-CS" });
 
             students.Add(entry.StudentId);
         }

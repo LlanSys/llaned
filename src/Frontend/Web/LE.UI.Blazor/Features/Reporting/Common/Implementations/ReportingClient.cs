@@ -1,5 +1,6 @@
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Reporting.Marksheets.Dtos;
+using LE.SharedKernel.Features.Reporting.Reports.Dtos;
 using LE.SharedKernel.Features.Reporting.Settings.Dtos;
 using LE.UI.Blazor.Configuration;
 using LE.UI.Blazor.Features.Shared.BackendApi;
@@ -40,6 +41,32 @@ internal sealed class ReportingClient(IBackendApiClient api, IOptions<BackendApi
     {
         var query = version is null ? string.Empty : FormattableString.Invariant($"?issue={version}");
         return api.SendFileAsync(Marksheet(offeringId) + $"/files/{format}{query}", unavailableMessage: Unavailable, cancellationToken: ct);
+    }
+
+    public Task<AppResponse<FileContentResponse>> GetZipAsync(IReadOnlyCollection<Guid> offeringIds, string format, CancellationToken ct = default)
+    {
+        var query = string.Join('&', offeringIds.Select(id => $"offering={id:D}"));
+        return api.SendFileAsync($"{_root}/marksheets/files/{format}?{query}", unavailableMessage: Unavailable, cancellationToken: ct);
+    }
+
+    public Task<AppResponse<ReportChoicesResponse>> GetReportChoicesAsync(CancellationToken ct = default)
+    {
+        return api.SendAsync<ReportChoicesResponse>(HttpMethod.Get, _root + "/reports/choices", cancellationToken: ct);
+    }
+
+    public Task<AppResponse<IReadOnlyList<ReportStudentResponse>>> FindStudentsAsync(string search, CancellationToken ct = default)
+    {
+        return api.SendAsync<IReadOnlyList<ReportStudentResponse>>(HttpMethod.Get, $"{_root}/reports/students?search={Uri.EscapeDataString(search)}", cancellationToken: ct);
+    }
+
+    public Task<AppResponse<FileContentResponse>> GetConsolidatedAsync(Guid programmeId, Guid termId, string format, CancellationToken ct = default)
+    {
+        return api.SendFileAsync($"{_root}/reports/consolidated/{programmeId:D}/{termId:D}/{format}", unavailableMessage: Unavailable, cancellationToken: ct);
+    }
+
+    public Task<AppResponse<FileContentResponse>> GetTranscriptAsync(Guid studentId, bool gradesOnly, CancellationToken ct = default)
+    {
+        return api.SendFileAsync($"{_root}/reports/transcripts/{studentId:D}?gradesOnly={(gradesOnly ? "true" : "false")}", unavailableMessage: Unavailable, cancellationToken: ct);
     }
 
     public Task<AppResponse<ReportingSettingsResponse>> GetSettingsAsync(CancellationToken ct = default)

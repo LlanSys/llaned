@@ -19,7 +19,7 @@ internal sealed class DocumentSettingsValidator(IronLicense license) : IValidate
 
         if (!DocumentProviders.HasIronTools)
         {
-            failures.AddRange(iron.Where(job => job.Iron != DocumentProviders.IronXl)
+            failures.AddRange(iron.Where(job => job.Iron is DocumentProviders.IronPdf or DocumentProviders.IronQr)
                 .Select(job => $"{job.Setting} is {job.Iron}, which is not in this build. Build with IncludeIronTools=true, or leave it empty."));
         }
 

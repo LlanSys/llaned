@@ -41,6 +41,7 @@
     <PackageVersion Include="IronQR" Version="2026.12.1" />
     <PackageVersion Include="IronQR.Linux" Version="2026.12.1" />
     <PackageVersion Include="IronXL.Excel" Version="2026.12.1" />
+    <PackageVersion Include="IronZip" Version="2026.12.2" />
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="MassTransit" Version="[$(MassTransitVersion)]" />

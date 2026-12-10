@@ -1,0 +1,102 @@
+<div class="d-flex flex-wrap align-center gap-2 my-2">
+    <MudTextField T="string"
+                  Value="_search"
+                  ValueChanged="Search"
+                  Label="Search Courses"
+                  Variant="Variant.Outlined"
+                  Margin="Margin.Dense"
+                  Immediate="true"
+                  Clearable="true" />
+    <MudSelect T="Guid?"
+               Value="_termId"
+               ValueChanged="FilterTerm"
+               Label="Term"
+               Placeholder="All terms"
+               Variant="Variant.Outlined"
+               Margin="Margin.Dense"
+               Clearable="true">
+        @foreach (var term in _items.DistinctBy(item => item.TermId))
+        {
+            <MudSelectItem T="Guid?"
+                           Value="@term.TermId">@term.TermName</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSpacer />
+    <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                   Size="Size.Small"
+                   title="Refresh"
+                   Disabled="_busy"
+                   OnClick="LoadAsync" />
+    <MudMenu Label="@($"Download ({_chosen.Count})")"
+             Variant="Variant.Outlined"
+             Size="Size.Small"
+             StartIcon="@Icons.Material.Filled.FolderZip"
+             Disabled="@(_busy || _chosen.Count == 0)">
+        <MudMenuItem OnClick="@(() => DownloadAsync("pdf"))">PDF</MudMenuItem>
+        <MudMenuItem OnClick="@(() => DownloadAsync("xlsx"))">Excel</MudMenuItem>
+        <MudMenuItem OnClick="@(() => DownloadAsync("csv"))">University System (CSV)</MudMenuItem>
+    </MudMenu>
+</div>
+<div class="st-table-scroll">
+    <MudTable Items="PageItems"
+              Dense="true"
+              Elevation="0"
+              Loading="_loading"
+              Breakpoint="Breakpoint.None">
+        <HeaderContent>
+            <MudTh Style="width: 1%">
+                <span class="visually-hidden">Choose</span>
+            </MudTh>
+            <MudTh>Course</MudTh>
+            <MudTh>Term</MudTh>
+            <MudTh>Group</MudTh>
+            <MudTh>Issued</MudTh>
+            <MudTh Class="st-actions-column">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                @if (context.IssuedVersion is not null)
+                {
+                    <MudCheckBox T="bool"
+                                 Value="@_chosen.Contains(context.OfferingId)"
+                                 ValueChanged="@(value => Choose(context.OfferingId, value))"
+                                 Size="Size.Small"
+                                 Dense="true"
+                                 aria-label="@($"Choose {context.CourseCode} {context.GroupCode}")" />
+                }
+            </MudTd>
+            <MudTd>
+                <strong>@context.CourseCode</strong>
+                <MudText Typo="Typo.caption"
+                         Class="d-block">@context.CourseTitle</MudText>
+            </MudTd>
+            <MudTd>@context.TermName</MudTd>
+            <MudTd>@context.GroupCode</MudTd>
+            <MudTd>
+                @if (context is { IssuedVersion: { } version, IssuedAt: { } issuedAt })
+                {
+                    @($"Version {version}")
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@Presentation.FormatInstant(issuedAt)</MudText>
+                }
+                else
+                {
+                    @("Not issued")
+                }
+            </MudTd>
+            <MudTd Class="st-actions-column">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                               Size="Size.Small"
+                               title="Open"
+                               Href="@($"/reporting/marksheets/{context.OfferingId}")" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-3">No courses to show.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</div>
+<AcademicPager Page="_page"
+               PageSize="ReportingUi.PageSize"
+               TotalRecords="_filtered.Count"
+               PageChanged="@(page => _page = page)" />

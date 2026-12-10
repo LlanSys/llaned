@@ -51,12 +51,17 @@ internal sealed class QuestPdfMarksheetRenderer : IMarksheetPdfRenderer
             column.Spacing(10);
             column.Item().Table(table => Marks(table, results));
             column.Item().ShowEntire().Element(container => Summary(container, results));
-            column.Item().ShowEntire().PaddingTop(20).Element(Signatures);
+            column.Item().ShowEntire().PaddingTop(20).Element(container => Signatures(container, MarksheetTables.Signatories));
         });
 
-        page.Footer().PaddingTop(8).Row(row =>
+        page.Footer().PaddingTop(8).Element(container => Footer(container, MarksheetTables.Footer(document)));
+    }
+
+    internal static void Footer(IContainer container, string value)
+    {
+        container.Row(row =>
         {
-            row.RelativeItem().Text(MarksheetTables.Footer(document)).FontSize(8);
+            row.RelativeItem().Text(value).FontSize(8);
             row.RelativeItem().AlignRight().Text(text =>
             {
                 text.DefaultTextStyle(style => style.FontSize(8));
@@ -119,11 +124,11 @@ internal sealed class QuestPdfMarksheetRenderer : IMarksheetPdfRenderer
         });
     }
 
-    private static void Signatures(IContainer container)
+    internal static void Signatures(IContainer container, IReadOnlyList<string> signatories)
     {
         container.Column(column =>
         {
-            foreach (var signatory in MarksheetTables.Signatories)
+            foreach (var signatory in signatories)
             {
                 column.Item().PaddingTop(22).Row(row =>
                 {

@@ -21,4 +21,5 @@ public sealed record MarksheetResponse(
     IReadOnlyList<IssuedMarksheetResponse> Issued,
     bool IsOutOfDate,
     bool CanIssue,
-    bool CanChangeWeights);
+    bool CanChangeWeights,
+    GradeDistributionResponse Distribution);

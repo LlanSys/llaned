@@ -8,21 +8,24 @@ namespace LE.Infrastructure.Features.Reporting;
 /// <summary>The marksheet as HTML, for IronPDF. Every value is encoded.</summary>
 internal static class MarksheetHtml
 {
+    /// <summary>How every report page starts.</summary>
+    public const string Start = """
+        <!DOCTYPE html><html><head><meta charset="utf-8"><style>
+        body { font: 9pt "Liberation Sans", Arial, sans-serif; margin: 0; }
+        h1, h2, .center { text-align: center; margin: 4pt 0; } h1 { font-size: 15pt; } h2 { font-size: 12pt; }
+        table { border-collapse: collapse; width: 100%; margin-top: 8pt; } thead { display: table-header-group; }
+        th, td { border: 0.5pt solid #000; padding: 3pt; text-align: left; } th { background: #eee; } tr, .keep { break-inside: avoid; }
+        .draft { position: fixed; top: 40%; width: 100%; text-align: center; font-size: 140pt; font-weight: bold; color: #e8e8e8; z-index: -1; }
+        .sign { display: flex; gap: 8pt; margin-top: 24pt; } .sign i { flex: 1; border-bottom: 0.5pt solid #000; } .sign b { font-weight: normal; width: 110pt; }
+        </style></head><body>
+        """;
+
     public static string Body(MarksheetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         var header = document.Content.Header;
         var results = document.Content.Results;
-        var html = new StringBuilder("""
-            <!DOCTYPE html><html><head><meta charset="utf-8"><style>
-            body { font: 9pt "Liberation Sans", Arial, sans-serif; margin: 0; }
-            h1, h2, .center { text-align: center; margin: 4pt 0; } h1 { font-size: 15pt; } h2 { font-size: 12pt; }
-            table { border-collapse: collapse; width: 100%; margin-top: 8pt; } thead { display: table-header-group; }
-            th, td { border: 0.5pt solid #000; padding: 3pt; text-align: left; } th { background: #eee; } tr, .keep { break-inside: avoid; }
-            .draft { position: fixed; top: 40%; width: 100%; text-align: center; font-size: 140pt; font-weight: bold; color: #e8e8e8; z-index: -1; }
-            .sign { display: flex; gap: 8pt; margin-top: 24pt; } .sign i { flex: 1; border-bottom: 0.5pt solid #000; } .sign b { font-weight: normal; width: 110pt; }
-            </style></head><body>
-            """);
+        var html = new StringBuilder(Start);
 
         if (document.IsDraft)
         {
@@ -59,25 +62,34 @@ internal static class MarksheetHtml
 
         html.Append("</div><div class=\"keep\">");
 
-        foreach (var signatory in MarksheetTables.Signatories)
-        {
-            html.Append(CultureInfo.InvariantCulture, $"<div class=\"sign\"><b>{Text(signatory)}</b><i></i>Signature<i></i>Date<i></i></div>");
-        }
-
+        Signatures(html, MarksheetTables.Signatories);
         return html.Append("</div></body></html>").ToString();
     }
 
-    /// <summary>IronPDF fills in the page numbers.</summary>
     public static string Footer(MarksheetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        return Footer(MarksheetTables.Footer(document));
+    }
+
+    /// <summary>IronPDF fills in the page numbers.</summary>
+    public static string Footer(string text)
+    {
         return $$"""
             <div style="font: 8pt 'Liberation Sans', Arial, sans-serif; display: flex; justify-content: space-between; padding-bottom: 8mm">
-            <span>{{Text(MarksheetTables.Footer(document))}}</span><span>Page {page} of {total-pages}</span></div>
+            <span>{{Text(text)}}</span><span>Page {page} of {total-pages}</span></div>
             """;
     }
 
-    private static void Cells(StringBuilder html, string tag, IReadOnlyList<string> values)
+    public static void Signatures(StringBuilder html, IReadOnlyList<string> signatories)
+    {
+        foreach (var signatory in signatories)
+        {
+            html.Append(CultureInfo.InvariantCulture, $"<div class=\"sign\"><b>{Text(signatory)}</b><i></i>Signature<i></i>Date<i></i></div>");
+        }
+    }
+
+    public static void Cells(StringBuilder html, string tag, IReadOnlyList<string> values)
     {
         foreach (var value in values)
         {
@@ -85,7 +97,7 @@ internal static class MarksheetHtml
         }
     }
 
-    private static string Text(string value)
+    public static string Text(string value)
     {
         return WebUtility.HtmlEncode(value);
     }

@@ -8,6 +8,7 @@ internal static class DocumentProviders
     public const string IronXl = "IronXL";
     public const string IronPdf = "IronPdf";
     public const string IronQr = "IronQr";
+    public const string IronZip = "IronZip";
 
     /// <summary>IronPDF and IronQR are large, so they are in the build only when it was made with IncludeIronTools=true.</summary>
 #if IRON_TOOLS
@@ -24,7 +25,8 @@ internal static class DocumentProviders
             ("Documents:Excel:Provider", settings.Excel.Provider, "OpenXml", IronXl),
             ("Documents:Pdf:Provider", settings.Pdf.Provider, "QuestPdf", IronPdf),
             ("Documents:PdfRead:Provider", settings.PdfRead.Provider, "Pdfium", IronPdf),
-            ("Documents:QrRead:Provider", settings.QrRead.Provider, "ZXing", IronQr)
+            ("Documents:QrRead:Provider", settings.QrRead.Provider, "ZXing", IronQr),
+            ("Documents:Zip:Provider", settings.Zip.Provider, "BuiltIn", IronZip)
         ];
     }
 
