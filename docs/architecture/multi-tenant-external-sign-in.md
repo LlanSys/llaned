@@ -111,7 +111,9 @@ That means any verified user of a Google Workspace domain can claim it. That's w
 
 ## Accounts are invitation only
 
-A person must already have an account in the workspace, then connect Microsoft or Google to it with their password, or accept a first-administrator invitation. Customers who want tighter control can also turn on Entra's *User assignment required* for this app, so only people they assign can sign in at all.
+A person must already have an account in the workspace, then connect Microsoft or Google to it with their password, or accept an invitation: a first-administrator invitation, or an ordinary account invitation (for example a lecturer a registrar invited, see [academic registry](academic-registry.md)).
+
+**Ordinary account invitations with Microsoft or Google.** The accept page offers **Continue With Microsoft/Google** next to choosing a password. The form posts to `POST /iam/auth/sso/accept-account` (tenant, user id, invitation token, provider, return URL). The link is checked first (`InspectAccountInvitationQuery`) and travels only inside the data-protected OIDC state. On the callback, `AcceptAccountInvitationWithProviderCommand` repeats the password path's checks (active human account, unconfirmed email, same workspace, not the workspace's first administrator, valid token, not locked out), requires the provider-proven email (rule 8) to equal the invited email, and refuses a provider identity already connected to an account. It then connects the identity, confirms the email, renews the security stamp (which uses up the link), revokes earlier sessions and issues a one-time sign-in code. Without a binding for that provider the invitation exception of rule 7 applies; with one, the directory must match. A failure returns to `/iam/sso-callback?error=invitation`. Customers who want tighter control can also turn on Entra's *User assignment required* for this app, so only people they assign can sign in at all.
 
 ## Configuration
 
@@ -180,6 +182,7 @@ Manual test before enabling in production:
 | 2026-12-03 | Must the binding user hold a directory administrator role (`wids`)? | Don't check `wids`. Request admin consent, but bind only from a signed token after it (rule 5); this application's permissions control who may change workspace settings (rule 6). Corrected 2026-12-03: the consent reply is unsigned, so a member of a directory that allows user consent can bind it too; rule 2 and platform release limit that. |
 | 2026-12-03 | Can one directory serve several workspaces? | No. One active binding per directory or domain (rule 2), with platform-staff release for disputes. |
 | 2026-12-08 | Just-in-time accounts? | Not in LlanEd: invitation only, because university directories include students. |
+| 2026-12-10 | How do lecturers get accounts without the administrator? | A registrar invites them by email from the course, with roles an administrator approved in advance; student emails are refused. The invitation can be accepted with Microsoft or Google when the provider proves the invited email. |
 | 2026-12-03 | How are external identities keyed? | Microsoft by `tid` + `oid`, Google by issuer + `sub` (rule 9). Never by email. |
 | 2026-12-03 | Does the platform workspace bind the vendor's directory the same way? | Yes. Platform staff sign in with password and MFA, then bind through the same flow. The migration grants `sign_in.view` and `sign_in.manage` only to provisioning-owned Tenant Administrator roles. Platform-workspace administrators (for example System Administrator) receive them through the existing audited permission grant when needed (decided 2026-12-03). Development seeding grants them automatically. |
 

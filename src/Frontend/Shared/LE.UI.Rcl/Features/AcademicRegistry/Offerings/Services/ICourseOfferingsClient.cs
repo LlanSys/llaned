@@ -14,6 +14,10 @@ public interface ICourseOfferingsClient
 
     Task<AppResponse<OfferingDetailResponse>> AssignLecturerAsync(Guid id, AssignLecturerRequest request, CancellationToken ct = default);
 
+    Task<AppResponse<OfferingDetailResponse>> InviteLecturerAsync(Guid id, InviteLecturerRequest request, CancellationToken ct = default);
+
+    Task<AppResponse<OfferingDetailResponse>> ResendInvitationAsync(Guid id, string userId, CancellationToken ct = default);
+
     Task<AppResponse<OfferingDetailResponse>> UnassignLecturerAsync(Guid id, string userId, CancellationToken ct = default);
 
     Task<AppResponse<OfferingDetailResponse>> ChangeStatusAsync(Guid id, bool activate, CancellationToken ct = default);

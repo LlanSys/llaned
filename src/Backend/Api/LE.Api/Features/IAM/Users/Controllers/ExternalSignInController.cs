@@ -14,6 +14,7 @@ using LE.Api.Common.Controllers;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using LE.Application.Features.IAM.ExternalSignIn.Contracts.Interfaces;
 using LE.Application.Features.IAM.Users.Commands;
+using LE.Application.Features.IAM.Users.Queries;
 using LE.Application.Features.IAM.Users.Contracts.Interfaces;
 using LE.Domain.Features.ControlPlane.Contracts;
 using LE.Domain.Features.ControlPlane.Tenants.Enums;
@@ -66,6 +67,16 @@ public sealed partial class ExternalSignInController(
         [FromForm] string provider, [FromForm] Guid invitationId, [FromForm] string invitationToken, CancellationToken cancellationToken)
     {
         return StartAsync(tenantId, returnUrl, provider, invitationId, invitationToken, null, cancellationToken);
+    }
+
+    /// <summary>Accepts an ordinary account invitation with Microsoft or Google instead of choosing a password.</summary>
+    [HttpPost("accept-account")]
+    [AllowAnonymous]
+    [EnableRateLimiting("LoginPolicy")]
+    public Task<IActionResult> AcceptAccountWithProvider([FromForm] Guid tenantId, [FromForm] string returnUrl,
+        [FromForm] string provider, [FromForm] string userId, [FromForm] string token, CancellationToken cancellationToken)
+    {
+        return StartAsync(tenantId, returnUrl, provider, null, null, null, cancellationToken, new AccountInvitationState(userId, token));
     }
 
     [HttpPost("connect")]
@@ -136,8 +147,8 @@ public sealed partial class ExternalSignInController(
         }
 
         if (configuration.Value.RequireDirectoryBinding
-            && !await IsDirectoryAllowedAsync(provider, external.Principal, ReadState("st_invitation") is not null,
-                cancellationToken).ConfigureAwait(false))
+            && !await IsDirectoryAllowedAsync(provider, external.Principal,
+                ReadState("st_invitation") is not null || ReadState("st_account_user") is not null, cancellationToken).ConfigureAwait(false))
         {
             return Redirect(QueryHelpers.AddQueryString(returnUrl, "error", "identity"));
         }
@@ -147,6 +158,17 @@ public sealed partial class ExternalSignInController(
             var linked = await connections.ConnectAsync(ticket, provider, providerKey, cancellationToken).ConfigureAwait(false);
             return Redirect(linked.IsSuccess ? QueryHelpers.AddQueryString(returnUrl, "connected", "1")
                 : QueryHelpers.AddQueryString(returnUrl, "error", "connection"));
+        }
+
+        if (ReadState("st_account_user") is { } invitedUserId)
+        {
+            var accepted = await sender.Send(new AcceptAccountInvitationWithProviderCommand(invitedUserId,
+                ReadState("st_account_token") ?? string.Empty, provider, providerKey,
+                ExternalEmailProof.VerifiedEmail(provider, external.Principal)), cancellationToken).ConfigureAwait(false);
+
+            return Redirect(accepted.IsSuccess && accepted.Data is not null
+                ? QueryHelpers.AddQueryString(returnUrl, "code", accepted.Data)
+                : QueryHelpers.AddQueryString(returnUrl, "error", "invitation"));
         }
 
         var invitationId = Guid.TryParse(ReadState("st_invitation"), out var parsed) ? (Guid?)parsed : null;
@@ -161,7 +183,8 @@ public sealed partial class ExternalSignInController(
     }
 
     private async Task<IActionResult> StartAsync(Guid tenantId, string returnUrl, string provider,
-        Guid? invitationId, string? invitationToken, string? ticket, CancellationToken cancellationToken)
+        Guid? invitationId, string? invitationToken, string? ticket, CancellationToken cancellationToken,
+        AccountInvitationState? accountInvitation = null)
     {
         if ((await ValidateReturnUrlAsync(returnUrl, tenantId, cancellationToken).ConfigureAwait(false)) is not { } destination
             || !await IsEnabledAsync(provider).ConfigureAwait(false)
@@ -175,6 +198,14 @@ public sealed partial class ExternalSignInController(
         if (invitationId.HasValue && (string.IsNullOrWhiteSpace(invitationToken)
             || !(await invitations.InspectAsync(new InspectAdministratorInvitationRequest(invitationId.Value, invitationToken),
                 cancellationToken).ConfigureAwait(false)).IsSuccess))
+        {
+            return BadRequest("The invitation is unavailable.");
+        }
+
+        if (accountInvitation is { } account && (string.IsNullOrWhiteSpace(account.UserId) || string.IsNullOrWhiteSpace(account.Token)
+            || account.UserId.Length > 450 || account.Token.Length > 2048
+            || !(await sender.Send(new InspectAccountInvitationQuery(account.UserId, account.Token), cancellationToken)
+                .ConfigureAwait(false)).IsSuccess))
         {
             return BadRequest("The invitation is unavailable.");
         }
@@ -204,6 +235,14 @@ public sealed partial class ExternalSignInController(
         {
             properties.Items["st_connection"] = ticket;
         }
+
+        if (accountInvitation is { } invited)
+        {
+            // Authentication properties are data-protected; the link travels only inside the protected state.
+            properties.Items["st_account_user"] = invited.UserId;
+            properties.Items["st_account_token"] = invited.Token;
+        }
+
         return Challenge(properties, provider);
     }
 
@@ -246,4 +285,6 @@ public sealed partial class ExternalSignInController(
     {
         return name is "EntraId" or "Google";
     }
+
+    private readonly record struct AccountInvitationState(string UserId, string Token);
 }

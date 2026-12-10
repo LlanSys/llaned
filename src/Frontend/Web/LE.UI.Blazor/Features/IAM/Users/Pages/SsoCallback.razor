@@ -46,6 +46,8 @@
 
     [SupplyParameterFromQuery] public string? Connected { get; set; }
 
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+
     private bool _isBusy;
     private bool _isError;
     private string _message = "Processing authentication...";
@@ -64,7 +66,9 @@
         if (string.IsNullOrWhiteSpace(Code))
         {
             _isError = true;
-            _message = "External sign-in could not be completed. Use your established sign-in method or try again.";
+            _message = Error == "invitation"
+                ? "Your invitation couldn't be accepted with this account. Use the Microsoft or Google account your invitation was sent to, or open the invitation link again and choose a password."
+                : "External sign-in could not be completed. Use your established sign-in method or try again.";
             return;
         }
 

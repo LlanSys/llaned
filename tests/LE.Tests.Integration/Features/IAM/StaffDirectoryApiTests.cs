@@ -35,7 +35,7 @@ public sealed class StaffDirectoryApiTests(LlanEdWebApplicationFactory factory)
         response.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var item = Assert.Single(json.RootElement.GetProperty("data").EnumerateArray());
-        Assert.Equal(["displayName", "email", "id"], item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["displayName", "email", "id", "invited"], item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal(active, item.GetProperty("id").GetString());
         Assert.Equal("Achieng Lecturer", item.GetProperty("displayName").GetString());
 

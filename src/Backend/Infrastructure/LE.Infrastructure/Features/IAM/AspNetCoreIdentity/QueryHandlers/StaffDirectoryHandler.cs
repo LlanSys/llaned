@@ -66,6 +66,7 @@ internal sealed class StaffDirectoryHandler(UserManager<AppUser> userManager)
         return query.Select(user => new DirectoryUserResponse(
             user.Id,
             (user.FirstName + " " + user.LastName).Trim() == string.Empty ? user.UserName! : (user.FirstName + " " + user.LastName).Trim(),
-            user.Email));
+            user.Email,
+            !user.EmailConfirmed));
     }
 }
