@@ -241,6 +241,29 @@ public class OfflineCheckout : ReviewEntity
         return true;
     }
 
+    /// <summary>
+    /// The device reported that it deleted everything it held, so the copy cannot sync again: a live copy ends as
+    /// revoked, and the wipe counts as confirmed. Returns whether anything changed, so a repeated report does nothing.
+    /// </summary>
+    public bool RecordWipedOnDevice(string reason, DateTimeOffset now)
+    {
+        var changed = false;
+
+        if (CanSync)
+        {
+            End(OfflineCheckoutStatus.Revoked, OfflineText.Clip(reason, ReasonMaxLength) ?? "Wiped on the device.", now);
+            changed = true;
+        }
+
+        if (WipedAt is null)
+        {
+            WipedAt = now;
+            changed = true;
+        }
+
+        return changed;
+    }
+
     private void EnsureCanSync()
     {
         if (!CanSync)

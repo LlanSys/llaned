@@ -21,6 +21,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
     private const string WipedKey = "wiped";
     private const string NotUnlocked = "Enter your offline PIN first.";
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SemaphoreSlim _reporting = new(1, 1);
     private readonly Dictionary<Guid, OfflineCopy> _copies = [];
     private readonly Dictionary<Guid, Dictionary<Guid, ReviewScriptDetailResponse>> _scripts = [];
     private List<OfflineWipe> _wiped = [];
@@ -51,6 +52,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
         IsOnline = await store.WatchConnectionAsync(_listener).ConfigureAwait(false);
         await store.CacheShellAsync().ConfigureAwait(false);
         IsUnlocked = (await store.StatusAsync().ConfigureAwait(false)).Unlocked;
+        await ReportWipesAsync().ConfigureAwait(false);
     }
 
     [JSInvokable]
@@ -58,6 +60,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
     {
         IsOnline = online;
         Changed?.Invoke();
+        await ReportWipesAsync().ConfigureAwait(false);
 
         if (online && IsUnlocked && (_copies.Count > 0 || _wiped.Count > 0))
         {
@@ -106,6 +109,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
         else if (result.Wiped)
         {
             Forget();
+            await ReportWipesAsync().ConfigureAwait(false);
         }
 
         Changed?.Invoke();
@@ -128,6 +132,12 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
         if (token is null)
         {
             return (null, "This device could not be registered. Take the batch offline again from the Review page.");
+        }
+
+        // Kept in clear at once, before the PIN: only this key can end the copy if five wrong PINs delete the store.
+        if (!string.IsNullOrEmpty(exchanged.WipeKey))
+        {
+            await store.KeepWipeKeyAsync(new OfflineWipeKey(exchanged.DeviceId, workspaceId, exchanged.WipeKey)).ConfigureAwait(false);
         }
 
         return (new OfflineExchange(exchanged.CheckoutId, exchanged.BatchReviewId, workspaceId, exchanged.DeviceId, token, exchanged.ExpiresAt), null);
@@ -415,6 +425,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
     {
         _listener?.Dispose();
         _gate.Dispose();
+        _reporting.Dispose();
         await store.DisposeAsync().ConfigureAwait(false);
     }
 
@@ -663,6 +674,40 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
 
         _wiped = _wiped.Except(confirmed).ToList();
         await store.PutAsync(WipedKey, _wiped).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends the wipe reports five wrong PINs left behind, so the server ends the copies that were on this device and the
+    /// lecturer can take those batches again. A report the server settles is forgotten; one it could not take waits for
+    /// the next time the app is online.
+    /// </summary>
+    private async Task ReportWipesAsync()
+    {
+        if (!IsOnline || !await _reporting.WaitAsync(0).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var report in await store.PendingWipeReportsAsync().ConfigureAwait(false))
+            {
+                var response = await api.ReportWipeAsync(report.TenantId, report.Key).ConfigureAwait(false);
+
+                if (OfflineWipeReports.Settled(response))
+                {
+                    await store.ForgetWipeReportAsync(report.DeviceId).ConfigureAwait(false);
+                }
+            }
+        }
+        catch (JSException)
+        {
+            // The store could not be read; the reports stay for the next time.
+        }
+        finally
+        {
+            _reporting.Release();
+        }
     }
 
     /// <summary>With no batch left, nothing needs the device token or the PIN, so the whole store goes.</summary>

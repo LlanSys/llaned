@@ -22,7 +22,7 @@ else if (!_status.HasPin)
         {
             <MudAlert Severity="Severity.Error"
                       Dense="true"
-                      Class="mb-3">The PIN was wrong five times, so the offline batches on this device were deleted.</MudAlert>
+                      Class="mb-3">The PIN was wrong five times, so the offline batches on this device were deleted. Changes not synced from here are lost. The next time this device is online, the server ends those copies, so you can take the batches offline again.</MudAlert>
         }
         <MudText Typo="Typo.body1"
                  Class="mb-3">There are no offline batches on this device. Take a batch offline from its page in Review.</MudText>

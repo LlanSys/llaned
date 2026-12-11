@@ -32,7 +32,7 @@ internal static partial class OfflineMarkingApiForwarder
     }
 
     [GeneratedRegex(
-        @"^(devices/exchange|sync|checkouts/[0-9a-fA-F-]{36}/(bundle|return)|checkouts/[0-9a-fA-F-]{36}/scripts/[0-9a-fA-F-]{36}/pages/[0-9]{1,4}/image)$",
+        @"^(devices/exchange|wipes|sync|checkouts/[0-9a-fA-F-]{36}/(bundle|return)|checkouts/[0-9a-fA-F-]{36}/scripts/[0-9a-fA-F-]{36}/pages/[0-9]{1,4}/image)$",
         RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex DevicePath();
 

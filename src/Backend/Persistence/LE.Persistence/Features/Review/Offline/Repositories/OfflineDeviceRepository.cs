@@ -12,4 +12,9 @@ public sealed class OfflineDeviceRepository(ReviewDBContext dbContext) : Reposit
     {
         return dbContext.OfflineDevices.FirstOrDefaultAsync(device => device.TokenHash == tokenHash, cancellationToken);
     }
+
+    public Task<OfflineDevice?> LoadByWipeKeyHashAsync(string wipeKeyHash, CancellationToken cancellationToken)
+    {
+        return dbContext.OfflineDevices.FirstOrDefaultAsync(device => device.WipeKeyHash == wipeKeyHash, cancellationToken);
+    }
 }

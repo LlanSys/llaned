@@ -26,6 +26,13 @@ internal sealed class OfflineDeviceApi(HttpClient http)
         return SendAsync<ExchangeOfflineCodeResponse>(HttpMethod.Post, "devices/exchange", tenantId, null, request, CancellationToken.None);
     }
 
+    /// <summary>Tells the server that five wrong PINs deleted this device's copies. The wipe report key is the only proof.</summary>
+    public Task<AppResponse<OfflineWipeReportResponse>> ReportWipeAsync(Guid tenantId, string wipeKey)
+    {
+        return SendAsync<OfflineWipeReportResponse>(HttpMethod.Post, "wipes", tenantId, null, new OfflineWipeReportRequest { WipeKey = wipeKey },
+            CancellationToken.None);
+    }
+
     public Task<AppResponse<OfflineBundleResponse>> BundleAsync(Guid tenantId, string token, Guid checkoutId, CancellationToken ct)
     {
         return SendAsync<OfflineBundleResponse>(HttpMethod.Get, $"checkouts/{checkoutId:D}/bundle", tenantId, token, null, ct);

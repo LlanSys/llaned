@@ -25,6 +25,19 @@ public sealed class OfflineRecordTests
     }
 
     [Fact]
+    public void ADeviceGetsOneWipeReportKeyKeptOnlyAsAHash()
+    {
+        var device = OfflineDevice.Register(Marker, null, Hash, Now);
+        Assert.False(device.HasWipeKey);
+        Assert.Throws<ReviewRuleException>(() => device.SetWipeKey("raw-key"));
+
+        device.SetWipeKey(new string('d', 64));
+
+        Assert.Equal(new string('d', 64), device.WipeKeyHash);
+        Assert.Throws<ReviewRuleException>(() => device.SetWipeKey(new string('e', 64)));
+    }
+
+    [Fact]
     public void AReceiptRemembersTheVersionAChangeProduced()
     {
         var receipt = OfflineSyncReceipt.Record(Guid.NewGuid(), "key-1", Guid.NewGuid(), "v1", Now);
