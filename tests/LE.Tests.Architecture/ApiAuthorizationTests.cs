@@ -37,6 +37,7 @@ public sealed class ApiAuthorizationTests
         "ExternalSignInController.CompleteConsent", // Data-protected state; the unsigned consent reply is only checked against a signed token.
         "PublicWorkspaceController.Resolve", // Public routing metadata only; no customer data or privileges.
         "OfflineDeviceController.Exchange", // Anonymous, rate limited; a hashed one-time code that works once within 60 seconds yields a device token for that copy only.
+        "OfflineDeviceController.ReportWipe", // Anonymous, rate limited; a hashed wipe report key can only end its own device's copies after a wrong-PIN wipe.
         "OfflineDeviceController.Bundle", // Device-token policy only; the handler rechecks live review.mark, offering role, batch state, block list and setting on every call.
         "OfflineDeviceController.PageImage", // Same device-token policy and live recheck; then the review page query applies its own access rules.
         "OfflineDeviceController.Sync", // Same live recheck; each change goes through SaveAnswerCommand or ApproveScriptCommand with the live actor.
