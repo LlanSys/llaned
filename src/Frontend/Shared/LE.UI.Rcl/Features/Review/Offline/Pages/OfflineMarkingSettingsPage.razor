@@ -1,0 +1,174 @@
+@page "/review/offline-marking"
+@attribute [Authorize(Policy = "Page:/review")]
+
+<PageTitle>Offline Marking</PageTitle>
+<section class="dashboard-page">
+    <MudButton Href="/review"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="px-0 mb-4">Back To Review</MudButton>
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Offline Marking</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                               Size="Size.Small"
+                               title="Refresh"
+                               Disabled="_busy"
+                               OnClick="LoadAsync" />
+                @if (_tab == 1 && CanManage)
+                {
+                    <MudButton Variant="Variant.Filled"
+                               Size="Size.Small"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               Disabled="_busy"
+                               OnClick="StartBlock">Block Lecturer</MudButton>
+                }
+            </div>
+        </div>
+        @if (!CanManage)
+        {
+            <MudAlert Severity="Severity.Info"
+                      Dense="true">Only Review managers see every offline copy. Your own copies are on each batch's page.</MudAlert>
+        }
+        else
+        {
+            <MudTabs Rounded="true"
+                     Elevation="0"
+                     @bind-ActivePanelIndex="_tab">
+                <MudTabPanel Text="Offline Copies">
+                    <div class="list-toolbar">
+                        <MudSwitch T="bool"
+                                   Value="_showEnded"
+                                   ValueChanged="ShowEndedAsync"
+                                   Color="Color.Primary"
+                                   Label="Show Ended Copies" />
+                    </div>
+                    <div class="st-table-scroll">
+                        <MudTable Items="CopyPage"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Loading="_busy"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Lecturer</MudTh>
+                                <MudTh>Batch</MudTh>
+                                <MudTh>Device</MudTh>
+                                <MudTh>Expires</MudTh>
+                                <MudTh>Last Sync</MudTh>
+                                <MudTh>Status</MudTh>
+                                <MudTh Class="st-actions-column">Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@Name(context.UserId)</MudTd>
+                                <MudTd>
+                                    <strong>@context.CourseCode</strong>
+                                    <MudText Typo="Typo.caption"
+                                             Class="d-block">@context.ExamTitle</MudText>
+                                    @if (OfflineText.Sitting(context, Presentation.FormatDate, Presentation.FormatInstant) is { } sitting)
+                                    {
+                                        <MudText Typo="Typo.caption"
+                                                 Class="d-block">@sitting</MudText>
+                                    }
+                                </MudTd>
+                                <MudTd>@context.DeviceLabel</MudTd>
+                                <MudTd>@Presentation.FormatInstant(context.ExpiresAt)</MudTd>
+                                <MudTd>@(context.LastSyncAt is { } synced ? Presentation.FormatInstant(synced) : "Not yet")</MudTd>
+                                <MudTd>
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Variant="Variant.Text"
+                                             Color="@OfflineUi.StatusColor(context.Status)">@context.Status</MudChip>
+                                    @if (!string.IsNullOrWhiteSpace(context.Reason))
+                                    {
+                                        <MudText Typo="Typo.caption"
+                                                 Class="d-block">@context.Reason</MudText>
+                                    }
+                                </MudTd>
+                                <MudTd Class="st-actions-column">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Block"
+                                                   Size="Size.Small"
+                                                   Color="Color.Error"
+                                                   title="Revoke"
+                                                   Disabled="@(_busy || context.Status is not ("Active" or "Expired"))"
+                                                   OnClick="@(() => RevokeAsync(context))" />
+                                </MudTd>
+                            </RowTemplate>
+                            <NoRecordsContent>
+                                <MudText Class="pa-3">No batches are offline.</MudText>
+                            </NoRecordsContent>
+                        </MudTable>
+                    </div>
+                    <AcademicPager Page="_copyPage"
+                                   PageSize="ReviewUi.PageSize"
+                                   TotalRecords="_copies.Count"
+                                   PageChanged="@(page => _copyPage = page)" />
+                </MudTabPanel>
+                <MudTabPanel Text="Blocked Lecturers">
+                    @if (_blocking)
+                    {
+                        <MudPaper Outlined="true"
+                                  Elevation="0"
+                                  Class="pa-3 my-3">
+                            <MudText Typo="Typo.subtitle2"
+                                     Class="mb-1">Block A Lecturer</MudText>
+                            <MudText Typo="Typo.body2"
+                                     Class="mb-2">They can no longer take batches offline. Their offline copies are revoked now, so changes they have not synced are lost.</MudText>
+                            <AcademicUserPicker Label="Lecturer"
+                                                @bind-UserId="_blockUserId" />
+                            <MudTextField @bind-Value="_blockReason"
+                                          Label="Reason"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          MaxLength="500"
+                                          Immediate="true"
+                                          Class="mt-2" />
+                            <div class="d-flex gap-2 mt-3">
+                                <MudButton Variant="Variant.Filled"
+                                           Color="Color.Error"
+                                           StartIcon="@Icons.Material.Filled.Block"
+                                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_blockUserId))"
+                                           OnClick="BlockAsync">Block</MudButton>
+                                <CancelButton OnClick="@(() => _blocking = false)" />
+                            </div>
+                        </MudPaper>
+                    }
+                    <div class="st-table-scroll">
+                        <MudTable Items="_blocks"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Loading="_busy"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Lecturer</MudTh>
+                                <MudTh>Blocked</MudTh>
+                                <MudTh>By</MudTh>
+                                <MudTh>Reason</MudTh>
+                                <MudTh Class="st-actions-column">Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@Name(context.UserId)</MudTd>
+                                <MudTd>@Presentation.FormatInstant(context.BlockedAt)</MudTd>
+                                <MudTd>@Name(context.BlockedBy)</MudTd>
+                                <MudTd>@context.Reason</MudTd>
+                                <MudTd Class="st-actions-column">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                   Size="Size.Small"
+                                                   Color="Color.Error"
+                                                   title="Unblock"
+                                                   Disabled="_busy"
+                                                   OnClick="@(() => UnblockAsync(context))" />
+                                </MudTd>
+                            </RowTemplate>
+                            <NoRecordsContent>
+                                <MudText Class="pa-3">No lecturers are blocked from offline marking.</MudText>
+                            </NoRecordsContent>
+                        </MudTable>
+                    </div>
+                </MudTabPanel>
+            </MudTabs>
+        }
+    </MudPaper>
+</section>

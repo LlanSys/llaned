@@ -1,0 +1,105 @@
+@page "/marking/take"
+
+<PageTitle>Take Batch Offline | LlanEd</PageTitle>
+<section class="dashboard-page">
+    @switch (_step)
+    {
+        case Step.Unlock:
+        <OfflineGate Hint="Enter your PIN to add the batch to this device. Do it within a minute: the link from the Review page expires."
+                     Unlocked="ExchangeAsync">
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        </OfflineGate>
+        break;
+        case Step.SetPin:
+        <MudPaper Class="poc-panel"
+                  Elevation="0"
+                  Style="max-width: 28rem;">
+            <div class="panel-heading">
+                <h2>Set An Offline PIN</h2>
+            </div>
+            <MudText Typo="Typo.body2"
+                     Class="mb-2">The batch is stored encrypted on this device. You need this PIN to open it, with or without a connection. Five wrong PINs in a row delete it.</MudText>
+            <form @onsubmit="SetPinAsync"
+                  @onsubmit:preventDefault="true">
+                <MudTextField @bind-Value="_pin"
+                              Label="PIN (6 or more digits)"
+                              InputType="InputType.Password"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              AutoFocus="true"
+                              MaxLength="32"
+                              UserAttributes="PinAttributes" />
+                <MudTextField @bind-Value="_confirm"
+                              Label="Confirm PIN"
+                              InputType="InputType.Password"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              MaxLength="32"
+                              Class="mt-2"
+                              UserAttributes="PinAttributes" />
+                @if (_error is not null)
+                {
+                    <MudText Typo="Typo.body2"
+                             Color="Color.Error"
+                             Class="mt-2">@_error</MudText>
+                }
+                <MudButton ButtonType="ButtonType.Submit"
+                           Variant="Variant.Filled"
+                           Color="Color.Success"
+                           StartIcon="@Icons.Material.Filled.Save"
+                           Disabled="_busy"
+                           Class="mt-3">Save PIN</MudButton>
+            </form>
+        </MudPaper>
+        break;
+        case Step.Working:
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <h2>Taking The Batch Offline</h2>
+            </div>
+            <MudText Typo="Typo.body2"
+                     Class="mb-2">@(_progress is null ? "Getting ready" : $"{_progress.Step}: {_progress.Done} of {_progress.Total}")</MudText>
+            @if (_progress is { Total: > 0 })
+            {
+                <MudProgressLinear Value="@(_progress.Done * 100d / _progress.Total)"
+                                   Color="Color.Success" />
+            }
+            else
+            {
+                <MudProgressLinear Indeterminate="true"
+                                   Color="Color.Success" />
+            }
+            <MudText Typo="Typo.caption"
+                     Class="d-block mt-2">Keep this page open until the download finishes.</MudText>
+        </MudPaper>
+        break;
+        case Step.Failed:
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <MudAlert Severity="Severity.Error"
+                      Class="mb-3">@_error</MudAlert>
+            <div class="d-flex flex-wrap gap-2">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.ArrowBack"
+                           OnClick="GoToReview">Back To Review</MudButton>
+                @if (_exchange is not null)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.CloudOff"
+                               Href="/marking">Offline Batches</MudButton>
+                }
+            </div>
+        </MudPaper>
+        break;
+        default:
+        <MudProgressLinear Indeterminate="true"
+                           Color="Color.Success" />
+        break;
+    }
+</section>

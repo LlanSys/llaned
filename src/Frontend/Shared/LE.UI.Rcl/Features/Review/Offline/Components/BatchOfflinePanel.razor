@@ -1,0 +1,60 @@
+@if (CanTake || _copies.Count > 0)
+{
+    <MudPaper Outlined="true"
+              Elevation="0"
+              Class="pa-3 mb-3">
+        <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+            <div>
+                <MudText Typo="Typo.subtitle2">Offline Marking</MudText>
+                <MudText Typo="Typo.caption">Mark this batch on your own device without a connection, then sync your changes.</MudText>
+            </div>
+            @if (CanTake)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.CloudDownload"
+                           Disabled="_busy"
+                           OnClick="TakeAsync">Take Offline</MudButton>
+            }
+        </div>
+        @if (_copies.Count > 0)
+        {
+            <div class="st-table-scroll mt-2">
+                <MudTable Items="_copies"
+                          Dense="true"
+                          Elevation="0"
+                          Breakpoint="Breakpoint.None">
+                    <HeaderContent>
+                        <MudTh>Device</MudTh>
+                        <MudTh>Taken</MudTh>
+                        <MudTh>Expires</MudTh>
+                        <MudTh>Last Sync</MudTh>
+                        <MudTh>Status</MudTh>
+                        <MudTh Class="st-actions-column">Actions</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.DeviceLabel</MudTd>
+                        <MudTd>@Presentation.FormatInstant(context.IssuedAt)</MudTd>
+                        <MudTd>@Presentation.FormatInstant(context.ExpiresAt)</MudTd>
+                        <MudTd>@(context.LastSyncAt is { } synced ? Presentation.FormatInstant(synced) : "Not yet")</MudTd>
+                        <MudTd>
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Variant="Variant.Text"
+                                     Color="@OfflineUi.StatusColor(context.Status)">@context.Status</MudChip>
+                        </MudTd>
+                        <MudTd Class="st-actions-column">
+                            <MudIconButton Icon="@Icons.Material.Filled.Block"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           title="Revoke"
+                                           Disabled="_busy"
+                                           OnClick="@(() => RevokeAsync(context))" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        }
+    </MudPaper>
+}

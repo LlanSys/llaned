@@ -314,8 +314,8 @@ Built as described in [review.md](review.md); walked through in the browser as l
 
 The approved plan is in [phase-5b-offline-marking-plan.md](phase-5b-offline-marking-plan.md).
 
-- [ ] Server: offline copies, device sign-in, bundle download, sync, expiry and wipe.
-- [ ] Browser: encrypted storage with a PIN, offline screens, queued sync and conflict handling.
+- [x] Server: offline copies, device sign-in, bundle download, sync, expiry and wipe.
+- [x] Browser: encrypted storage with a PIN, offline screens, queued sync and conflict handling.
 
 ### Phase 6: Reporting
 

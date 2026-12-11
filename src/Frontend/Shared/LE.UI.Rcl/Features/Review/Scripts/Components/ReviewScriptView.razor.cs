@@ -3,15 +3,17 @@ using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Review.Scripts.Dtos;
 using LE.UI.Rcl.Features.Review.Common;
 using LE.UI.Rcl.Features.Review.Common.Services;
-using LE.UI.Rcl.Features.Review.Scripts.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 
-namespace LE.UI.Rcl.Features.Review.Scripts.Pages;
+namespace LE.UI.Rcl.Features.Review.Scripts.Components;
 
-/// <summary>One script: its pages beside each answer's suggestion and mark. Moderators see it read-only with Agree or Query.</summary>
-public partial class ReviewScriptPage
+/// <summary>
+/// One script: its pages beside each answer's suggestion and mark. Moderators see it read-only with Agree or Query.
+/// Offline, a lecturer saves marks and comments and approves the script; reopening and new grades stay online.
+/// </summary>
+public partial class ReviewScriptView
 {
     private readonly Dictionary<Guid, AnswerReviewPanel> _panels = [];
     private Dictionary<Guid, AnswerEdit> _edits = [];
@@ -31,8 +33,18 @@ public partial class ReviewScriptPage
     }
 
     /// <summary>The answer to start at, from the batch's flagged list.</summary>
-    [SupplyParameterFromQuery(Name = "answer")]
-    private Guid? StartAnswer
+    [Parameter]
+    public Guid? StartAnswer
+    {
+        get; set;
+    }
+
+    [Parameter]
+    public ReviewLinks Links { get; set; } = ReviewLinks.Online;
+
+    /// <summary>Notices the host puts above the answers, such as the offline app's sync state.</summary>
+    [Parameter]
+    public RenderFragment? HeaderContent
     {
         get; set;
     }
@@ -51,7 +63,9 @@ public partial class ReviewScriptPage
 
     private bool CanEdit => _script is { IsLocked: false, Status: "Open", Permissions.CanMark: true };
 
-    private bool CanReopen => _script is { IsLocked: false, Status: "Approved", Permissions.CanMark: true };
+    private bool CanReopen => !Links.IsOffline && _script is { IsLocked: false, Status: "Approved", Permissions.CanMark: true };
+
+    private string NotFoundText => Links.IsOffline ? "This script is not on this device." : "This script is not in review, or you cannot see it.";
 
     private bool HasUnsaved => CanEdit && _edits.Values.Any(edit => edit.IsChanged);
 
@@ -115,9 +129,24 @@ public partial class ReviewScriptPage
         }
     }
 
-    private static string? ScriptLink(Guid? id)
+    private string? ScriptLink(Guid? id)
     {
-        return id is null ? null : $"/review/scripts/{id}";
+        return id is { } scriptId ? Links.Script(scriptId) : null;
+    }
+
+    /// <summary>Loads the script again, for example after the offline app synced it. Unsaved typing stays.</summary>
+    public Task RefreshAsync()
+    {
+        return InvokeAsync(async () =>
+        {
+            var response = await Client.GetScriptAsync(ScriptId);
+
+            if (response.IsSuccess && response.Data is { } script && script.Id == ScriptId)
+            {
+                Show(script, keepUnsaved: true);
+                StateHasChanged();
+            }
+        });
     }
 
     private async Task ReloadAsync()

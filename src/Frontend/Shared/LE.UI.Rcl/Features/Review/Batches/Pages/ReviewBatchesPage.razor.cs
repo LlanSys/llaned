@@ -1,3 +1,4 @@
+using LE.SharedKernel.Features.Review;
 using LE.SharedKernel.Features.Review.Batches.Dtos;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 using LE.UI.Rcl.Features.Review.Common;
@@ -24,6 +25,12 @@ public partial class ReviewBatchesPage
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
+
+    [Inject]
+    private IAcademicAccess Access { get; set; } = default!;
+
+    /// <summary>Review managers see every offline copy and the block list.</summary>
+    private bool CanManageOffline => Access.Can(ReviewAccess.ManageAll);
 
     private IEnumerable<ReviewBatchSummaryResponse> PageItems => _filtered.Skip((_page - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
 

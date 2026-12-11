@@ -1,0 +1,51 @@
+<MudDialog>
+    <DialogContent>
+        @if (ShowNotice)
+        {
+            <MudText Typo="Typo.subtitle2"
+                     Class="mb-2">Before Your First Download</MudText>
+            <ul class="mb-3">
+                <li>
+                    <MudText Typo="Typo.body2">We record who downloaded which batch, and every sync and wipe.</MudText>
+                </li>
+                <li>
+                    <MudText Typo="Typo.body2">Scripts stay encrypted on this device, under a PIN you set.</MudText>
+                </li>
+                <li>
+                    <MudText Typo="Typo.body2">The copy expires after 14 days unless you sync it.</MudText>
+                </li>
+                <li>
+                    <MudText Typo="Typo.body2">If your access ends, the copy is wiped the next time the device connects.</MudText>
+                </li>
+            </ul>
+            <MudCheckBox T="bool"
+                         @bind-Value="_accepted"
+                         Color="Color.Primary"
+                         Label="I understand and accept" />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2"
+                     Class="mb-3">The batch downloads to this browser, encrypted under your offline PIN. It expires after 14 days unless you sync it.</MudText>
+        }
+        <MudTextField @bind-Value="_deviceLabel"
+                      Label="Device Name"
+                      Placeholder="For example, Chrome on my laptop"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      MaxLength="120"
+                      Immediate="true"
+                      Class="mt-2" />
+    </DialogContent>
+    <DialogActions>
+        <div class="d-flex justify-end w-100"
+             style="gap: 1rem;">
+            <CancelButton OnClick="Cancel" />
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.CloudDownload"
+                       Disabled="@(ShowNotice && !_accepted)"
+                       OnClick="Confirm">Take Offline</MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>

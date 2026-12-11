@@ -6,10 +6,13 @@ using LE.UI.Rcl.Features.Review.Common.Services;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
-namespace LE.UI.Rcl.Features.Review.Batches.Pages;
+namespace LE.UI.Rcl.Features.Review.Batches.Components;
 
-/// <summary>One batch under review: its scripts, unsettled flags, moderation sample and history, with the next step for its status.</summary>
-public partial class ReviewBatchPage
+/// <summary>
+/// One batch under review: its scripts, unsettled flags, moderation sample and history, with the next step for its status.
+/// Offline it shows the scripts and flags only; batch steps stay online.
+/// </summary>
+public partial class ReviewBatchView
 {
     private ReviewBatchDetailResponse? _batch;
     private IReadOnlyList<BulkSkipResponse> _skipped = [];
@@ -17,9 +20,20 @@ public partial class ReviewBatchPage
     private string? _comment;
     private bool _busy;
     private bool _notFound;
+    private Guid _loadedId;
 
     [Parameter]
     public Guid BatchId
+    {
+        get; set;
+    }
+
+    [Parameter]
+    public ReviewLinks Links { get; set; } = ReviewLinks.Online;
+
+    /// <summary>Notices the host puts above the tabs, such as the offline app's sync state.</summary>
+    [Parameter]
+    public RenderFragment? HeaderContent
     {
         get; set;
     }
@@ -41,15 +55,35 @@ public partial class ReviewBatchPage
 
     private string? Status => _batch?.Summary.Status;
 
-    private bool CanEdit => _batch?.Permissions.CanMark == true && Status is "Reviewing" or "Returned";
+    private bool CanEdit => !Links.IsOffline && _batch?.Permissions.CanMark == true && Status is "Reviewing" or "Returned";
 
-    private bool CanModerate => Status == "InModeration" && _batch?.Permissions.CanModerate == true;
+    private bool CanModerate => !Links.IsOffline && Status == "InModeration" && _batch?.Permissions.CanModerate == true;
 
-    private bool CanReopen => _batch?.Permissions.CanReopen == true && Status is "InModeration" or "Final" or "Released";
+    private bool CanReopen => !Links.IsOffline && _batch?.Permissions.CanReopen == true && Status is "InModeration" or "Final" or "Released";
+
+    private string NotFoundText => Links.IsOffline
+        ? "This batch is not on this device."
+        : "This batch is not ready for review, or you cannot see it.";
 
     protected override Task OnParametersSetAsync()
     {
+        if (_loadedId == BatchId)
+        {
+            return Task.CompletedTask;
+        }
+
+        _loadedId = BatchId;
         return LoadAsync();
+    }
+
+    /// <summary>Loads the batch again, for example after the offline app synced it.</summary>
+    public Task RefreshAsync()
+    {
+        return InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
     }
 
     private async Task LoadAsync()
@@ -108,10 +142,21 @@ public partial class ReviewBatchPage
 
     private async Task SubmitAsync()
     {
-        if (await ConfirmAsync("Submit For Moderation", "Marks lock until moderation ends.", "Submit"))
+        if (await ConfirmAsync("Submit For Moderation", SubmitWarning(_batch?.OfflineCopies ?? 0), "Submit"))
         {
             await RunAsync(version => Client.SubmitAsync(ReviewId, version), "Submitted for moderation.");
         }
+    }
+
+    /// <summary>Copies of the batch on devices can no longer sync once it is submitted, so the lecturer hears that first.</summary>
+    private static string SubmitWarning(int offlineCopies)
+    {
+        return offlineCopies switch
+        {
+            0 => "Marks lock until moderation ends.",
+            1 => "Marks lock until moderation ends. One offline copy of this batch is on a device: changes not yet synced from it will be refused once it is submitted.",
+            _ => $"Marks lock until moderation ends. {offlineCopies} offline copies of this batch are on devices: changes not yet synced from them will be refused once it is submitted."
+        };
     }
 
     private async Task AcceptAsync()

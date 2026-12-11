@@ -1,0 +1,42 @@
+@page "/marking/batches/{BatchId:guid}"
+@implements IDisposable
+
+<PageTitle>Offline Batch | LlanEd</PageTitle>
+<OfflineGate>
+    <ReviewBatchView @ref="_view"
+                     BatchId="BatchId"
+                     Links="ReviewLinks.Offline">
+        <HeaderContent>
+            <OfflineCopyNotice BatchReviewId="BatchId" />
+        </HeaderContent>
+    </ReviewBatchView>
+</OfflineGate>
+
+@code {
+    private ReviewBatchView? _view;
+
+    [Parameter]
+    public Guid BatchId
+    {
+        get; set;
+    }
+
+    [Inject]
+    private IOfflineMarking Offline { get; set; } = default!;
+
+    public void Dispose()
+    {
+        Offline.Changed -= OnChanged;
+    }
+
+    protected override void OnInitialized()
+    {
+        Offline.Changed += OnChanged;
+    }
+
+    // A sync or a settled conflict changes the marks shown.
+    private void OnChanged()
+    {
+        _ = _view?.RefreshAsync();
+    }
+}

@@ -1,0 +1,50 @@
+@page "/marking/scripts/{ScriptId:guid}"
+@implements IDisposable
+
+<PageTitle>Offline Script | LlanEd</PageTitle>
+<OfflineGate>
+    <ReviewScriptView @ref="_view"
+                      ScriptId="ScriptId"
+                      StartAnswer="StartAnswer"
+                      Links="ReviewLinks.Offline">
+        <HeaderContent>
+            <OfflineCopyNotice ScriptId="ScriptId" />
+        </HeaderContent>
+    </ReviewScriptView>
+</OfflineGate>
+
+@code {
+    private ReviewScriptView? _view;
+
+    [Parameter]
+    public Guid ScriptId
+    {
+        get; set;
+    }
+
+    /// <summary>The answer to start at, from the batch's flagged list.</summary>
+    [SupplyParameterFromQuery(Name = "answer")]
+    public Guid? StartAnswer
+    {
+        get; set;
+    }
+
+    [Inject]
+    private IOfflineMarking Offline { get; set; } = default!;
+
+    public void Dispose()
+    {
+        Offline.Changed -= OnChanged;
+    }
+
+    protected override void OnInitialized()
+    {
+        Offline.Changed += OnChanged;
+    }
+
+    // A sync or a settled conflict changes the marks shown; typing not yet saved stays.
+    private void OnChanged()
+    {
+        _ = _view?.RefreshAsync();
+    }
+}

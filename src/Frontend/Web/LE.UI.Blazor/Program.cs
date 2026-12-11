@@ -47,11 +47,14 @@ using LE.UI.Blazor.Features.Intake.Batches.Implementations;
 using LE.UI.Rcl.Features.Intake.Batches.Services;
 using LE.UI.Blazor.Features.Grading.Runs.Implementations;
 using LE.UI.Blazor.Features.Review.Common.Implementations;
+using LE.UI.Blazor.Features.Review.Offline;
+using LE.UI.Blazor.Features.Review.Offline.Implementations;
 using LE.UI.Blazor.Features.Reporting.Common.Implementations;
 using LE.UI.Blazor.Features.Submissions.Windows.Implementations;
 using LE.UI.Rcl.Features.Submissions.Windows.Services;
 using LE.UI.Rcl.Features.Grading.Runs.Services;
 using LE.UI.Rcl.Features.Review.Common.Services;
+using LE.UI.Rcl.Features.Review.Offline.Services;
 using LE.UI.Rcl.Features.Reporting.Common.Services;
 using LE.UI.Rcl.Features.AcademicRegistry.Offerings.Services;
 using LE.UI.Rcl.Features.AcademicRegistry.Rosters.Services;
@@ -145,6 +148,7 @@ builder.Services.AddScoped<IExamsClient, ExamsClient>();
 builder.Services.AddScoped<IIntakeClient, IntakeClient>();
 builder.Services.AddScoped<IGradingClient, GradingClient>();
 builder.Services.AddScoped<IReviewClient, ReviewClient>();
+builder.Services.AddScoped<IOfflineCheckoutsClient, OfflineCheckoutsClient>();
 builder.Services.AddScoped<IReportingClient, ReportingClient>();
 builder.Services.AddScoped<IStudentSubmissionsClient, StudentSubmissionsClient>();
 builder.Services.AddScoped<IAcademicStructureClient, AcademicStructureClient>();
@@ -164,9 +168,22 @@ var httpClientBuilder = builder.Services.AddHttpClient<IBackendApiClient, Backen
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+// The offline marking app's device calls pass through this host to the API (Features/Review/Offline).
+var offlineClientBuilder = builder.Services.AddHttpClient(OfflineMarkingApiForwarder.ClientName, (serviceProvider, client) =>
+{
+    var settings = serviceProvider.GetRequiredService<IOptions<BackendApiSettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
+
 if (builder.Environment.IsDevelopment())
 {
     httpClientBuilder.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    });
+
+    offlineClientBuilder.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
     });
@@ -188,6 +205,7 @@ app.UseStaticFiles();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapOfflineMarkingApi();
 // The HTTP endpoint serves the interactive shell. Native AuthorizeRouteView evaluates
 // the restored API identity inside the circuit; all data stays behind authorized APIs.
 // /marking is the offline-capable WebAssembly area (LE.UI.Blazor.Client); App.razor picks its router by path.
