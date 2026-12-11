@@ -46,6 +46,7 @@ public abstract class WorkTaskProviderTests<TFixture>(TFixture fixture) : IClass
         await using var plane = Plane();
         await plane.Database.MigrateAsync();
         IamDBContext? iamCreated = null;
+
         if (fixture is PostgreSqlDbFixture)
         {
             iamCreated = new IamPostgreSqlDBContext(new DbContextOptionsBuilder<IamPostgreSqlDBContext>().UseNpgsql(connection, options => options.MigrationsHistoryTable("__EFMigrationsHistory_IAM")).Options, clock, tenant, actor);
@@ -60,12 +61,16 @@ public abstract class WorkTaskProviderTests<TFixture>(TFixture fixture) : IClass
         var deleted = new AppRole { Id = Guid.CreateVersion7().ToString(), TenantId = Guid.CreateVersion7(), Name = "Tenant Administrator", NormalizedName = "TENANT ADMINISTRATOR", TemplateKey = "iam-administrator", IsDeleted = true };
         var roleCases = new[] { managed, custom, labelOnly, deleted };
 
+        // Today's model writes a column that AddInvitedLecturerRoles adds later; it exists only for these inserts.
+        await iam.Database.ExecuteSqlRawAsync("ALTER TABLE \"Roles\" ADD COLUMN \"GivenToInvitedLecturers\" boolean NOT NULL DEFAULT FALSE");
+
         foreach (var role in roleCases)
         {
             tenant.TenantId = role.TenantId;
             iam.Roles.Add(role);
             await iam.SaveChangesAsync();
         }
+        await iam.Database.ExecuteSqlRawAsync("ALTER TABLE \"Roles\" DROP COLUMN \"GivenToInvitedLecturers\"");
         tenant.TenantId = Tenant.PlatformTenantId;
         await iam.Database.MigrateAsync();
         var roleIds = roleCases.Select(role => role.Id).ToArray();
@@ -223,9 +228,15 @@ public abstract class WorkTaskProviderTests<TFixture>(TFixture fixture) : IClass
     /// <summary>Lets a competing reconciler resolve the row just before the context under test saves.</summary>
     private sealed class ResolveFirstInterceptor : SaveChangesInterceptor
     {
-        public Func<CancellationToken, Task>? Resolve { get; set; }
+        public Func<CancellationToken, Task>? Resolve
+        {
+            get; set;
+        }
 
-        public bool Resolved { get; private set; }
+        public bool Resolved
+        {
+            get; private set;
+        }
 
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
             InterceptionResult<int> result, CancellationToken cancellationToken = default)

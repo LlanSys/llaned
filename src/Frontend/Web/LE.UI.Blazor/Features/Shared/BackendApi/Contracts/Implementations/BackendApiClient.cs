@@ -286,8 +286,28 @@ internal sealed class BackendApiClient(
             HttpStatusCode.Forbidden => AppResponses.Failure<T>(AppError.Forbidden(message)),
             HttpStatusCode.Conflict => AppResponses.Failure<T>(new AppError(ErrorType.Conflict, "CONFLICT", message)) with { Message = message },
             HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError => ServiceFailure<T>(message),
+
+            // Business rules keep their code, so a page can react to a specific refusal.
+            HttpStatusCode.UnprocessableEntity when await ReadProblemCodeAsync(response).ConfigureAwait(false) is { } code
+                => AppResponses.Failure<T>(new AppError(ErrorType.BusinessRule, code, message)) with
+                {
+                    Message = message
+                },
             _ => AppResponses.Failure<T>(message)
         };
+    }
+
+    private static async Task<string?> ReadProblemCodeAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            return document.RootElement.ValueKind == JsonValueKind.Object ? TryGetString(document.RootElement, "code") : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private async Task<AppResponse<T>?> TryReadAppResponseAsync<T>(HttpResponseMessage response, string endpoint)

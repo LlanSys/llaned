@@ -62,6 +62,6 @@ internal sealed class AcademicUserDirectory(IBackendApiClient api, IOptions<Back
 
     private static AcademicUser ToUser(DirectoryUserResponse user)
     {
-        return new AcademicUser(user.Id, user.DisplayName, user.Email);
+        return new AcademicUser(user.Id, user.DisplayName, user.Email, user.Invited);
     }
 }

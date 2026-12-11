@@ -46,6 +46,20 @@ public sealed class OfferingsController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new AssignLecturerCommand(id, request), ct).ConfigureAwait(false));
     }
 
+    [HttpPost("{id:guid}/lecturers/invite")]
+    [RequirePermission(AcademicRegistryAccess.ManageOfferings)]
+    public async Task<IActionResult> InviteLecturer(Guid id, [FromBody] InviteLecturerRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new InviteLecturerCommand(id, request), ct).ConfigureAwait(false));
+    }
+
+    [HttpPost("{id:guid}/lecturers/{userId}/invitation")]
+    [RequirePermission(AcademicRegistryAccess.ManageOfferings)]
+    public async Task<IActionResult> ResendLecturerInvitation(Guid id, string userId, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ResendLecturerInvitationCommand(id, userId), ct).ConfigureAwait(false));
+    }
+
     [HttpDelete("{id:guid}/lecturers/{userId}")]
     [RequirePermission(AcademicRegistryAccess.ManageOfferings)]
     public async Task<IActionResult> UnassignLecturer(Guid id, string userId, CancellationToken ct)

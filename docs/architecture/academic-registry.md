@@ -51,7 +51,37 @@ identifier is not verified against IAM by this context. The UI picks users throu
 (`GET api/v1/iam/directory/users?search=&take=` and `POST api/v1/iam/directory/users/resolve`, both requiring
 `staff-directory.search`). It returns only the identifier, display name and email of active users in the caller's
 workspace; search returns at most 20 results and resolve accepts at most 100 identifiers. Without the permission
-the pickers say what to ask for.
+the pickers say what to ask for. The directory marks people who haven't accepted their invitation yet (`Invited`).
+
+**Inviting a lecturer.** When the person isn't in the picker, a registrar with `course-offerings.manage` uses
+**Invite By Email** on the offering (`POST offerings/{id}/lecturers/invite`: first name, last name, email, role). The
+handler (`LecturerInvitationHandler`) works across contexts only through named commands:
+
+1. The offering must exist, not be closed, and its term must be open, so a refused invitation leaves no account.
+2. An email on any class list (`Students`, compared in lower case) is refused with `LECTURER_INVITATION_STUDENT`.
+   Students keep their emailed-code sign-in; the refusal only affects this invitation box.
+3. IAM's `CreateInvitedLecturerAccountCommand` creates the staff account. It refuses a student account
+   (`..._STUDENT`), any existing account in the workspace (`..._EXISTING_ACCOUNT`, the UI then offers **Assign** for that
+   person, or says to ask the administrator when the account is switched off), a removed account (`..._REMOVED_ACCOUNT`), and
+   a workspace whose administrator hasn't approved any role for invited lecturers (`..._NO_ROLES`). The account is
+   active with no password and an unconfirmed email, goes through normal admission (seat limit), and gets only the
+   approved roles. Existing accounts are never changed.
+4. `AssignLecturerCommand` adds the person to the offering, then IAM's ordinary account invitation email is sent
+   (`InviteAdminUserCommand`). If the email fails, the lecturer stays assigned and the panel offers **Resend**
+   (`POST offerings/{id}/lecturers/{userId}/invitation`, only while the lecturer is on the offering and still invited).
+
+An offering can be activated while its lead is still invited. If an invited lecturer is removed from every offering,
+the unaccepted account stays: Identity reserves removed emails, so deleting it would block inviting them again.
+Administrators can switch it off under Users.
+
+**Roles for invited lecturers.** A registrar can't give roles (IAM delegation needs the giver to hold every permission
+of the role), so an administrator approves roles in advance: the **Invited Lecturers** switch under Roles
+(`PUT iam/admin/roles/{roleId}/invited-lecturers`, `roles.edit`, plus the usual delegation check). Only roles with
+permissions, none of them administrative (IAM other than `staff-directory.search`, Control Panel, or unknown), in an
+enabled module, qualify; this is rechecked at every invitation (`InvitedLecturerRoles`), so a role that later gains an
+administrator permission stops being given out. Roles made from the lecturer templates (`assessment-lecturer`,
+`intake-lecturer`, `grading-lecturer`, `review-lecturer`, `reporting-lecturer`) start out approved, including
+existing ones (migration `AddInvitedLecturerRoles`).
 
 **Domain events.** `LecturerAssignedEvent` and `RosterImportedEvent` are published through MediatR after the change is
 committed. No other context consumes them yet, so the outbox is not wired.
