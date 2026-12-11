@@ -1,6 +1,9 @@
 namespace LE.SharedKernel.Features.Review.Offline.Dtos;
 
-/// <summary>An offline copy as listed online: whose, which batch, which device, and its state.</summary>
+/// <summary>
+/// An offline copy as listed online: whose, which batch, which device, and its state. Source, SittingDate and DueAt tell
+/// copies of the same exam apart, as the Review list does.
+/// </summary>
 public sealed record OfflineCheckoutResponse(
     Guid Id,
     Guid BatchReviewId,
@@ -13,4 +16,7 @@ public sealed record OfflineCheckoutResponse(
     DateTimeOffset ExpiresAt,
     DateTimeOffset? LastSyncAt,
     string Status,
-    string? Reason);
+    string? Reason,
+    string? Source = null,
+    DateOnly? SittingDate = null,
+    DateTimeOffset? DueAt = null);

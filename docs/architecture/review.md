@@ -204,13 +204,22 @@ expiry or ends it; an ended copy is deleted and the deletion confirmed with `Wip
 The app calls the device endpoints through the web host at `/marking/api/...`, which passes only those routes, the
 `OfflineDevice` token, `X-Tenant-Id` and `X-Frontend-Origin` to the API. The browser stays on one origin, so no CORS rule
 is needed and the service worker can tell API calls from app files. The exchange's rate limit therefore sees the web
-host's address, as the online pages' calls already do.
+host's address, as the online pages' calls already do. The forwarder turns off the site's status code pages for its
+responses: re-run as the not-found page, an empty 502 (API unreachable) would come back as a 400, and the app would
+report a refusal instead of keeping the changes for later.
 
 The service worker (`marking-sw.js`) keeps a versioned cache of the app shell (the `/marking` page, framework and static
 files). It never caches `/marking/api/`, `/api/` or `/_blazor`. Raise `VERSION` when the caching rules change.
 
-Pure rules (queue, sync results, conflicts, PIN, space) are in `Offline/Model` and unit tested in
+Pure rules (queue, sync results, conflicts, PIN, space, sync messages) are in `Offline/Model` and unit tested in
 `tests/LE.Tests.Unit/Frontend/OfflineReview`.
+
+The offline app uses the online app's theme (`LlanEdTheme` in the RCL). It cannot read the workspace's presentation
+settings, so it shows times in the browser's own time zone with the offset (`02 Dec 2026 13:25 +03:00`), never a bare
+time that could be read as the workspace's.
+
+Browser checks: the Claude desktop app's browser pane cannot register service workers, so check the offline reload in
+Chrome or Edge (cut the network in DevTools and reload `/marking`).
 
 ## Screens
 

@@ -86,7 +86,7 @@ public partial class OfflineCopyNotice : IDisposable
     private async Task SyncAsync()
     {
         var report = await Offline.SyncAsync();
-        Snackbar.Add(report.Message, !report.Reached ? Severity.Warning : report.Conflicts + report.Refused > 0 ? Severity.Warning : Severity.Success);
+        Snackbar.Add(report.Message, report.NeedsAttention ? Severity.Warning : Severity.Success);
     }
 
     private async Task ResolveAsync(OfflineChangeView change, bool keepMine)

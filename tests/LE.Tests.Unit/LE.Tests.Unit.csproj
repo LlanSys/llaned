@@ -54,6 +54,7 @@
     <Compile Include="../../src/Frontend/Web/LE.UI.Blazor/Components/Layout/PageErrorMessage.cs" Link="PageErrorMessage.cs" />
     <!-- The offline marking app's rules (queue, sync results, conflicts, PIN, space), which run in the browser. -->
     <Compile Include="../../src/Frontend/Shared/LE.UI.Rcl/Features/Review/Offline/Model/*.cs" LinkBase="OfflineMarking" />
+    <Compile Include="../../src/Frontend/Shared/LE.UI.Rcl/Features/Review/Offline/Services/OfflineSyncReport.cs" Link="OfflineMarking/OfflineSyncReport.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 

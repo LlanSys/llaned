@@ -3,6 +3,7 @@ using LE.SharedKernel.Features.ControlPlane.Tenants;
 using LE.SharedKernel.Features.Review.Offline;
 using LE.UI.Blazor.Configuration;
 using LE.UI.Blazor.Features.Shared.BackendApi;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 
@@ -41,6 +42,13 @@ internal static partial class OfflineMarkingApiForwarder
         var request = context.Request;
         var response = context.Response;
         response.Headers.CacheControl = "no-store";
+
+        // The app reads these statuses itself. The site's status code pages would re-run an empty 404 or 502 as the
+        // not-found page, which refuses a JSON POST with 400, and the app would then report a refusal, not an outage.
+        if (context.Features.Get<IStatusCodePagesFeature>() is { } statusCodePages)
+        {
+            statusCodePages.Enabled = false;
+        }
 
         if (string.IsNullOrEmpty(path) || !DevicePath().IsMatch(path))
         {

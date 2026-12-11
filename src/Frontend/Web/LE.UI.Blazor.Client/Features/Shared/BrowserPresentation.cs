@@ -5,7 +5,8 @@ namespace LE.UI.Blazor.Client.Features.Shared;
 
 /// <summary>
 /// Display formatting in the offline app: the en-GB regional format and the browser's own time zone. The workspace's
-/// presentation settings need the server, so they are not used here.
+/// presentation settings need the server, so they are not used here; times carry their offset, as the online app shows
+/// them, so a time read offline is not mistaken for the workspace's time.
 /// </summary>
 internal sealed class BrowserPresentation : IAcademicPresentation
 {
@@ -24,7 +25,7 @@ internal sealed class BrowserPresentation : IAcademicPresentation
 
     public string FormatInstant(DateTimeOffset value)
     {
-        return TimeZoneInfo.ConvertTime(value, TimeZoneInfo.Local).ToString(DateFormat + " HH:mm", Culture);
+        return TimeZoneInfo.ConvertTime(value, TimeZoneInfo.Local).ToString(DateFormat + " HH:mm zzz", Culture);
     }
 
     public DateTimeOffset FromWorkspaceTime(DateTime local)

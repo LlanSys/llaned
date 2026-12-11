@@ -1,10 +1,16 @@
 using MudBlazor;
 
-namespace LE.UI.Blazor.Components.Layout;
+namespace LE.UI.Rcl.Shared.Layout;
 
-public partial class MudProviderHost
+/// <summary>
+/// LlanEd's MudBlazor theme, shared by the online app and the offline marking app so both look the same.
+/// </summary>
+public static class LlanEdTheme
 {
-    private static readonly MudTheme EnterpriseTheme = new()
+    public static MudTheme Enterprise
+    {
+        get;
+    } = new()
     {
         PaletteLight = new PaletteLight()
         {

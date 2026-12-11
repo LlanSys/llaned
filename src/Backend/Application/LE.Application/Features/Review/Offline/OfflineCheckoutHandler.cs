@@ -171,10 +171,14 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
         var courses = await ReviewViews.OfferingsAsync(sender, reviews.Values.Select(review => review.CourseOfferingId).Distinct().ToList(), string.Empty,
             cancellationToken).ConfigureAwait(false);
 
+        var sittings = await ReviewViews.SittingsAsync(sender, reviews.Values.Select(review => review.BatchId).Distinct().ToList(), cancellationToken)
+            .ConfigureAwait(false);
+
         var now = clock.GetUtcNow();
         return checkouts.Select(checkout =>
         {
             var review = reviews.GetValueOrDefault(checkout.BatchReviewId);
+            var sitting = review is null ? null : sittings.GetValueOrDefault(review.BatchId);
             var label = checkout.DeviceId is { } deviceId ? devices.GetValueOrDefault(deviceId) ?? checkout.DeviceLabel : checkout.DeviceLabel;
             var status = checkout.Status == OfflineCheckoutStatus.Active && checkout.IsCollected && checkout.ExpiresAt <= now
                 ? nameof(OfflineCheckoutStatus.Expired)
@@ -183,7 +187,7 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
             return new OfflineCheckoutResponse(checkout.Id, checkout.BatchReviewId, review?.BatchId ?? Guid.Empty,
                 review is null ? "Exam" : titles.GetValueOrDefault(review.ExamId) ?? "Exam",
                 review is null ? string.Empty : courses.GetValueOrDefault(review.CourseOfferingId)?.CourseCode ?? string.Empty, checkout.UserId, label,
-                checkout.IssuedAt, checkout.ExpiresAt, checkout.LastSyncAt, status, checkout.Reason);
+                checkout.IssuedAt, checkout.ExpiresAt, checkout.LastSyncAt, status, checkout.Reason, sitting?.Source, sitting?.SittingDate, sitting?.DueAt);
         }).ToList();
     }
 }

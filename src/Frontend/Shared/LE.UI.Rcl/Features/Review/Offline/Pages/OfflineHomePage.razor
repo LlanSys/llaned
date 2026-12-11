@@ -17,7 +17,7 @@
             </div>
             @if (_report is not null)
             {
-                <MudAlert Severity="@(_report.Reached && _report.Conflicts + _report.Refused == 0 ? Severity.Success : Severity.Warning)"
+                <MudAlert Severity="@(_report.NeedsAttention ? Severity.Warning : Severity.Success)"
                           Dense="true"
                           ShowCloseIcon="true"
                           CloseIconClicked="@(() => _report = null)"

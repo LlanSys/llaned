@@ -67,6 +67,11 @@
                                     <strong>@context.CourseCode</strong>
                                     <MudText Typo="Typo.caption"
                                              Class="d-block">@context.ExamTitle</MudText>
+                                    @if (OfflineText.Sitting(context, Presentation.FormatDate, Presentation.FormatInstant) is { } sitting)
+                                    {
+                                        <MudText Typo="Typo.caption"
+                                                 Class="d-block">@sitting</MudText>
+                                    }
                                 </MudTd>
                                 <MudTd>@context.DeviceLabel</MudTd>
                                 <MudTd>@Presentation.FormatInstant(context.ExpiresAt)</MudTd>

@@ -540,6 +540,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
     {
         int applied = 0, conflicts = 0, refused = 0, wiped = 0;
         var reasons = new List<string>();
+        var removed = new List<OfflineRemoval>();
         var groups = _copies.Values.Select(copy => (copy.TenantId, copy.DeviceToken))
             .Concat(_wiped.Select(wipe => (wipe.TenantId, wipe.DeviceToken))).Distinct().ToList();
 
@@ -590,7 +591,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
                     if (outcome.Wipe)
                     {
                         wiped++;
-                        reasons.Add($"{copy.Batch?.Summary.CourseCode ?? "A batch"} was removed from this device: {copy.Reason ?? "the offline copy ended"}.");
+                        removed.Add(new OfflineRemoval(copy.Batch?.Summary.CourseCode ?? "A batch", copy.Reason));
                     }
                 }
             }
@@ -604,24 +605,7 @@ internal sealed class OfflineMarkingService(OfflineStore store, OfflineDeviceApi
         }
 
         await ForgetDeviceIfEmptyAsync().ConfigureAwait(false);
-        return new OfflineSyncReport(true, Report(applied, conflicts, refused, reasons), applied, conflicts, refused, wiped);
-    }
-
-    private static string Report(int applied, int conflicts, int refused, List<string> reasons)
-    {
-        var parts = new List<string> { applied == 1 ? "Synced. 1 change accepted" : $"Synced. {applied} changes accepted" };
-
-        if (conflicts > 0)
-        {
-            parts.Add(conflicts == 1 ? "1 conflict to settle" : $"{conflicts} conflicts to settle");
-        }
-
-        if (refused > 0)
-        {
-            parts.Add($"{refused} refused");
-        }
-
-        return string.Join(", ", parts) + "." + (reasons.Count > 0 ? " " + string.Join(" ", reasons) : string.Empty);
+        return new OfflineSyncReport(true, OfflineText.SyncSummary(applied, conflicts, refused, removed, reasons), applied, conflicts, refused, wiped);
     }
 
     private async Task<OfflineSyncResult> ApplyAsync(OfflineCopy copy, OfflineSyncResponse synced)
