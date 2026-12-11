@@ -35,6 +35,8 @@ public interface IIamAdminService
 
     Task<AppResponse<AdminRoleListResponse>> UpdateRoleAsync(string roleId, UpdateRoleRequest request);
 
+    Task<AppResponse<AdminRoleListResponse>> SetRoleForInvitedLecturersAsync(string roleId, bool given);
+
     Task<AppResponse<bool>> DeleteRoleAsync(string roleId);
 
     Task<AppResponse<RolePermissionsResponse>> GetRolePermissionsAsync(string roleId);

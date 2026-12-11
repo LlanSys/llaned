@@ -39,13 +39,14 @@
               FixedHeader="true"
               RowsPerPage="Presentation.PageSize"
               Height="calc(100vh - 24rem)"
-              Style="--st-table-min-width: 760px;"
+              Style="--st-table-min-width: 880px;"
               Breakpoint="Breakpoint.None">
         <HeaderContent>
             <MudTh>Role</MudTh>
 
             <MudTh>Normalized</MudTh>
             <MudTh>Users</MudTh>
+            <MudTh title="Lecturers a registrar invites to a course get these roles.">Invited Lecturers</MudTh>
             <MudTh>Status</MudTh>
             <MudTh Class="st-actions-column">Actions</MudTh>
         </HeaderContent>
@@ -54,6 +55,15 @@
 
             <MudTd DataLabel="Normalized">@context.NormalizedName</MudTd>
             <MudTd DataLabel="Users">@context.UserCount</MudTd>
+            <MudTd DataLabel="Invited Lecturers">
+                <MudSwitch T="bool"
+                           @key="@($"{context.Id}-{_switchRenders}")"
+                           Value="@context.GivenToInvitedLecturers"
+                           ValueChanged="@(given => SetInvitedLecturersAsync(context, given))"
+                           Disabled="@(!AuthSession.HasPermission("roles.edit"))"
+                           Color="Color.Primary"
+                           title="Give this role to lecturers a registrar invites" />
+            </MudTd>
             <MudTd DataLabel="Status">
                 <MudChip T="string"
                          Size="Size.Small"
@@ -90,6 +100,7 @@
 
 @code {
     private readonly List<AdminRoleListResponse> _roles = [];
+    private int _switchRenders;
     private bool _isLoading = true;
     private string? _message;
     private string? _searchText;
@@ -164,6 +175,27 @@
         if (result is { Canceled: false })
         {
             await LoadRolesAsync();
+        }
+    }
+
+    private async Task SetInvitedLecturersAsync(AdminRoleListResponse role, bool given)
+    {
+        var response = await IamAdminService.SetRoleForInvitedLecturersAsync(role.Id, given);
+        Snackbar.Add(response.Message ?? (response.IsSuccess ? "Role updated." : "The role could not be updated."),
+            response.IsSuccess ? Severity.Success : Severity.Warning);
+
+        if (!response.IsSuccess)
+        {
+            // Recreate the switches so a refused change shows its saved position again.
+            _switchRenders++;
+            return;
+        }
+
+        var index = _roles.FindIndex(item => item.Id == role.Id);
+
+        if (index >= 0)
+        {
+            _roles[index] = role with { GivenToInvitedLecturers = given };
         }
     }
 

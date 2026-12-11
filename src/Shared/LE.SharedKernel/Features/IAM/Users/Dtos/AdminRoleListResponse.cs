@@ -4,6 +4,5 @@ public sealed record AdminRoleListResponse(
     string Id,
     string Name,
     string NormalizedName,
-
-
-    int UserCount);
+    int UserCount,
+    bool GivenToInvitedLecturers = false);

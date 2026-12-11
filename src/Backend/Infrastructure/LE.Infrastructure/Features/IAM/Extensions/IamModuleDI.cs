@@ -47,6 +47,7 @@ public static class IamModuleDI
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IClaimsService, ClaimsService>();
         services.AddScoped<IamDelegation>();
+        services.AddScoped<InvitedLecturerRoles>();
         services.AddScoped<IPlatformStaffService, PlatformStaffService>();
         services.AddScoped<ISignInDirectoryPolicy, SignInDirectoryPolicy>();
         services.AddScoped<ITenantAccountLimitProvider, TenantAccountLimitProvider>();

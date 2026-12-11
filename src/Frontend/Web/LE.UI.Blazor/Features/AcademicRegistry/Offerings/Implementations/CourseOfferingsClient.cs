@@ -32,6 +32,18 @@ internal sealed class CourseOfferingsClient(IBackendApiClient api, AcademicRegis
             cancellationToken: ct);
     }
 
+    public Task<AppResponse<OfferingDetailResponse>> InviteLecturerAsync(Guid id, InviteLecturerRequest request, CancellationToken ct = default)
+    {
+        return api.SendAsync<OfferingDetailResponse>(HttpMethod.Post, endpoints.Path($"offerings/{id:D}/lecturers/invite"), request,
+            cancellationToken: ct);
+    }
+
+    public Task<AppResponse<OfferingDetailResponse>> ResendInvitationAsync(Guid id, string userId, CancellationToken ct = default)
+    {
+        return api.SendAsync<OfferingDetailResponse>(HttpMethod.Post,
+            endpoints.Path($"offerings/{id:D}/lecturers/{Uri.EscapeDataString(userId)}/invitation"), cancellationToken: ct);
+    }
+
     public Task<AppResponse<OfferingDetailResponse>> UnassignLecturerAsync(Guid id, string userId, CancellationToken ct = default)
     {
         return api.SendAsync<OfferingDetailResponse>(HttpMethod.Delete,

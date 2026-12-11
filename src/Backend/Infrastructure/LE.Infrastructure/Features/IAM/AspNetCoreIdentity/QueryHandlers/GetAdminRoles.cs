@@ -37,9 +37,8 @@ internal sealed class GetAdminRoles(RoleManager<AppRole> roleManager, IamDBConte
                 role.Id,
                 role.Name ?? string.Empty,
                 role.NormalizedName ?? string.Empty,
-
-
-                userCounts.GetValueOrDefault(role.Id)))
+                userCounts.GetValueOrDefault(role.Id),
+                role.GivenToInvitedLecturers))
             .ToList();
 
         return AppResponses.Success("Roles loaded.", (IReadOnlyList<AdminRoleListResponse>)result);

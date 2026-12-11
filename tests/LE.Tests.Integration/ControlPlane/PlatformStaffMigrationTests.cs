@@ -114,11 +114,14 @@ public abstract class PlatformStaffMigrationTests<TFixture>(TFixture fixture) : 
 
         db.Roles.AddRange(managed, copied, lecturer, foreignLecturer);
 
-        // The fixture writes the old schema with today's model; columns added by later migrations (StudentAccounts)
-        // exist only for this insert and are removed again so the upgrade adds them as it would in production.
+        // The fixture writes the old schema with today's model; columns added by later migrations (StudentAccounts,
+        // AddInvitedLecturerRoles) exist only for this insert and are removed again so the upgrade adds them as it
+        // would in production.
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Users\" ADD COLUMN \"StudentId\" uuid NULL");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Roles\" ADD COLUMN \"GivenToInvitedLecturers\" boolean NOT NULL DEFAULT FALSE");
         await db.SaveChangesAsync();
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Users\" DROP COLUMN \"StudentId\"");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Roles\" DROP COLUMN \"GivenToInvitedLecturers\"");
         await db.Database.MigrateAsync();
         var settingsGrants = await db.RoleClaims.Where(c => c.ClaimType == "permission" && c.ClaimValue!.StartsWith("tenant-settings.")).ToArrayAsync();
         Assert.Equal(4, settingsGrants.Length);

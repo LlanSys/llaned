@@ -33,7 +33,9 @@ public sealed class IamAdminController(ISender sender) : BaseController
     [HttpGet("users")]
     [RequirePermission("users.view")]
     public async Task<IActionResult> GetUsers([FromQuery] AdminUserSearchRequest request)
-        => HandleResponse(await sender.Send(new GetAdminUsersQuery(request)).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new GetAdminUsersQuery(request)).ConfigureAwait(false));
+    }
 
     [HttpPost("users")]
     [RequirePermission("users.create")]
@@ -54,7 +56,9 @@ public sealed class IamAdminController(ISender sender) : BaseController
     [HttpPost("users/{userId}/invite")]
     [RequirePermission("users.edit")]
     public async Task<IActionResult> InviteUser(string userId, CancellationToken cancellationToken)
-        => HandleResponse(await sender.Send(new InviteAdminUserCommand(userId), cancellationToken).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new InviteAdminUserCommand(userId), cancellationToken).ConfigureAwait(false));
+    }
 
     [HttpPatch("users/{userId}/activate")]
     [RequirePermission("users.edit")]
@@ -110,7 +114,9 @@ public sealed class IamAdminController(ISender sender) : BaseController
     [HttpGet("roles")]
     [RequirePermission("roles.view")]
     public async Task<IActionResult> GetRoles()
-        => HandleResponse(await sender.Send(new GetAdminRolesQuery()).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new GetAdminRolesQuery()).ConfigureAwait(false));
+    }
 
     [HttpPost("roles")]
     [RequirePermission("roles.create")]
@@ -126,6 +132,14 @@ public sealed class IamAdminController(ISender sender) : BaseController
     {
         var userId = GetActorId();
         return HandleResponse(await sender.Send(new UpdateRoleCommand(roleId, request, userId)).ConfigureAwait(false));
+    }
+
+    [HttpPut("roles/{roleId}/invited-lecturers")]
+    [RequirePermission("roles.edit")]
+    public async Task<IActionResult> SetRoleForInvitedLecturers(string roleId, SetRoleForInvitedLecturersRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return HandleResponse(await sender.Send(new SetRoleForInvitedLecturersCommand(roleId, request.Given)).ConfigureAwait(false));
     }
 
     [HttpDelete("roles/{roleId}")]
@@ -169,22 +183,34 @@ public sealed class IamAdminController(ISender sender) : BaseController
     [HttpPost("roles/apply-template")]
     [RequirePermission("roles.manage_permissions")]
     [RequirePermission("roles.create")]
-    public async Task<IActionResult> ApplyRoleTemplate(ApplyRoleTemplateRequest request, CancellationToken cancellationToken) => HandleResponse(await sender.Send(new ApplyRoleTemplateCommand(request), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ApplyRoleTemplate(ApplyRoleTemplateRequest request, CancellationToken cancellationToken)
+    {
+        return HandleResponse(await sender.Send(new ApplyRoleTemplateCommand(request), cancellationToken).ConfigureAwait(false));
+    }
+
     [RequireModule("iam", "/admin/menus")]
     [HttpDelete("navigation/overrides/{pageKey}")]
     [RequirePermission("menus.edit")]
-    public async Task<IActionResult> ResetNavigationOverride(string pageKey, CancellationToken cancellationToken) => HandleResponse(await sender.Send(new ResetNavigationOverrideCommand(pageKey), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ResetNavigationOverride(string pageKey, CancellationToken cancellationToken)
+    {
+        return HandleResponse(await sender.Send(new ResetNavigationOverrideCommand(pageKey), cancellationToken).ConfigureAwait(false));
+    }
+
     [RequireModule("iam", "/admin/access-catalog")]
     [HttpGet("reference-data")]
     [RequirePermission("menus.view")]
     public async Task<IActionResult> GetReferenceData()
-        => HandleResponse(await sender.Send(new GetIamReferenceDataQuery()).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new GetIamReferenceDataQuery()).ConfigureAwait(false));
+    }
 
     [RequireModule("iam", "/admin/access-catalog")]
     [HttpGet("reference-catalogs/{catalogType}")]
     [RequirePermission("menus.view")]
     public async Task<IActionResult> GetReferenceCatalog(string catalogType)
-        => HandleResponse(await sender.Send(new GetReferenceCatalogQuery(catalogType)).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new GetReferenceCatalogQuery(catalogType)).ConfigureAwait(false));
+    }
 
     [RequireModule("iam", "/admin/access-catalog")]
     [HttpPost("reference-catalogs/{catalogType}")]
@@ -242,7 +268,10 @@ public sealed class IamAdminController(ISender sender) : BaseController
         ArgumentNullException.ThrowIfNull(request);
 
         var userId = GetActorId();
-        return HandleResponse(await sender.Send(new UpdatePermissionCommand(permissionId, request with { Id = permissionId }, userId)).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new UpdatePermissionCommand(permissionId, request with
+        {
+            Id = permissionId
+        }, userId)).ConfigureAwait(false));
     }
 
     [HttpDelete("permissions/{permissionId:guid}")]
@@ -272,7 +301,12 @@ public sealed class IamAdminController(ISender sender) : BaseController
             .Select(static claim => claim.Value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        if (!PlatformAccess.IsStaff(User)) permissionKeys.RemoveAll(key => key.StartsWith("control_plane.", StringComparison.OrdinalIgnoreCase));
+
+        if (!PlatformAccess.IsStaff(User))
+        {
+            permissionKeys.RemoveAll(key => key.StartsWith("control_plane.", StringComparison.OrdinalIgnoreCase));
+        }
+
         return HandleResponse(await sender.Send(new GetNavigationMenusQuery(placement, permissionKeys, userId,
             RoleNames: User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToArray()), HttpContext.RequestAborted).ConfigureAwait(false));
     }
@@ -305,7 +339,10 @@ public sealed class IamAdminController(ISender sender) : BaseController
         ArgumentNullException.ThrowIfNull(request);
 
         var userId = GetActorId();
-        return HandleResponse(await sender.Send(new UpdateMenuCommand(menuId, request with { Id = menuId }, userId)).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new UpdateMenuCommand(menuId, request with
+        {
+            Id = menuId
+        }, userId)).ConfigureAwait(false));
     }
 
     [RequireModule("iam", "/admin/menus")]
@@ -320,7 +357,9 @@ public sealed class IamAdminController(ISender sender) : BaseController
     [HttpGet("user-devices")]
     [RequirePermission("users.view")]
     public async Task<IActionResult> GetUserDevices()
-        => HandleResponse(await sender.Send(new GetAdminUserDevicesQuery()).ConfigureAwait(false));
+    {
+        return HandleResponse(await sender.Send(new GetAdminUserDevicesQuery()).ConfigureAwait(false));
+    }
 
     [HttpPatch("user-devices/{deviceId:guid}/revoke")]
     [RequirePermission("users.deactivate")]
@@ -333,6 +372,7 @@ public sealed class IamAdminController(ISender sender) : BaseController
     private string GetActorId()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         if (string.IsNullOrWhiteSpace(userId))
         {
             throw new UnauthorizedAccessException("Authenticated user id was not found.");

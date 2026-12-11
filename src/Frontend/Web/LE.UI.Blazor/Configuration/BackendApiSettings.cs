@@ -193,6 +193,7 @@ internal sealed class IamAdminEndpointSettings
     public string Roles { get; init; } = "api/v{version}/iam/admin/roles";
 
     public string RoleUpdate { get; init; } = "api/v{version}/iam/admin/roles/{roleId}";
+    public string RoleInvitedLecturers { get; init; } = "api/v{version}/iam/admin/roles/{roleId}/invited-lecturers";
 
     public string RoleDelete { get; init; } = "api/v{version}/iam/admin/roles/{roleId}";
 

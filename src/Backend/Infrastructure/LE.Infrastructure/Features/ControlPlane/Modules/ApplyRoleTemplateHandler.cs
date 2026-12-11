@@ -48,7 +48,17 @@ internal sealed class ApplyRoleTemplateHandler(IEffectiveModulePolicy policy, Ro
 
         return await unit.ExecuteInTransactionAsync(async () =>
         {
-            var role = existing ?? new AppRole { Id = Guid.CreateVersion7().ToString(), TenantId = tenant.TenantId, Name = name, ModuleKey = template.ModuleKey, TemplateKey = template.Key };
+            var role = existing ?? new AppRole
+            {
+                Id = Guid.CreateVersion7().ToString(),
+                TenantId = tenant.TenantId,
+                Name = name,
+                ModuleKey = template.ModuleKey,
+                TemplateKey = template.Key,
+
+                // Lecturer templates start out approved for lecturers a registrar invites; administrators can withdraw it.
+                GivenToInvitedLecturers = LecturerInvitationRules.DefaultTemplateKeys.Contains(template.Key, StringComparer.OrdinalIgnoreCase)
+            };
 
             if (existing is null && !(await roles.CreateAsync(role).ConfigureAwait(false)).Succeeded)
             {
@@ -73,7 +83,7 @@ internal sealed class ApplyRoleTemplateHandler(IEffectiveModulePolicy policy, Ro
             }
 
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
-            return AppResponses.Success(new AdminRoleListResponse(role.Id, role.Name!, role.NormalizedName!, 0));
+            return AppResponses.Success(new AdminRoleListResponse(role.Id, role.Name!, role.NormalizedName!, 0, role.GivenToInvitedLecturers));
         }, cancellationToken).ConfigureAwait(false);
     }
 }

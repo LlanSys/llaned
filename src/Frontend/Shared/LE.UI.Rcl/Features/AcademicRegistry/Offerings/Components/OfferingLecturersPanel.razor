@@ -40,9 +40,28 @@
             @foreach (var lecturer in Detail.Lecturers)
             {
                 <tr>
-                    <td>@UserName(lecturer.UserId)</td>
+                    <td>
+                        @UserName(lecturer.UserId)
+                        @if (IsInvited(lecturer.UserId))
+                        {
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Variant="Variant.Text"
+                                     Color="Color.Info"
+                                     title="Invited. They haven't accepted their invitation yet.">Invited</MudChip>
+                        }
+                    </td>
                     <td>@lecturer.Role</td>
                     <td class="st-actions-column">
+                        @if (IsInvited(lecturer.UserId))
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Send"
+                                           Size="Size.Small"
+                                           Color="Color.Primary"
+                                           Disabled="@(!CanManage || _busy)"
+                                           title="Resend Invitation"
+                                           OnClick="@(() => ResendAsync(lecturer.UserId))" />
+                        }
                         <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                        Size="Size.Small"
                                        Color="Color.Error"
@@ -92,5 +111,97 @@
                            OnClick="AssignAsync">Assign</MudButton>
             </MudItem>
         </MudGrid>
+        @if (!_inviting)
+        {
+            <div class="d-flex align-center gap-2 mt-2">
+                <MudText Typo="Typo.body2"
+                         Class="mud-text-secondary">Not in the list?</MudText>
+                <MudButton Size="Size.Small"
+                           Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.PersonAdd"
+                           Disabled="_busy"
+                           OnClick="StartInvite">Invite By Email</MudButton>
+            </div>
+        }
+        else
+        {
+            <MudPaper Outlined="true"
+                      Elevation="0"
+                      Class="pa-3 mt-2">
+                <MudText Typo="Typo.subtitle2">Invite a lecturer</MudText>
+                <MudText Typo="Typo.body2"
+                         Class="mud-text-secondary mb-2">They get an email to set up their account and are added to this course straight away.</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudTextField @bind-Value="_invite.FirstName"
+                                      Label="First Name"
+                                      MaxLength="50"
+                                      Margin="Margin.Dense"
+                                      Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudTextField @bind-Value="_invite.LastName"
+                                      Label="Last Name"
+                                      MaxLength="50"
+                                      Margin="Margin.Dense"
+                                      Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="8">
+                        <MudTextField @bind-Value="_invite.Email"
+                                      Label="University Email"
+                                      InputType="InputType.Email"
+                                      MaxLength="256"
+                                      Margin="Margin.Dense"
+                                      Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="4">
+                        <MudSelect @bind-Value="_invite.Role"
+                                   Label="Role"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined">
+                            @foreach (var role in AcademicOptions.LecturerRoles)
+                            {
+                                <MudSelectItem Value="@role">@role</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+                @if (_existing is not null)
+                {
+                    <MudAlert Severity="Severity.Info"
+                              Dense="true"
+                              Class="mt-2">
+                        <div class="d-flex align-center flex-wrap gap-2">
+                            <span>@_existing.DisplayName already has an account.</span>
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Disabled="_busy"
+                                       OnClick="AssignExistingAsync">Assign @_existing.DisplayName</MudButton>
+                        </div>
+                    </MudAlert>
+                }
+                else if (!string.IsNullOrWhiteSpace(_inviteProblem))
+                {
+                    <MudAlert Severity="Severity.Warning"
+                              Dense="true"
+                              Class="mt-2">@_inviteProblem</MudAlert>
+                }
+                <div class="d-flex justify-end gap-2 mt-3">
+                    <CancelButton Disabled="_busy"
+                                  OnClick="CancelInvite" />
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Send"
+                               Disabled="_busy"
+                               OnClick="InviteAsync">Send Invitation</MudButton>
+                </div>
+            </MudPaper>
+        }
     }
 </MudPaper>
