@@ -17,10 +17,12 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.HasSequence("CustomerNumbers");
 
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Auditing.Entities.ImpersonationRecord", b =>
                 {
@@ -2905,6 +2907,10 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<string>("CustomerReference")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("DatabaseConnectionString")
                         .HasColumnType("text");
