@@ -130,6 +130,7 @@ public partial class BatchOfflinePanel
             { dialog => dialog.ShowNotice, showNotice },
             { dialog => dialog.HeldOn, heldOn }
         };
+
         var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await Dialogs.ShowAsync<TakeOfflineDialog>("Take Batch Offline", parameters, options);
         var result = await dialog.Result;

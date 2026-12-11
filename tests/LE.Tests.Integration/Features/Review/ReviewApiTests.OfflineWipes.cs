@@ -68,6 +68,7 @@ public sealed partial class ReviewApiTests
 
             var entry = await db.OfflineAuditEntries.IgnoreQueryFilters()
                 .SingleAsync(item => item.CheckoutId == markerTaken.CheckoutId && item.Kind == OfflineAuditKind.Wiped);
+
             Assert.Equal((OfflineMarking.WipedAfterWrongPins, marker, marker), (entry.Detail, entry.ActorId, entry.UserId));
             Assert.Equal(markerDevice.DeviceId, entry.DeviceId);
 

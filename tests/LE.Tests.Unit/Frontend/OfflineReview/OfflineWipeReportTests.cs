@@ -58,7 +58,10 @@ public sealed class OfflineWipeReportTests
 
     private static AppResponse<TakeOfflineResponse> Conflict(string message)
     {
-        return AppResponses.Failure<TakeOfflineResponse>(new AppError(ErrorType.Conflict, "CONFLICT", message)) with { Message = message };
+        return AppResponses.Failure<TakeOfflineResponse>(new AppError(ErrorType.Conflict, "CONFLICT", message)) with
+        {
+            Message = message
+        };
     }
 
     private static OfflineCheckoutResponse Copy(string status, DateTimeOffset expiresAt, string label = "Laptop")
