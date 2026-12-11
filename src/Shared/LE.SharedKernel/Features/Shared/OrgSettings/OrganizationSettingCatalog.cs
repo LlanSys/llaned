@@ -7,6 +7,7 @@ public static class OrganizationSettingCatalog
     public const string DateFormat = "presentation.date-format";
     public const string TimeFormat = "presentation.time-format";
     public const string PageSize = "presentation.page-size";
+    public const string OfflineMarking = "review.offline-marking";
 
     public static IReadOnlyList<OrgSettingDefinition> All { get; } = Array.AsReadOnly<OrgSettingDefinition>(
     [
@@ -24,7 +25,10 @@ public static class OrganizationSettingCatalog
         new(TimeFormat, "Time Format", "Presentation of the time part of timestamps.", "24",
             Choices("24", "24-Hour", "12", "12-Hour")),
         new(PageSize, "Default Rows Per Page", "Initial page size for administration and operational listings.", "25",
-            Choices("10", "10", "25", "25", "50", "50", "100", "100"))
+            Choices("10", "10", "25", "25", "50", "50", "100", "100")),
+        new(OfflineMarking, "Offline Marking",
+            "Lets lecturers take review batches offline on their own devices. Offline copies of scripts are a data-protection choice, so it is off until an administrator turns it on.",
+            "off", Choices("off", "Off", "on", "On"))
     ]);
 
     public static OrgSettingDefinition? Find(string? key)

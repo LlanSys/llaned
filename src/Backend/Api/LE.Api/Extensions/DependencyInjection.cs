@@ -54,6 +54,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using LE.Api.Features.Shared.Payments.Workers;
 using System.Security.Cryptography.X509Certificates;
+using LE.Api.Features.Review.Offline.Authentication;
 
 
 namespace LE.Api.Extensions;
@@ -89,6 +90,8 @@ internal static partial class DependencyInjection
         services.AddScoped<IAuthorizationHandler, DashboardTaskAuthorizationHandler>();
         services.AddAuthorization(options => options.AddPolicy(RequireTaskPermissionAttribute.PolicyName,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new DashboardTaskPermissionRequirement())));
+
+        services.AddOfflineDeviceAuthentication();
 
         services.AddApiVersioning(config =>
         {

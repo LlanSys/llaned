@@ -1,5 +1,6 @@
 using LE.Domain.Features.Review.Batches.Entities;
 using LE.Domain.Features.Review.Batches.Enums;
+using LE.Domain.Features.Review.Offline.Entities;
 using LE.Domain.Features.Review.Scripts.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Persistence.Features.Review.DataContext;
@@ -47,6 +48,46 @@ public abstract class ReviewTenantIsolationTests<TFixture> : IClassFixture<TFixt
     }
 
     [Fact]
+    public async Task OfflineRecordsAreVisibleOnlyToTheOwningTenant()
+    {
+        var tenant = new TestTenantProvider { TenantId = Guid.CreateVersion7() };
+        var (batch, script) = await SeedAsync(tenant);
+        var now = DateTimeOffset.UtcNow;
+        var tokenHash = Hash();
+        var device = OfflineDevice.Register("lead-1", "Chrome on Windows", tokenHash, now);
+        var checkout = OfflineCheckout.Issue(batch.Id, "lead-1", "Chrome on Windows", Hash(), now);
+
+        await using (var context = Context(tenant))
+        {
+            context.OfflineDevices.Add(device);
+            context.OfflineCheckouts.Add(checkout);
+            context.OfflineAuditEntries.Add(OfflineAuditEntry.NoticeAccepted("lead-1", now));
+            context.OfflineMarkingBlocks.Add(OfflineMarkingBlock.Create("assistant-1", "admin-1", null, now));
+            context.OfflineSyncReceipts.Add(OfflineSyncReceipt.Record(checkout.Id, "key-1", script.Id, "v1", now));
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = Context(tenant))
+        {
+            Assert.Single(await context.OfflineDevices.Where(item => item.TokenHash == tokenHash).ToListAsync());
+            Assert.Single(await context.OfflineCheckouts.Where(item => item.Id == checkout.Id).ToListAsync());
+            Assert.Single(await context.OfflineSyncReceipts.Where(item => item.CheckoutId == checkout.Id).ToListAsync());
+        }
+
+        // A device token from one workspace finds nothing in another, so it cannot sign in there.
+        tenant.TenantId = Guid.CreateVersion7();
+
+        await using (var context = Context(tenant))
+        {
+            Assert.Empty(await context.OfflineDevices.Where(item => item.TokenHash == tokenHash).ToListAsync());
+            Assert.Empty(await context.OfflineCheckouts.Where(item => item.Id == checkout.Id).ToListAsync());
+            Assert.Empty(await context.OfflineSyncReceipts.Where(item => item.CheckoutId == checkout.Id).ToListAsync());
+            Assert.Empty(await context.OfflineAuditEntries.Where(item => item.UserId == "lead-1").ToListAsync());
+            Assert.Empty(await context.OfflineMarkingBlocks.Where(item => item.UserId == "assistant-1").ToListAsync());
+        }
+    }
+
+    [Fact]
     public async Task ABatchHasOneReview()
     {
         var tenant = new TestTenantProvider { TenantId = Guid.CreateVersion7() };
@@ -88,6 +129,12 @@ public abstract class ReviewTenantIsolationTests<TFixture> : IClassFixture<TFixt
         context.ScriptReviews.Add(script);
         await context.SaveChangesAsync();
         return (batch, script);
+    }
+
+    private static string Hash()
+    {
+        // A distinct value of the stored hash's length.
+        return string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"))[..OfflineDevice.HashLength];
     }
 
     private ReviewDBContext Context(TestTenantProvider tenant)

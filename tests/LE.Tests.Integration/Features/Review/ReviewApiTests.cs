@@ -41,7 +41,7 @@ namespace LE.Tests.Integration.Features.Review;
 /// to students and reopening, behind the offering's row-level rule.
 /// </summary>
 [Collection("Starter API")]
-public sealed class ReviewApiTests(LlanEdWebApplicationFactory factory)
+public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
 {
     private const string Root = "/api/v1/review";
     private const string Marks = "/api/v1/student/marks";

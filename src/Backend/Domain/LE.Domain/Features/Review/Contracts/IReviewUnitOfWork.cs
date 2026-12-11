@@ -1,4 +1,5 @@
 using LE.Domain.Features.Review.Batches.Contracts.Repositories;
+using LE.Domain.Features.Review.Offline.Contracts.Repositories;
 using LE.Domain.Features.Review.Scripts.Contracts.Repositories;
 using LE.Domain.Shared.Contracts;
 
@@ -12,6 +13,31 @@ public interface IReviewUnitOfWork : ITransactionalUnitOfWork
     }
 
     IScriptReviewRepository Scripts
+    {
+        get;
+    }
+
+    IOfflineDeviceRepository OfflineDevices
+    {
+        get;
+    }
+
+    IOfflineCheckoutRepository OfflineCheckouts
+    {
+        get;
+    }
+
+    IOfflineAuditRepository OfflineAudit
+    {
+        get;
+    }
+
+    IOfflineMarkingBlockRepository OfflineBlocks
+    {
+        get;
+    }
+
+    IOfflineSyncReceiptRepository OfflineReceipts
     {
         get;
     }
