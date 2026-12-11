@@ -580,11 +580,19 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("WipeKeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("UX_OfflineDevices_TokenHash");
+
+                    b.HasIndex("WipeKeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OfflineDevices_WipeKeyHash");
 
                     b.HasIndex("TenantId", "UserId");
 

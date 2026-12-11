@@ -137,6 +137,45 @@ public sealed class OfflineCheckoutTests
         Assert.False(checkout.BelongsTo(Moderator));
     }
 
+    [Fact]
+    public void AWipeOnTheDeviceEndsALiveCopyOnce()
+    {
+        var checkout = Collected();
+
+        Assert.True(checkout.RecordWipedOnDevice("Wiped on the device after 5 wrong PINs.", Now.AddDays(1)));
+
+        Assert.Equal(OfflineCheckoutStatus.Revoked, checkout.Status);
+        Assert.Equal("Wiped on the device after 5 wrong PINs.", checkout.Reason);
+        Assert.Equal(Now.AddDays(1), checkout.WipedAt);
+        Assert.False(checkout.HoldsBatch(Now.AddDays(1)));
+        Assert.False(checkout.RecordWipedOnDevice("Again.", Now.AddDays(2)));
+        Assert.Equal(Now.AddDays(1), checkout.WipedAt);
+    }
+
+    [Fact]
+    public void AWipeOnTheDeviceConfirmsACopyThatAlreadyEnded()
+    {
+        var checkout = Collected();
+        checkout.Revoke("An administrator revoked this copy.", Now);
+
+        Assert.True(checkout.RecordWipedOnDevice("Wiped on the device after 5 wrong PINs.", Now.AddHours(1)));
+
+        Assert.Equal(("An administrator revoked this copy.", Now), (checkout.Reason, checkout.EndedAt));
+        Assert.Equal(Now.AddHours(1), checkout.WipedAt);
+    }
+
+    [Fact]
+    public void AnExpiredCopyWipedOnTheDeviceCanNoLongerSync()
+    {
+        var checkout = Collected();
+        checkout.CheckExpiry(Now.AddDays(15));
+
+        checkout.RecordWipedOnDevice("Wiped on the device after 5 wrong PINs.", Now.AddDays(15));
+
+        Assert.False(checkout.CanSync);
+        Assert.Throws<ReviewRuleException>(() => checkout.RecordSync(Now.AddDays(15)));
+    }
+
     private static OfflineCheckout Issue()
     {
         return OfflineCheckout.Issue(Guid.NewGuid(), Marker, "Laptop", CodeHash, Now);

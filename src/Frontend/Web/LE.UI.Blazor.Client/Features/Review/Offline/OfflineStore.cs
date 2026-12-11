@@ -1,4 +1,5 @@
 using System.Text.Json;
+using LE.UI.Rcl.Features.Review.Offline.Model;
 using LE.UI.Rcl.Features.Review.Offline.Services;
 using Microsoft.JSInterop;
 
@@ -61,10 +62,30 @@ internal sealed class OfflineStore(IJSRuntime js) : IAsyncDisposable
         return CallVoidAsync("remove", prefix);
     }
 
-    /// <summary>Deletes everything on this device, the PIN included.</summary>
+    /// <summary>Deletes everything on this device, the PIN included. Wipe reports not yet sent are kept.</summary>
     public Task WipeAsync()
     {
-        return CallVoidAsync("wipe");
+        return CallVoidAsync("wipe", false);
+    }
+
+    /// <summary>Keeps the device's wipe report key in clear, so a wrong-PIN wipe cannot take it.</summary>
+    public Task KeepWipeKeyAsync(OfflineWipeKey wipeKey)
+    {
+        ArgumentNullException.ThrowIfNull(wipeKey);
+        return CallVoidAsync("keepWipeKey", wipeKey.DeviceId.ToString("D"), wipeKey.TenantId.ToString("D"), wipeKey.Key);
+    }
+
+    /// <summary>The wipe reports a wrong-PIN wipe left to send.</summary>
+    public async Task<IReadOnlyList<OfflineWipeKey>> PendingWipeReportsAsync()
+    {
+        var pending = await CallAsync<StoredWipeKey[]?>("pendingWipeReports").ConfigureAwait(false) ?? [];
+        return pending.Where(item => Guid.TryParse(item.DeviceId, out _) && Guid.TryParse(item.TenantId, out _) && !string.IsNullOrEmpty(item.Key))
+            .Select(item => new OfflineWipeKey(Guid.Parse(item.DeviceId), Guid.Parse(item.TenantId), item.Key)).ToList();
+    }
+
+    public Task ForgetWipeReportAsync(Guid deviceId)
+    {
+        return CallVoidAsync("forgetWipeReport", deviceId.ToString("D"));
     }
 
     public async Task<OfflineStorageInfo> StorageAsync()
@@ -122,6 +143,8 @@ internal sealed class OfflineStore(IJSRuntime js) : IAsyncDisposable
     }
 
     private sealed record StoreStatus(bool HasPin, int FailedAttempts, int MaxAttempts, bool Unlocked);
+
+    private sealed record StoredWipeKey(string DeviceId, string TenantId, string Key);
 
     private sealed record UnlockResult(bool Unlocked, bool Wiped, int AttemptsLeft);
 

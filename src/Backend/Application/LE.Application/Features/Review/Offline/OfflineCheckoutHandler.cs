@@ -3,7 +3,9 @@ using LE.Domain.Features.Review.Contracts;
 using LE.Domain.Features.Review.Offline.Entities;
 using LE.Domain.Features.Review.Offline.Enums;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.Review.Offline;
 using LE.SharedKernel.Features.Review.Offline.Dtos;
+using LE.SharedKernel.Features.Shared.Common.Enums;
 using MediatR;
 
 namespace LE.Application.Features.Review.Offline;
@@ -15,6 +17,7 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
         IRequestHandler<RevokeOfflineCheckoutCommand, AppResponse<OfflineCheckoutResponse>>
 {
     private const string NoticeNeeded = "Read and accept the offline marking notice before your first download.";
+    private const string HeldElsewhereCode = "OFFLINE_COPY_HELD";
 
     public Task<AppResponse<TakeOfflineResponse>> Handle(TakeBatchOfflineCommand request, CancellationToken cancellationToken)
     {
@@ -58,22 +61,26 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
 
             // Copies whose time is up stop counting; the device can still send what it has once.
             var expired = held.Where(checkout => checkout.CheckExpiry(now)).ToList();
+            var holding = held.Where(checkout => checkout.HoldsBatch(now)).ToList();
 
-            if (held.Any(checkout => checkout.HoldsBatch(now)))
+            // Only the lecturer's own copies are loaded, so the copy in the way is always theirs to end.
+            if (holding.Count > 0 && !request.Request.ReplaceOwnCopy)
             {
-                return AppResponses.Failure<TakeOfflineResponse>(
-                    "This batch is already offline on another device. Sync and return it there, or revoke that copy first.");
+                return AppResponses.Failure<TakeOfflineResponse>(new AppError(ErrorType.Conflict, HeldElsewhereCode, OfflineMarking.HeldElsewhere));
             }
 
-            if (expired.Count > 0)
+            foreach (var checkout in expired.Where(item => item.Status == OfflineCheckoutStatus.Revoked))
             {
-                foreach (var checkout in expired.Where(item => item.Status == OfflineCheckoutStatus.Revoked))
-                {
-                    await unit.OfflineAudit.CreateAsync(OfflineAuditEntry.For(OfflineAuditKind.Revoked, checkout, actor.UserId, checkout.Reason, now),
-                        cancellationToken).ConfigureAwait(false);
-                }
+                await unit.OfflineAudit.CreateAsync(OfflineAuditEntry.For(OfflineAuditKind.Revoked, checkout, actor.UserId, checkout.Reason, now),
+                    cancellationToken).ConfigureAwait(false);
+            }
 
-                await unit.SaveAsync(cancellationToken).ConfigureAwait(false);
+            // The old copy ends and the new one is issued in the same save: either both happen or neither does.
+            foreach (var checkout in holding)
+            {
+                checkout.Revoke(OfflineMarking.ReplacedByNewCopy, now);
+                await unit.OfflineAudit.CreateAsync(OfflineAuditEntry.For(OfflineAuditKind.Revoked, checkout, actor.UserId, checkout.Reason, now),
+                    cancellationToken).ConfigureAwait(false);
             }
 
             var code = OfflineSecrets.Create();

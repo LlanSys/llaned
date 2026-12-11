@@ -3,8 +3,12 @@
 // Everything about a batch is kept in IndexedDB, encrypted with AES-GCM (Web Crypto). The key comes from the
 // lecturer's offline PIN through PBKDF2 (SHA-256, 600,000 iterations, a random salt). The key is never stored: it
 // lives in this module until the page closes or lock() is called. A verifier encrypted with the key tells a wrong PIN
-// apart; five wrong PINs in a row delete everything. Only the salt, the verifier and the failed-attempt count are kept
-// in clear. Each record is bound to its name (AES-GCM additional data), so records cannot be swapped.
+// apart; five wrong PINs in a row delete everything. Only the salt, the verifier, the failed-attempt count and the wipe
+// report keys are kept in clear. Each record is bound to its name (AES-GCM additional data), so records cannot be swapped.
+//
+// A wipe report key (one per device and workspace) can only tell the server that this device's copies are gone. It is
+// kept in clear because the wrong-PIN wipe deletes the device token: after that wipe the keys move to 'pendingWipes',
+// and the app sends them the next time it is online.
 //
 // The C# side (OfflineStore) decides what to store; this module only encrypts, stores and deletes.
 
@@ -96,13 +100,26 @@ function requireKey() {
 async function readMeta() {
     return transact(META, 'readonly', async (store) => ({
         pin: await request(store.get('pin')),
-        failed: (await request(store.get('failed'))) ?? 0
+        failed: (await request(store.get('failed'))) ?? 0,
+        wipeKeys: (await request(store.get('wipeKeys'))) ?? [],
+        pendingWipes: (await request(store.get('pendingWipes'))) ?? []
     }));
+}
+
+// One entry per device: a later key for the same device replaces the earlier one.
+function withKey(list, entry) {
+    return list.filter((item) => item.deviceId !== entry.deviceId).concat([entry]);
 }
 
 export async function status() {
     const meta = await readMeta();
-    return { hasPin: !!meta.pin, failedAttempts: meta.failed, maxAttempts: MAX_ATTEMPTS, unlocked: !!key };
+    return {
+        hasPin: !!meta.pin,
+        failedAttempts: meta.failed,
+        maxAttempts: MAX_ATTEMPTS,
+        unlocked: !!key,
+        pendingWipeReports: meta.pendingWipes.length
+    };
 }
 
 // Sets the PIN on a device that has none, and unlocks the store with it.
@@ -148,7 +165,7 @@ export async function unlock(pin) {
     const failed = meta.failed + 1;
 
     if (failed >= MAX_ATTEMPTS) {
-        await wipe();
+        await wipe(true);
         return { unlocked: false, wiped: true, attemptsLeft: 0 };
     }
 
@@ -190,8 +207,37 @@ export async function remove(prefix) {
     await transact(RECORDS, 'readwrite', (store) => store.delete(range(prefix)));
 }
 
-// Deletes the whole store: every batch, the device token and the PIN.
-export async function wipe() {
+// Remembers the device's wipe report key. It works without the PIN, so it can be kept right after the exchange.
+export async function keepWipeKey(deviceId, tenantId, wipeKey) {
+    const meta = await readMeta();
+    const keys = withKey(meta.wipeKeys, { deviceId, tenantId, key: wipeKey });
+    await transact(META, 'readwrite', (store) => store.put(keys, 'wipeKeys'));
+}
+
+// The wipe reports still to send: { deviceId, tenantId, key }.
+export async function pendingWipeReports() {
+    return (await readMeta()).pendingWipes;
+}
+
+// The server has the report (or will never take it): the key is no longer needed.
+export async function forgetWipeReport(deviceId) {
+    const meta = await readMeta();
+    const pending = meta.pendingWipes.filter((item) => item.deviceId !== deviceId);
+    await transact(META, 'readwrite', (store) => store.put(pending, 'pendingWipes'));
+}
+
+// Deletes the whole store: every batch, the device token and the PIN. Wipe reports not yet sent are kept. After five
+// wrong PINs (report true) the device's wipe report keys join them, so the server can end the copies that were here.
+export async function wipe(report) {
+    let pending = [];
+
+    try {
+        const meta = await readMeta();
+        pending = report ? meta.wipeKeys.reduce(withKey, meta.pendingWipes) : meta.pendingWipes;
+    } catch {
+        // An unreadable store has nothing to report; it is deleted all the same.
+    }
+
     key = null;
 
     if (database) {
@@ -205,6 +251,10 @@ export async function wipe() {
         deleting.onerror = () => reject(deleting.error);
         deleting.onblocked = resolve;
     });
+
+    if (pending.length > 0) {
+        await transact(META, 'readwrite', (store) => store.put(pending, 'pendingWipes'));
+    }
 }
 
 export async function storage() {

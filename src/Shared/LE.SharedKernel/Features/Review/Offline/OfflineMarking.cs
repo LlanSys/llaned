@@ -24,6 +24,19 @@ public static class OfflineMarking
     public const string Conflict = "Conflict";
     public const string Refused = "Refused";
 
+    /// <summary>Why a copy ended when its device reported a wipe after too many wrong PINs.</summary>
+    public const string WipedAfterWrongPins = "Wiped on the device after 5 wrong PINs.";
+
+    /// <summary>
+    /// The refusal (409) when the lecturer's own copy of the batch is still active on another device. The Take Offline
+    /// dialog answers it with "End that copy and take the batch here".
+    /// </summary>
+    public const string HeldElsewhere =
+        "This batch is already offline on another device. Sync and return it there, or end that copy and take the batch here.";
+
+    /// <summary>Why a copy ended when its lecturer took the same batch offline on another device instead.</summary>
+    public const string ReplacedByNewCopy = "Ended when you took this batch offline on another device. Changes not synced from this device are lost.";
+
     public const int MaxChangesPerSync = 500;
     public const int KeyMaxLength = 64;
     public const int DeviceLabelMaxLength = 120;

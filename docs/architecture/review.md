@@ -118,12 +118,12 @@ In the Review context (`Features/Review/Offline`), all tenant-scoped:
 | Entity | What |
 |---|---|
 | `OfflineCheckout` | One batch review, one lecturer, one device. Status `Active`, `Expired`, `Returned` or `Revoked`, with the reason in words the lecturer understands. Holds the one-time code's hash until it is exchanged |
-| `OfflineDevice` | A browser that exchanged a code: lecturer, label, SHA-256 of its device token, last seen |
+| `OfflineDevice` | A browser that exchanged a code: lecturer, label, SHA-256 of its device token and of its wipe report key, last seen |
 | `OfflineSyncReceipt` | One applied change: checkout, idempotency key (unique per checkout), the script version it was made on and the version it produced |
 | `OfflineAuditEntry` | NoticeAccepted, Downloaded, Synced (applied, conflicted, refused counts), Renewed, Revoked, Returned, WipeSent, Wiped |
 | `OfflineMarkingBlock` | Lecturers `review.manage-all` has blocked; unblocking soft-deletes the row |
 
-Codes and device tokens are 32 random bytes, base64url; only their SHA-256 is stored.
+Codes, device tokens and wipe report keys are 32 random bytes, base64url; only their SHA-256 is stored.
 
 ### Rules
 
@@ -131,7 +131,10 @@ Codes and device tokens are 32 random bytes, base64url; only their SHA-256 is st
 - Only the offering's Lead or Assistant with `review.mark`, while the batch is `Reviewing` or `Returned`, and not blocked.
   `review.manage-all` does not stand in for the role. Support sessions cannot take batches offline.
 - The first download needs the notice accepted (`NoticeAccepted: true`), once per lecturer.
-- One live copy per lecturer per batch. A second take is refused (422) until the first is returned, revoked or expired.
+- One live copy per lecturer per batch. A second take is refused (409, `OfflineMarking.HeldElsewhere`) until the first is
+  returned, revoked or expired, unless it sends `ReplaceOwnCopy: true`: then the lecturer's own active copy is revoked
+  (audited as `Revoked` by the lecturer, reason `OfflineMarking.ReplacedByNewCopy`) and the new copy issued in the same
+  save. Only the lecturer's own copies are ever in the way, so only they can be replaced.
 - The one-time code works once, within 60 seconds. A copy whose code was never exchanged is revoked.
 - A copy lasts 14 days. Every sync while it is active renews it to 14 days from the sync. An expired copy may sync once;
   it is then returned and the device is told to wipe it.
@@ -148,7 +151,18 @@ Codes and device tokens are 32 random bytes, base64url; only their SHA-256 is st
 ### Device sign-in
 
 `POST devices/exchange` is anonymous and rate limited (`AuthPolicy`): the code becomes a device token. A browser that sends
-its existing token for the same lecturer keeps it. Device calls send `Authorization: OfflineDevice <token>` and the
+its existing token for the same lecturer keeps it. A device also gets a wipe report key, once (a device registered
+before wipe reports gets one at its next exchange).
+
+### Wipe reports
+
+Five wrong PINs delete the browser's store, device token included, so the device can no longer sync. The wipe report key
+closes that gap. It is kept outside the encrypted store, and it can do one thing: `POST wipes` (anonymous, rate limited)
+with the key ends every live copy on that device as `Revoked` with the reason `OfflineMarking.WipedAfterWrongPins`, sets
+`WipedAt`, and writes a `Wiped` audit entry (actor: the device's lecturer) with the same words. A copy that had already
+ended only has its wipe confirmed. A repeated report changes nothing and succeeds, so a browser whose answer was lost can
+send it again. The key is not a device token: it reads no bundle and posts no change. Someone who steals it can only end
+that device's copies early. A key from another workspace, a device token or an unknown key gets 404. Device calls send `Authorization: OfflineDevice <token>` and the
 workspace (`X-Tenant-Id` or host). That scheme is never a default, so a device token authenticates nothing else, and the
 device endpoints accept only it, not a bearer session. Live account checks share `LiveAccountAuthority` with
 `LiveAuthorityMiddleware`.
@@ -163,7 +177,8 @@ device endpoints accept only it, not a bearer session. Live account checks share
 | `GET checkouts?batchId=&current=` | Session, `review.view` | Own copies; everyone's for `review.manage-all` |
 | `POST checkouts/{id}/revoke` | Session, `review.view` | Own copy; any for `review.manage-all` |
 | `GET blocks`, `POST blocks`, `DELETE blocks/{userId}` | Session, `review.manage-all` | The block list |
-| `POST devices/exchange` | Anonymous, rate limited | Code for device token |
+| `POST devices/exchange` | Anonymous, rate limited | Code for device token (and, once per device, a wipe report key) |
+| `POST wipes` | Anonymous (wipe report key), rate limited | Ends the device's copies after five wrong PINs deleted them |
 | `GET checkouts/{id}/bundle` | Device | Copy state, batch and every script (no batch when the copy has ended) |
 | `GET checkouts/{id}/scripts/{scriptId}/pages/{n}/image` | Device | A page image |
 | `POST sync` | Device | Changes (up to 500), copies to check, copies wiped; returns each outcome and each copy's state and wipe flag |
@@ -174,7 +189,9 @@ device endpoints accept only it, not a bearer session. Live account checks share
 - `/review/batches/{id}` (Lead or Assistant, `Reviewing` or `Returned`): **Take Offline** asks for a device name, and the
   first time shows the data-protection notice to accept. It takes the copy and opens `/marking/take` with the one-time
   code and the workspace, as a full page load. The lecturer's own copies of the batch are listed with **Revoke**, which
-  warns that changes not yet synced are lost. **Submit For Moderation** warns when copies are out.
+  warns that changes not yet synced are lost. When their own copy is still active on another device (lost, broken, or
+  out of reach), Take Offline says so and offers **End That Copy and Take the Batch Here**, warning that changes not
+  synced there are lost. A refusal that arrives anyway (another tab took the batch) reopens the dialog with that offer. **Submit For Moderation** warns when copies are out.
 - `/review/offline-marking` (`review.manage-all`, linked from `/review`): every offline copy with **Revoke**, and the
   blocked lecturers with **Block Lecturer** and **Unblock**. Blocking says it revokes the lecturer's copies.
 - Take Offline shows whatever the setting; when the institution has it off the server's refusal is shown.
@@ -195,6 +212,13 @@ a random salt kept in clear, is not extractable and lives only in the page's mem
 checks the PIN. Five wrong PINs in a row delete the database. The device token is kept inside the encrypted store, one per
 copy. When the last copy leaves the device the whole store, PIN included, is deleted.
 
+Kept in clear beside the salt, the verifier and the failed count: each device's wipe report key (`wipeKeys`: device,
+workspace, key), stored right after the exchange, before the PIN. The wrong-PIN wipe moves them to `pendingWipes`, which
+survives the deletion; any other wipe (the last copy left) drops them, because every copy on the device ended normally.
+At start, on the `online` event and straight after the wipe, the app sends each pending report and forgets it once the
+server took it or does not know the key (`OfflineWipeReports.Settled`); without a connection, or when the server is busy,
+it waits for the next time. The PIN screen tells the lecturer the copies end once the device is online.
+
 Sync runs on the browser's `online` event, on **Sync Now**, after **Keep Mine** and before **Return**. Changes go oldest
 first, 500 a request, each with its idempotency key and the script's `RowVersion` when it was made. `Applied` and
 `AlreadyApplied` leave the queue; `Refused` keeps the reason until dismissed; `Conflict` shows mine and theirs with
@@ -211,7 +235,7 @@ report a refusal instead of keeping the changes for later.
 The service worker (`marking-sw.js`) keeps a versioned cache of the app shell (the `/marking` page, framework and static
 files). It never caches `/marking/api/`, `/api/` or `/_blazor`. Raise `VERSION` when the caching rules change.
 
-Pure rules (queue, sync results, conflicts, PIN, space, sync messages) are in `Offline/Model` and unit tested in
+Pure rules (queue, sync results, conflicts, PIN, space, sync messages, wipe reports and the replace offer) are in `Offline/Model` and unit tested in
 `tests/LE.Tests.Unit/Frontend/OfflineReview`.
 
 The offline app uses the online app's theme (`LlanEdTheme` in the RCL). It cannot read the workspace's presentation
@@ -239,5 +263,8 @@ Completed grading runs have a **Review** link.
 - Offline: the wrong-PIN count is kept beside the encrypted store, so someone with the device and developer tools could
   reset it; PBKDF2 slows each guess, but a 6-digit PIN is not strong against a determined attacker with the device.
   Revoking the copy on the server still ends it at the next connection.
+- Offline: a wipe report needs the device to come online again. A device that is lost, broken, or never connects leaves
+  its copy active until it expires, is revoked, or the lecturer ends it with **End That Copy and Take the Batch Here**.
+  The wipe report key sits in clear in IndexedDB, so anyone with the device can end its copies early (nothing more).
 - Offline: the browser may clear storage it was not allowed to persist; the home page says so.
 - Not built: release emails, appeals, second marking, external examiners.

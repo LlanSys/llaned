@@ -50,10 +50,12 @@ public sealed partial class ReviewApiTests
         var taken = await SendAsync<TakeOfflineResponse>(offline, HttpMethod.Post, Offline + "/checkouts", Take(batchId, notice: true));
         Assert.Equal(reviewId, taken.BatchReviewId);
 
-        // One device at a time holds the batch, and the one-time code works once.
-        await AssertStatusAsync(HttpStatusCode.UnprocessableEntity, offline, HttpMethod.Post, Offline + "/checkouts", Take(reviewId, notice: false));
+        // One device at a time holds the batch, and the one-time code works once. A new device gets a wipe report key.
+        await AssertStatusAsync(HttpStatusCode.Conflict, offline, HttpMethod.Post, Offline + "/checkouts", Take(reviewId, notice: false));
         var exchanged = await ExchangeAsync(tenant, taken.Code, null);
         Assert.False(string.IsNullOrEmpty(exchanged.DeviceToken));
+        Assert.False(string.IsNullOrEmpty(exchanged.WipeKey));
+        Assert.NotEqual(exchanged.DeviceToken, exchanged.WipeKey);
 
         using (var again = Device(tenant, null))
         {
@@ -155,7 +157,7 @@ public sealed partial class ReviewApiTests
         // The batch can be taken offline again once the copy has ended.
         var retaken = await SendAsync<TakeOfflineResponse>(offline, HttpMethod.Post, Offline + "/checkouts", Take(reviewId, notice: false));
         var sameDevice = await ExchangeAsync(tenant, retaken.Code, exchanged.DeviceToken);
-        Assert.Equal((exchanged.DeviceId, (string?)null), (sameDevice.DeviceId, sameDevice.DeviceToken));
+        Assert.Equal((exchanged.DeviceId, (string?)null, (string?)null), (sameDevice.DeviceId, sameDevice.DeviceToken, sameDevice.WipeKey));
     }
 
     [Fact]

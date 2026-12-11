@@ -29,6 +29,15 @@ public sealed class OfflineDeviceController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new ExchangeOfflineCodeCommand(request), ct).ConfigureAwait(false));
     }
 
+    /// <summary>Five wrong PINs deleted everything on a device. Anonymous: the wipe report key is the proof, and it can only end that device's copies.</summary>
+    [HttpPost("wipes")]
+    [AllowAnonymous]
+    [EnableRateLimiting("AuthPolicy")]
+    public async Task<IActionResult> ReportWipe([FromBody] OfflineWipeReportRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ReportOfflineWipeCommand(request), ct).ConfigureAwait(false));
+    }
+
     [HttpGet("checkouts/{id:guid}/bundle")]
     public async Task<IActionResult> Bundle(Guid id, CancellationToken ct)
     {

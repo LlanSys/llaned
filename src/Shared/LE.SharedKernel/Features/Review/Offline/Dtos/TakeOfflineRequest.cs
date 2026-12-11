@@ -19,4 +19,13 @@ public sealed class TakeOfflineRequest
     {
         get; set;
     }
+
+    /// <summary>
+    /// Ends the lecturer's own active copy of this batch on another device and takes the batch here in one step. Changes
+    /// that device has not synced are lost.
+    /// </summary>
+    public bool ReplaceOwnCopy
+    {
+        get; set;
+    }
 }

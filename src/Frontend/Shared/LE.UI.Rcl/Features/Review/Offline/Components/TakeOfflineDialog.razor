@@ -1,5 +1,14 @@
 <MudDialog>
     <DialogContent>
+        @if (HeldOn is not null)
+        {
+            <MudAlert Severity="Severity.Warning"
+                      Dense="true"
+                      Class="mb-3">
+                This batch is already offline on @HeldOn. If you can still use that device, sync and return the batch there instead.
+                Taking it here ends that copy, and changes made there and not yet synced are lost.
+            </MudAlert>
+        }
         @if (ShowNotice)
         {
             <MudText Typo="Typo.subtitle2"
@@ -41,11 +50,22 @@
         <div class="d-flex justify-end w-100"
              style="gap: 1rem;">
             <CancelButton OnClick="Cancel" />
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.CloudDownload"
-                       Disabled="@(ShowNotice && !_accepted)"
-                       OnClick="Confirm">Take Offline</MudButton>
+            @if (HeldOn is not null)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Warning"
+                           StartIcon="@Icons.Material.Filled.SwapHoriz"
+                           Disabled="@(ShowNotice && !_accepted)"
+                           OnClick="Confirm">End That Copy and Take the Batch Here</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.CloudDownload"
+                           Disabled="@(ShowNotice && !_accepted)"
+                           OnClick="Confirm">Take Offline</MudButton>
+            }
         </div>
     </DialogActions>
 </MudDialog>

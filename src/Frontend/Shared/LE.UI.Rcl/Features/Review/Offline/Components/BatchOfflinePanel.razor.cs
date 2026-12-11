@@ -1,6 +1,7 @@
 using LE.SharedKernel.Features.Review.Batches.Dtos;
 using LE.SharedKernel.Features.Review.Offline.Dtos;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
+using LE.UI.Rcl.Features.Review.Offline.Model;
 using LE.UI.Rcl.Features.Review.Offline.Services;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -9,8 +10,9 @@ namespace LE.UI.Rcl.Features.Review.Offline.Components;
 
 /// <summary>
 /// The online batch page's offline part: Take Offline for the batch's Lead or Assistant while it is being reviewed, and
-/// the user's own copies of it with Revoke. The API decides who may take a batch offline; this only hides the button when
-/// it cannot work.
+/// the user's own copies of it with Revoke. When their copy is still active on another device (lost, broken, or wiped
+/// while offline), Take Offline offers to end that copy and take the batch here. The API decides who may take a batch
+/// offline; this only hides the button when it cannot work.
 /// </summary>
 public partial class BatchOfflinePanel
 {
@@ -40,8 +42,7 @@ public partial class BatchOfflinePanel
     [Inject]
     private TimeProvider Clock { get; set; } = default!;
 
-    private bool CanTake => Batch.Permissions.CanMark && Batch.Summary.Status is "Reviewing" or "Returned"
-        && !_copies.Any(copy => copy.Status == "Active" && copy.ExpiresAt > Clock.GetUtcNow());
+    private bool CanTake => Batch.Permissions.CanMark && Batch.Summary.Status is "Reviewing" or "Returned";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -76,10 +77,11 @@ public partial class BatchOfflinePanel
         {
             // Every copy the lecturer ever took followed the notice, so having one means it was accepted.
             var showNotice = (await MyCopiesAsync(null, current: false)).Count == 0;
+            var heldOn = OfflineWipeReports.Holding(_copies, Clock.GetUtcNow())?.DeviceLabel;
 
             while (true)
             {
-                var request = await AskAsync(showNotice);
+                var request = await AskAsync(showNotice, heldOn);
 
                 if (request is null)
                 {
@@ -97,6 +99,14 @@ public partial class BatchOfflinePanel
 
                 var message = response.Message ?? response.Error?.Message ?? "Could not take the batch offline.";
 
+                // A copy appeared since the page loaded (taken in another tab or on another device): offer to replace it.
+                if (heldOn is null && OfflineWipeReports.IsHeldElsewhere(response))
+                {
+                    _copies = await MyCopiesAsync(Batch.Summary.Id, current: true);
+                    heldOn = OfflineWipeReports.Holding(_copies, Clock.GetUtcNow())?.DeviceLabel ?? "another device";
+                    continue;
+                }
+
                 if (!showNotice && message.Contains("notice", StringComparison.OrdinalIgnoreCase))
                 {
                     showNotice = true;
@@ -113,9 +123,14 @@ public partial class BatchOfflinePanel
         }
     }
 
-    private async Task<TakeOfflineRequest?> AskAsync(bool showNotice)
+    private async Task<TakeOfflineRequest?> AskAsync(bool showNotice, string? heldOn)
     {
-        var parameters = new DialogParameters<TakeOfflineDialog> { { dialog => dialog.ShowNotice, showNotice } };
+        var parameters = new DialogParameters<TakeOfflineDialog>
+        {
+            { dialog => dialog.ShowNotice, showNotice },
+            { dialog => dialog.HeldOn, heldOn }
+        };
+
         var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await Dialogs.ShowAsync<TakeOfflineDialog>("Take Batch Offline", parameters, options);
         var result = await dialog.Result;

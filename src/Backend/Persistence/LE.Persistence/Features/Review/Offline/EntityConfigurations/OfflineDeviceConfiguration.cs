@@ -14,6 +14,8 @@ internal sealed class OfflineDeviceConfiguration : IEntityTypeConfiguration<Offl
         builder.Property(x => x.UserId).IsRequired().HasMaxLength(OfflineDevice.UserIdMaxLength);
         builder.Property(x => x.Label).IsRequired().HasMaxLength(OfflineDevice.LabelMaxLength);
         builder.Property(x => x.TokenHash).IsRequired().HasMaxLength(OfflineDevice.HashLength);
+        builder.Property(x => x.WipeKeyHash).HasMaxLength(OfflineDevice.HashLength);
+        builder.Ignore(x => x.HasWipeKey);
         builder.Property(x => x.CreatedBy).IsRequired().HasMaxLength(128);
         builder.Property(x => x.UpdatedBy).HasMaxLength(128);
         builder.Property(x => x.DeletedBy).HasMaxLength(128);
@@ -23,5 +25,10 @@ internal sealed class OfflineDeviceConfiguration : IEntityTypeConfiguration<Offl
         builder.HasIndex(x => x.TokenHash)
             .IsUnique()
             .HasDatabaseName("UX_OfflineDevices_TokenHash");
+
+        // So does a wipe report key hash; devices registered before wipe reports have none.
+        builder.HasIndex(x => x.WipeKeyHash)
+            .IsUnique()
+            .HasDatabaseName("UX_OfflineDevices_WipeKeyHash");
     }
 }
