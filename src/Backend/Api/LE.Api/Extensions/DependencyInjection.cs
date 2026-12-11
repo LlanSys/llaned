@@ -16,6 +16,7 @@ using LE.Application.Exceptions;
 using LE.Domain.Exceptions;
 using LE.Infrastructure.Configuration;
 using LE.Infrastructure.Logging;
+using LE.Infrastructure.Messaging;
 using LE.Infrastructure.Messaging.Consumers;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Shared.DataContext;
@@ -499,25 +500,7 @@ internal static partial class DependencyInjection
 
                         cfg.Host(connectionString);
 
-                        cfg.UseMessageRetry(r =>
-                        {
-                            r.Exponential
-                            (
-                                retryLimit: 5,
-                                minInterval: TimeSpan.FromSeconds(2),
-                                maxInterval: TimeSpan.FromMinutes(2),
-                                intervalDelta: TimeSpan.FromSeconds(10)
-                            );
-
-                            r.Handle<EmailServiceException>();
-                            r.Handle<TimeoutException>();
-                            r.Handle<HttpRequestException>();
-                            r.Handle<NpgsqlException>(exception => exception.IsTransient);
-
-                            r.Ignore<ArgumentException>();
-                            r.Ignore<InvalidEmailAddressException>();
-                            r.Ignore<DomainException>();
-                        });
+                        cfg.UseMessageRetry(MessageRetryPolicy.Configure);
 
                         cfg.ConfigureEndpoints(context);
                         cfg.UseMessageScope(context);
@@ -541,23 +524,8 @@ internal static partial class DependencyInjection
 
                         cfg.UseMessageRetry(r =>
                         {
-                            r.Exponential
-                            (
-                                retryLimit: 5,
-                                minInterval: TimeSpan.FromSeconds(2),
-                                maxInterval: TimeSpan.FromMinutes(2),
-                                intervalDelta: TimeSpan.FromSeconds(10)
-                            );
-
-                            r.Handle<EmailServiceException>();
-                            r.Handle<TimeoutException>();
-                            r.Handle<HttpRequestException>();
-                            r.Handle<NpgsqlException>(exception => exception.IsTransient);
+                            MessageRetryPolicy.Configure(r);
                             r.Handle<RabbitMqConnectionException>();
-
-                            r.Ignore<ArgumentException>();
-                            r.Ignore<InvalidEmailAddressException>();
-                            r.Ignore<DomainException>();
                         });
 
                         cfg.ConfigureEndpoints(context);
