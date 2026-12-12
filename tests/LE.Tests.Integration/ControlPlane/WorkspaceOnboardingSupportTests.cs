@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using LE.Application.Features.IAM.Users.Contracts.Interfaces;
+using LE.Domain.Features.ControlPlane.Tenants;
 using LE.Domain.Features.ControlPlane.Tenants.Entities;
 using LE.Domain.Features.ControlPlane.Tenants.Enums;
 using LE.Domain.Features.IAM.Users.Entities;
@@ -317,7 +318,7 @@ public sealed class WorkspaceOnboardingSupportTests(LlanEdWebApplicationFactory 
         await vendor.GetFromJsonAsync<AppResponse<List<TenantResponse>>>("/api/v1/control-plane/tenants");
         var key = $"visible-{Guid.CreateVersion7():N}";
         var created = await Post<TenantResponse>(vendor, "/api/v1/control-plane/tenants", new CreateTenantRequest { Identifier = key, DisplayName = "Visible customer", HostName = key + ".invalid", SubscriptionTier = "Free", DeploymentStampId = Platform });
-        var listed = await vendor.GetFromJsonAsync<AppResponse<List<TenantResponse>>>("/api/v1/control-plane/tenants"); Assert.Contains(listed!.Data!, x => x.Id == created.Id && x.Status == "PendingApproval");
+        var listed = await vendor.GetFromJsonAsync<AppResponse<List<TenantResponse>>>("/api/v1/control-plane/tenants"); Assert.Contains(listed!.Data!, x => x.Id == created.Id && x.Status == "PendingApproval" && x.CustomerReference == created.CustomerReference); Assert.True(CustomerReferenceFormat.IsValid(created.CustomerReference));
         await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}");
         await Post<TenantResponse>(vendor, $"/api/v1/control-plane/tenants/{created.Id}/approve", new ApproveTenantRequest("review-created"));
         var active = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}"); Assert.Equal("Active", active!.Data!.Status);
