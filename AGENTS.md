@@ -97,6 +97,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - **Local migrations.** `scripts/refresh-local-stack.ps1` and `scripts/update-local-database.ps1` migrate every context that `LE.DatabaseTools` discovers in the persistence assembly. Name a new context `{Context}{Provider}DBContext` under `Features/{Context}/DataContext`, with history table `__EFMigrationsHistory_{Context}` and connection `{Context}Connection`. Never add a hand-kept context list to the tool. `LocalMigrationCoverageTests` fails when a context is missed. Deployment still names each module by hand in `deploy-azure.yml`, `non-azure-deploy.yml` and `scripts/provision-isolated-stamp.ps1`; `DeploymentMigrationCoverageTests` fails with the module, file and place when one is missing.
 - PostgreSQL uses application-stamped byte concurrency tokens.
 - Passkey challenges and external sign-in authorization codes are temporary tenant-scoped records, deliberately hard-deleted on consumption or expiry. Credential ceremonies require user verification and persisted ownership/uniqueness checks. Passkeys record their relying-party domain (`Passkeys:ServerDomain` at registration); users remove only their own, by audited soft delete.
+- Anonymous passkey sign-in must not tell a caller whether an account exists. Sign-in options take no user name, read no account and list no passkeys, so registration requires a discoverable passkey. The sign-in step looks up the passkey before the typed name and gives one message for every refused passkey.
 
 ## Validation, Logging, And Caching
 
