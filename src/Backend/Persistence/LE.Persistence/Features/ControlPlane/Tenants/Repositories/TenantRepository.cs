@@ -17,4 +17,7 @@ public class TenantRepository(ControlPlaneDBContext context) : Repository<Tenant
 
         return numbers.Single();
     }
+
+    public IQueryable<Tenant> WhereDisplayNameContains(IQueryable<Tenant> query, string text) =>
+        query.WhereAnyContains(_context, text, tenant => tenant.DisplayName);
 }

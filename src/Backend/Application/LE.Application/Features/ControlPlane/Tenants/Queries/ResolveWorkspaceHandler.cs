@@ -1,3 +1,4 @@
+using LE.Domain.Shared;
 using LE.Application.Features.ControlPlane.Tenants.Contracts;
 using MediatR;
 using LE.Domain.Features.ControlPlane.Contracts;
@@ -16,7 +17,7 @@ internal sealed class ResolveWorkspaceHandler(IControlPlaneUnitOfWork unit, ICur
             return AppResponses.Failure<WorkspaceInfoResponse>("Workspace is not available.");
         }
 
-        var identifier = request.Identifier?.Trim().ToLowerInvariant();
+        var identifier = request.Identifier is null ? null : TenantKeys.NormalizeIdentifier(request.Identifier);
         var id = request.TenantId ?? (string.IsNullOrWhiteSpace(identifier) ? current.TenantId : Guid.Empty);
         var tenant = !string.IsNullOrWhiteSpace(identifier)
             ? await unit.Tenants.FirstOrDefaultAsync(x => x.Identifier == identifier && x.Status == TenantStatus.Active && !x.IsDemo, cancellationToken).ConfigureAwait(false)

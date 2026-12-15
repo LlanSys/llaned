@@ -91,9 +91,7 @@ internal sealed class CourseHandler(IAcademicRegistryUnitOfWork unit)
                 query = query.Where(item => item.DepartmentId == departmentId);
             }
 
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            return search is null ? query : query.Where(item => item.Code.Contains(search) || item.Title.ToUpper().Contains(search));
-#pragma warning restore CA1304, CA1311, CA1862
+            return search is null ? query : unit.Courses.WhereAnyContains(query, search, item => item.Code, item => item.Title);
         }
 
         var total = await unit.Courses.CountAsync(Filter, cancellationToken).ConfigureAwait(false);
