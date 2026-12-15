@@ -18,7 +18,7 @@ the active scheme version. The approved plan is kept in [phase-2-assessment-plan
 | UI | `src/Frontend/Shared/LE.UI.Rcl/Features/Assessment` (pages and components), host adapter `src/Frontend/Web/LE.UI.Blazor/Features/Assessment` |
 
 Assessment is the fifth DbContext. It is wired the same way as AcademicRegistry: API `Program.cs`, tenant
-database readiness, `LocalDatabaseTarget` / `LocalMigrationWorkflow` (its "added after baseline" list),
+database readiness, the local database tool (which discovers every context),
 `setup-local-platform.ps1`, `provision-isolated-stamp.ps1`, both deploy workflows (`efbundle-assessment`),
 the integration test factory and the fresh-migration tests.
 

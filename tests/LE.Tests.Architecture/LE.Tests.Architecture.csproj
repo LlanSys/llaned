@@ -41,6 +41,7 @@
     <ProjectReference Include="..\..\src\Backend\Persistence\LE.Persistence\LE.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Shared\LE.SharedKernel.Validation\LE.SharedKernel.Validation.csproj" />
     <ProjectReference Include="..\..\src\Shared\LE.SharedKernel\LE.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\tools\LE.DatabaseTools\LE.DatabaseTools.csproj" />
   </ItemGroup>
 
   <ItemGroup>

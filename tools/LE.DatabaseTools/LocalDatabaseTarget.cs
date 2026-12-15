@@ -3,18 +3,11 @@ using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using LE.Domain.Shared;
 using LE.Domain.Shared.Contracts.Common;
-using LE.Persistence.Features.AcademicRegistry.DataContext;
-using LE.Persistence.Features.Assessment.DataContext;
-using LE.Persistence.Features.Intake.DataContext;
-using LE.Persistence.Features.Grading.DataContext;
-using LE.Persistence.Features.Review.DataContext;
-using LE.Persistence.Features.Reporting.DataContext;
-using LE.Persistence.Features.ControlPlane.DataContext;
 using LE.Persistence.Features.IAM.DataContext;
-using LE.Persistence.Features.Shared.DataContext;
 using LE.Persistence.Features.Shared.Migrations.Generators;
 
 namespace LE.DatabaseTools;
@@ -107,9 +100,7 @@ internal sealed class LocalDatabaseTarget
             throw new LocalDatabaseOperationException("Set the API's ConnectionStrings:DefaultConnection in user secrets, or set ST_DATABASE_CONNECTION for this process.");
         }
 
-        string[] contextConnections = ["ControlPlaneConnection", "IamConnection", "SharedConnection", "AcademicRegistryConnection", "AssessmentConnection", "IntakeConnection", "GradingConnection", "ReviewConnection", "ReportingConnection"];
-
-        foreach (var name in contextConnections)
+        foreach (var name in ModuleContext.Discover(provider).Select(context => context.ConnectionName))
         {
             var scopedConnection = configuration.GetConnectionString(name);
 
@@ -122,99 +113,38 @@ internal sealed class LocalDatabaseTarget
         return new LocalDatabaseTarget(provider, connection);
     }
 
-    public ControlPlaneDBContext CreateControlPlaneContext(TimeProvider clock)
-    {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new ControlPlanePostgreSqlDBContext(CreateOptions<ControlPlanePostgreSqlDBContext>("ControlPlane"), clock);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
     public IamDBContext CreateIamContext(TimeProvider clock)
     {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new IamPostgreSqlDBContext(CreateOptions<IamPostgreSqlDBContext>("IAM"), clock);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
+        var iam = ModuleContext.Discover(Provider).Single(context => typeof(IamDBContext).IsAssignableFrom(context.ContextType));
+        return (IamDBContext)CreateContext(iam, clock);
     }
 
-    public SharedDBContext CreateSharedContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
+    public DbContext CreateContext(ModuleContext module, TimeProvider clock)
     {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new SharedPostgreSqlDBContext(CreateOptions<SharedPostgreSqlDBContext>("Shared"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
+        var scope = new MaintenanceScope();
+        using var services = new ServiceCollection()
+            .AddSingleton(clock)
+            .AddSingleton<ICurrentTenantProvider>(scope)
+            .AddSingleton<ICurrentActorProvider>(scope)
+            .BuildServiceProvider();
+
+        return (DbContext)ActivatorUtilities.CreateInstance(services, module.ContextType, CreateOptions(module));
     }
 
-    public AcademicRegistryDBContext CreateAcademicRegistryContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
+    private DbContextOptions CreateOptions(ModuleContext module)
     {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new AcademicRegistryPostgreSqlDBContext(CreateOptions<AcademicRegistryPostgreSqlDBContext>("AcademicRegistry"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
-    public AssessmentDBContext CreateAssessmentContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
-    {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new AssessmentPostgreSqlDBContext(CreateOptions<AssessmentPostgreSqlDBContext>("Assessment"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
-    public IntakeDBContext CreateIntakeContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
-    {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new IntakePostgreSqlDBContext(CreateOptions<IntakePostgreSqlDBContext>("Intake"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
-    public GradingDBContext CreateGradingContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
-    {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new GradingPostgreSqlDBContext(CreateOptions<GradingPostgreSqlDBContext>("Grading"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
-    public ReviewDBContext CreateReviewContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
-    {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new ReviewPostgreSqlDBContext(CreateOptions<ReviewPostgreSqlDBContext>("Review"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
-    public ReportingDBContext CreateReportingContext(TimeProvider clock, ICurrentTenantProvider tenant, ICurrentActorProvider actor)
-    {
-        if (Is(DatabaseProviders.PostgreSql))
-        {
-            return new ReportingPostgreSqlDBContext(CreateOptions<ReportingPostgreSqlDBContext>("Reporting"), clock, tenant, actor);
-        }
-        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
-    }
-
-    public DbContextOptions<TContext> CreateOptions<TContext>(string contextName) where TContext : DbContext
-    {
-        var options = new DbContextOptionsBuilder<TContext>();
-        var historyTable = "__EFMigrationsHistory_" + contextName;
+        var builderType = typeof(DbContextOptionsBuilder<>).MakeGenericType(module.ContextType);
+        var options = (DbContextOptionsBuilder)Activator.CreateInstance(builderType)!;
 
         if (Is(DatabaseProviders.PostgreSql))
         {
-            options.UseNpgsql(_connection, npgsql => npgsql.MigrationsHistoryTable(historyTable))
+            options.UseNpgsql(_connection, npgsql => npgsql.MigrationsHistoryTable(module.HistoryTable))
                 .ReplaceService<IMigrationsSqlGenerator, IdempotentNpgsqlMigrationsSqlGenerator>();
+
+            return options.Options;
         }
 
-        return options.Options;
+        throw new LocalDatabaseOperationException($"Unsupported database provider '{Provider}'.");
     }
 
     internal static bool IsLoopback(string? host)
@@ -222,5 +152,11 @@ internal sealed class LocalDatabaseTarget
         host = host?.Trim('[', ']');
         return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
             || IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address);
+    }
+
+    private sealed class MaintenanceScope : ICurrentTenantProvider, ICurrentActorProvider
+    {
+        public Guid TenantId => Guid.Empty;
+        public string ActorId => ICurrentActorProvider.SystemActor;
     }
 }
