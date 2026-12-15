@@ -1,3 +1,4 @@
+using LE.Persistence.Common;
 using System.Security.Claims;
 using System.Text.Json;
 using MediatR;
@@ -51,11 +52,7 @@ internal sealed partial class PlatformStaffService(
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToUpperInvariant();
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            query = query.Where(u => u.UserName!.ToUpper().Contains(term) || u.Email!.ToUpper().Contains(term)
-                || (u.FirstName + " " + u.LastName).ToUpper().Contains(term));
-#pragma warning restore CA1304, CA1311, CA1862
+            query = query.WhereAnyContains(db, search, u => u.UserName, u => u.Email, u => u.FirstName + " " + u.LastName);
         }
 
         var count = await query.CountAsync(ct).ConfigureAwait(false);

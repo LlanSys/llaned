@@ -1,3 +1,4 @@
+using LE.Persistence.Common;
 using LE.Domain.Features.IAM.Users.Enums;
 using LE.Application.Features.IAM.Users.Queries;
 using LE.Domain.Features.IAM.Users.Entities;
@@ -29,14 +30,8 @@ internal sealed class GetAdminUsers(UserManager<AppUser> userManager, IamDBConte
 
         if (!string.IsNullOrWhiteSpace(req.GlobalSearch))
         {
-            var search = req.GlobalSearch.Trim().ToUpperInvariant();
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            query = query.Where(user =>
-                user.UserName!.ToUpper().Contains(search)
-                || user.Email!.ToUpper().Contains(search)
-                || (user.FirstName + " " + user.LastName).ToUpper().Contains(search)
-                || user.PhoneNumber!.Contains(search));
-#pragma warning restore CA1304, CA1311, CA1862
+            query = query.WhereAnyContains(context, req.GlobalSearch,
+                user => user.UserName, user => user.Email, user => user.FirstName + " " + user.LastName, user => user.PhoneNumber);
         }
 
         if (req.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true)

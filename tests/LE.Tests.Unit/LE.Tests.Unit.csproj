@@ -52,6 +52,7 @@
     <Compile Include="../../src/Frontend/Web/LE.UI.Blazor/Features/IAM/ExternalSignIn/SignInBindingOutcome.cs" Link="SignInBindingOutcome.cs" />
     <Compile Include="../../src/Frontend/Web/LE.UI.Blazor/Components/Layout/PageErrorMessages.cs" Link="PageErrorMessages.cs" />
     <Compile Include="../../src/Frontend/Web/LE.UI.Blazor/Components/Layout/PageErrorMessage.cs" Link="PageErrorMessage.cs" />
+    <Compile Include="../../src/Frontend/Web/LE.UI.Blazor/Features/IAM/Permissions/Utilities/PermissionCatalogueLoader.cs" Link="PermissionCatalogueLoader.cs" />
     <!-- The offline marking app's rules (queue, sync results, conflicts, PIN, space), which run in the browser. -->
     <Compile Include="../../src/Frontend/Shared/LE.UI.Rcl/Features/Review/Offline/Model/*.cs" LinkBase="OfflineMarking" />
     <Compile Include="../../src/Frontend/Shared/LE.UI.Rcl/Features/Review/Offline/Services/OfflineSyncReport.cs" Link="OfflineMarking/OfflineSyncReport.cs" />

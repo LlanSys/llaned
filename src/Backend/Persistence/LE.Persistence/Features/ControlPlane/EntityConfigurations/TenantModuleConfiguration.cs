@@ -32,11 +32,11 @@ internal class TenantModuleConfiguration : IEntityTypeConfiguration<TenantModule
         var createdAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
         builder.HasData(
-            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000002"), defaultTenantId, "Core", createdAt),
-            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000003"), defaultTenantId, "IAM", createdAt),
-            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000004"), defaultTenantId, "Shared", createdAt),
-            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000005"), defaultTenantId, "Showcase", createdAt),
-            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000006"), defaultTenantId, "Payments", createdAt),
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000002"), defaultTenantId, "core", createdAt),
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000003"), defaultTenantId, "iam", createdAt),
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000004"), defaultTenantId, "shared", createdAt),
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000005"), defaultTenantId, "showcase", createdAt),
+            CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000006"), defaultTenantId, "payments", createdAt),
             CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000007"), defaultTenantId, "academic-registry", createdAt),
             CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000008"), defaultTenantId, "assessment", createdAt),
             CreateSeedModule(Guid.Parse("0194f700-0000-7000-8000-000000000009"), defaultTenantId, "intake", createdAt),

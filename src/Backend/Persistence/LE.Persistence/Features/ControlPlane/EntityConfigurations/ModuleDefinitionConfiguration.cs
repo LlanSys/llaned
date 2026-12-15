@@ -20,10 +20,10 @@ internal sealed class ModuleDefinitionConfiguration : IEntityTypeConfiguration<M
         builder.Ignore(module => module.IsEssential);
         builder.PrimitiveCollection(module => module.DependencyKeys).IsRequired();
         builder.HasData(
-            Seed("0194f700-0000-7000-8000-000000000011", "Core", "Core workspace", "Dashboard and workspace navigation."),
-            Seed("0194f700-0000-7000-8000-000000000012", "IAM", "Identity and access", "Users, roles, permissions and navigation."),
-            Seed("0194f700-0000-7000-8000-000000000013", "Showcase", "Feature showcase", "Implemented example capabilities for the demo workspace."),
-            Seed("0194f700-0000-7000-8000-000000000014", "Payments", "Payments", "Payment history, checkout and provider administration."),
+            Seed("0194f700-0000-7000-8000-000000000011", "core", "Core workspace", "Dashboard and workspace navigation."),
+            Seed("0194f700-0000-7000-8000-000000000012", "iam", "Identity and access", "Users, roles, permissions and navigation."),
+            Seed("0194f700-0000-7000-8000-000000000013", "showcase", "Feature showcase", "Implemented example capabilities for the demo workspace."),
+            Seed("0194f700-0000-7000-8000-000000000014", "payments", "Payments", "Payment history, checkout and provider administration."),
             Seed("0194f700-0000-7000-8000-000000000015", "academic-registry", "Academic registry", "Faculties, departments, programmes, courses, terms, offerings and rosters."),
             Seed("0194f700-0000-7000-8000-000000000016", "assessment", "Assessment", "Exams, marking schemes, moderation and answer booklets."),
             Seed("0194f700-0000-7000-8000-000000000017", "intake", "Script intake", "Upload completed scripts, match them to students, read answers and work the exception queue."),
@@ -40,7 +40,7 @@ internal sealed class ModuleDefinitionConfiguration : IEntityTypeConfiguration<M
             Key = key,
             Name = name,
             Description = description,
-            DependencyKeys = key == "Core" ? [] : ["core"],
+            DependencyKeys = key == "core" ? [] : ["core"],
             CreatedBy = ICurrentActorProvider.SystemActor,
             CreatedAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
         };

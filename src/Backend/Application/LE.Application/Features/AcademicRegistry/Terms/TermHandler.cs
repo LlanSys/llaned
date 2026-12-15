@@ -115,9 +115,7 @@ internal sealed class TermHandler(IAcademicRegistryUnitOfWork unit)
                 query = query.Where(item => item.Status == wanted);
             }
 
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            return search is null ? query : query.Where(item => item.Name.ToUpper().Contains(search));
-#pragma warning restore CA1304, CA1311, CA1862
+            return search is null ? query : unit.Terms.WhereAnyContains(query, search, item => item.Name);
         }
 
         var total = await unit.Terms.CountAsync(Filter, cancellationToken).ConfigureAwait(false);

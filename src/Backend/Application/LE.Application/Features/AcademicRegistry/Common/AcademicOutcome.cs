@@ -32,9 +32,13 @@ internal static class AcademicOutcome
         return (Math.Max(1, page), Math.Clamp(pageSize, 1, AcademicOptions.MaxPageSize));
     }
 
+    /// <summary>
+    /// The text to search for, trimmed and kept as typed, or null when there is none. Searches ignore case through the
+    /// repository's <c>WhereAnyContains</c>, which matches case-insensitively on every database provider.
+    /// </summary>
     public static string? SearchTerm(string? search)
     {
-        return string.IsNullOrWhiteSpace(search) ? null : search.Trim().ToUpperInvariant();
+        return string.IsNullOrWhiteSpace(search) ? null : search.Trim();
     }
 
     public static TEnum ParseEnum<TEnum>(string? value, string message) where TEnum : struct, Enum

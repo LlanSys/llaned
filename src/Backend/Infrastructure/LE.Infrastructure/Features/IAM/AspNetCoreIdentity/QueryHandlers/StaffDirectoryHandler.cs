@@ -1,3 +1,5 @@
+using LE.Persistence.Common;
+using LE.Persistence.Features.IAM.DataContext;
 using LE.Application.Features.IAM.Users.Queries;
 using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Features.IAM.Users.Enums;
@@ -14,7 +16,7 @@ namespace LE.Infrastructure.Features.IAM.AspNetCoreIdentity.QueryHandlers;
 /// Staff directory reads. Users are tenant-filtered by the IAM context; only active human accounts are returned,
 /// projected to identifier, name and email.
 /// </summary>
-internal sealed class StaffDirectoryHandler(UserManager<AppUser> userManager)
+internal sealed class StaffDirectoryHandler(UserManager<AppUser> userManager, IamDBContext context)
     : IRequestHandler<SearchStaffDirectoryQuery, AppResponse<IReadOnlyList<DirectoryUserResponse>>>,
         IRequestHandler<ResolveStaffDirectoryQuery, AppResponse<IReadOnlyList<DirectoryUserResponse>>>
 {
@@ -27,11 +29,8 @@ internal sealed class StaffDirectoryHandler(UserManager<AppUser> userManager)
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var search = request.Search.Trim().ToUpperInvariant();
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            query = query.Where(user => user.Email!.ToUpper().Contains(search) || user.UserName!.ToUpper().Contains(search)
-                || (user.FirstName + " " + user.LastName).ToUpper().Contains(search));
-#pragma warning restore CA1304, CA1311, CA1862
+            query = query.WhereAnyContains(context, request.Search,
+                user => user.Email, user => user.UserName, user => user.FirstName + " " + user.LastName);
         }
 
         var users = await Project(query.OrderBy(user => user.FirstName).ThenBy(user => user.LastName).ThenBy(user => user.Id).Take(take))

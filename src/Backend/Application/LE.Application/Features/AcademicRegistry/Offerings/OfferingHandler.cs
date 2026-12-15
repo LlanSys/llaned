@@ -100,11 +100,9 @@ internal sealed class OfferingHandler(IAcademicRegistryUnitOfWork unit, TimeProv
 
         if (search is not null)
         {
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            matchingCourses = await unit.Courses.ListAsync(query => query
-                .Where(item => item.Code.Contains(search) || item.Title.ToUpper().Contains(search))
+            matchingCourses = await unit.Courses.ListAsync(query => unit.Courses
+                .WhereAnyContains(query, search, item => item.Code, item => item.Title)
                 .Select(item => item.Id), cancellationToken).ConfigureAwait(false);
-#pragma warning restore CA1304, CA1311, CA1862
         }
 
         IQueryable<CourseOffering> Filter(IQueryable<CourseOffering> query)

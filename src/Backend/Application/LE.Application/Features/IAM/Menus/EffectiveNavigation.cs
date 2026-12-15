@@ -52,7 +52,7 @@ public sealed class EffectiveNavigation(IIamUnitOfWork unit, IEffectiveModulePol
         {
             var parent = rows.FirstOrDefault(x => x.Menu.Id == request.ParentId && x.Available);
             if (parent is null || !parent.Menu.IsActive || parent.Menu.Placement != request.Placement) return AppResponses.Failure<MenuResponse>("Select an available Parent in the same navigation location.");
-            if (parent.Definition is { } parentDefinition && !string.Equals(parentDefinition.ModuleKey, definition.ModuleKey, StringComparison.OrdinalIgnoreCase) && parentDefinition.ModuleKey != "core") return AppResponses.Failure<MenuResponse>("The Parent must belong to this module or Core.");
+            if (parent.Definition is { } parentDefinition && !string.Equals(parentDefinition.ModuleKey, definition.ModuleKey, StringComparison.OrdinalIgnoreCase) && !string.Equals(parentDefinition.ModuleKey, "core", StringComparison.OrdinalIgnoreCase)) return AppResponses.Failure<MenuResponse>("The Parent must belong to this module or Core.");
             var seen = new HashSet<Guid> { selected.Menu.Id };
             for (var cursor = parent.Menu; cursor is not null; cursor = rows.FirstOrDefault(x => x.Menu.Id == cursor.ParentId)?.Menu)
                 if (!seen.Add(cursor.Id) || seen.Count > 64) return AppResponses.Failure<MenuResponse>("The Parent would create a cycle or exceed 64 levels.");

@@ -82,9 +82,7 @@ internal sealed class FacultyHandler(IAcademicRegistryUnitOfWork unit)
 
         IQueryable<Faculty> Filter(IQueryable<Faculty> query)
         {
-#pragma warning disable CA1304, CA1311, CA1862 // EF Core translates ToUpper and Contains to SQL.
-            return search is null ? query : query.Where(item => item.Code.Contains(search) || item.Name.ToUpper().Contains(search));
-#pragma warning restore CA1304, CA1311, CA1862
+            return search is null ? query : unit.Faculties.WhereAnyContains(query, search, item => item.Code, item => item.Name);
         }
 
         var total = await unit.Faculties.CountAsync(Filter, cancellationToken).ConfigureAwait(false);
