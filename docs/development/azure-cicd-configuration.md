@@ -107,7 +107,7 @@ In `PublicRunner` mode the workflow:
 
 1. Discovering the GitHub runner's public IP.
 2. Creating a narrowly scoped temporary server firewall rule.
-3. Running all four migration bundles.
+3. Running every migration bundle.
 4. Removing the firewall rule with `if: always()`.
 
 The deployment identity therefore needs `SQL Server Contributor` on the logical server.
@@ -118,7 +118,7 @@ For a private-endpoint-only production architecture, replace the GitHub-hosted m
 
 The workflow:
 
-- Builds self-contained Linux migration bundles for ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading, Review and Reporting, using the configured provider's DbContexts, and runs them in that order.
+- Builds self-contained Linux migration bundles for ControlPlane, IAM, Shared, AcademicRegistry, Assessment, Intake, Grading, Review and Reporting, using the configured provider's DbContexts, and runs them in that order. The workflow names each module by hand; `DeploymentMigrationCoverageTests` fails and lists the missing places when a new module is left out.
 - Passes the provider's connection string explicitly to each bundle.
 - Exposes that same secret through the context-specific `ConnectionStrings__*` environment keys. EF constructs each design-time `DbContext` before processing the bundle's `--connection` override, so both forms are required.
 - Retries bundle execution while a serverless Azure SQL database resumes.
