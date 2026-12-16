@@ -9,9 +9,8 @@ namespace LE.Application.Contracts.Interfaces.Common;
 /// The <see cref="CachingBehavior{TRequest,TResponse}"/> pipeline reads these properties
 /// to assemble the cache key and decide whether to read/write.
 ///
-/// Key assembly rules (enforced by the behavior — NOT by the request):
-///   Non-versioned  → "{group}:entity:{discriminator}"
-///   Versioned      → "{group}:list:{userId|global}:{versionToken}:{discriminator}"
+/// The behavior keys each entry by tenant, request type, <see cref="CacheUserId"/>, discriminator and the current
+/// generations, so a request never builds its own key.
 ///
 /// Implement this on read queries (Get*, Search*, List*).
 /// For mutations, implement <see cref="ICacheInvalidatorRequest"/> instead.
