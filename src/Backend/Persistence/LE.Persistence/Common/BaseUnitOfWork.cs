@@ -69,6 +69,9 @@ public abstract class BaseUnitOfWork<TContext>(
         int baseDelayMs = 50,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxRetries, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(baseDelayMs);
         cancellationToken.ThrowIfCancellationRequested();
         var strategy = Context.Database.CreateExecutionStrategy();
 
@@ -77,33 +80,61 @@ public abstract class BaseUnitOfWork<TContext>(
             for (var attempt = 1; attempt <= maxRetries; attempt++)
             {
                 token.ThrowIfCancellationRequested();
-                var transaction = await Context.Database.BeginTransactionAsync(token).ConfigureAwait(false);
-                await using var configuredTransaction = transaction.ConfigureAwait(false);
-                try
+
+                await using (var transaction = await Context.Database.BeginTransactionAsync(token).ConfigureAwait(false))
                 {
-                    var result = await operation().ConfigureAwait(false);
-                    await Context.SaveChangesAsync(token).ConfigureAwait(false);
-                    await transaction.CommitAsync(token).ConfigureAwait(false);
-                    return result;
+                    try
+                    {
+                        var result = await operation().ConfigureAwait(false);
+                        await Context.SaveChangesAsync(token).ConfigureAwait(false);
+                        await transaction.CommitAsync(token).ConfigureAwait(false);
+                        return result;
+                    }
+                    catch (DbUpdateConcurrencyException ex) when (attempt < maxRetries)
+                    {
+                        PersistenceLogDefinitions.LogTransactionConcurrencyRetry(_logger, attempt, maxRetries, ex);
+                        await RollbackFailedAttemptAsync(transaction).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        PersistenceLogDefinitions.LogRetryableTransactionErrorRollback(_logger, ex);
+                        await RollbackFailedAttemptAsync(transaction).ConfigureAwait(false);
+                        throw;
+                    }
                 }
-                catch (DbUpdateConcurrencyException ex) when (attempt < maxRetries)
-                {
-                    PersistenceLogDefinitions.LogTransactionConcurrencyRetry(_logger, attempt, maxRetries, ex);
-                    await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    Context.ChangeTracker.Clear();
-                    await Task.Delay(TimeSpan.FromMilliseconds(baseDelayMs * attempt), timeProvider, token).ConfigureAwait(false);
-                    continue;
-                }
-                catch (Exception ex)
-                {
-                    PersistenceLogDefinitions.LogRetryableTransactionErrorRollback(_logger, ex);
-                    await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    throw;
-                }
+
+                // The attempt's transaction and connection are released before the wait, and the wait honours cancellation.
+                await Task.Delay(TimeSpan.FromMilliseconds((double)baseDelayMs * attempt), timeProvider, token).ConfigureAwait(false);
             }
+
             throw new InvalidOperationException("Max retry attempts exceeded due to concurrency conflicts.");
         }, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Discards what the failed attempt tracked and collected, then rolls it back. A rollback that fails too (for example
+    /// because the connection is already gone) is logged, so the caller still sees the error that failed the attempt.
+    /// </summary>
+    private async Task RollbackFailedAttemptAsync(IDbContextTransaction transaction)
+    {
+        Context.ChangeTracker.Clear();
+
+        if (Context is IDomainEventBuffer buffer)
+        {
+            buffer.ClearCollectedDomainEvents();
+        }
+
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception rollbackError)
+        {
+            PersistenceLogDefinitions.LogTransactionRollbackFailed(_logger, rollbackError);
+        }
+    }
+
+    public bool HasActiveTransaction => Context.Database.CurrentTransaction is not null;
 
     public async Task<int> CompleteAsync(CancellationToken ct = default)
         => await Context.SaveChangesAsync(ct).ConfigureAwait(false);

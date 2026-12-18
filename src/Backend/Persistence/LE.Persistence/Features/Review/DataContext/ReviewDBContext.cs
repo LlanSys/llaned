@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LE.Persistence.Features.Review.DataContext;
 
-public class ReviewDBContext : DbContext, ITenantFilteredDBContext
+public class ReviewDBContext : DbContext, ITenantFilteredDBContext, IDomainEventBuffer
 {
     private readonly ICurrentTenantProvider? _tenantProvider;
     private readonly ICurrentActorProvider? _actorProvider;

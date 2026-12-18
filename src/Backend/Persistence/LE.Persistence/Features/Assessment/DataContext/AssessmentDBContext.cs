@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LE.Persistence.Features.Assessment.DataContext;
 
-public class AssessmentDBContext : DbContext, ITenantFilteredDBContext
+public class AssessmentDBContext : DbContext, ITenantFilteredDBContext, IDomainEventBuffer
 {
     private readonly ICurrentTenantProvider? _tenantProvider;
     private readonly ICurrentActorProvider? _actorProvider;

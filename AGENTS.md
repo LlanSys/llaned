@@ -82,6 +82,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - Respect tenant isolation, soft delete, and audit actor conventions.
 - Tenant-scoped writes must match the owning context. Never accept a tenant ID as write authority from a DTO. Include the persisted tenant key in detached write concurrency checks. Bulk operations must use an explicit tenant predicate in addition to the normal query filter.
 - `CreatedBy`, `UpdatedBy`, `ActivatedBy`, `DeactivatedBy`, and `DeletedBy` must store stable actor identifiers, not display names or labels such as `DevelopmentSeed`.
+- Domain event handlers run inside the transaction, so a handler may only change data in the same unit of work or stage outbox messages (`IIntegrationEventPublisher`). Anything irreversible (email, an external call, a queue publish outside the outbox) goes through the outbox or a job, so a request that rolls back leaves no trace. `EmailOtpRequestedEventHandler` stages `EmailOtpRequestedIntegrationEvent` when `HasActiveTransaction` is true and `EmailOtpRequestedConsumer` sends it after the commit.
 - Prefer generic repository methods unless a concrete repository method is persistence-specific.
 - Compose queries before materialization. Do not call `ToListAsync` before filters, tenant scope, paging, projection, or security scope are applied.
 - Use `Any` for existence checks, not `Count > 0`.

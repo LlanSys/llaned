@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LE.Persistence.Features.AcademicRegistry.DataContext;
 
-public class AcademicRegistryDBContext : DbContext, ITenantFilteredDBContext
+public class AcademicRegistryDBContext : DbContext, ITenantFilteredDBContext, IDomainEventBuffer
 {
     private readonly ICurrentTenantProvider? _tenantProvider;
     private readonly ICurrentActorProvider? _actorProvider;
