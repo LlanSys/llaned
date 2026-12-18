@@ -102,7 +102,7 @@ public abstract class BaseController : ControllerBase
         };
 
     private static string ToProblemType(string code) =>
-        $"urn:bt:problem:{code.ToLowerInvariant().Replace('_', '-')}";
+        $"urn:problem:{code.ToLowerInvariant().Replace('_', '-')}";
 
     private void AddDiagnostics(ProblemDetails problem, AppError error)
     {

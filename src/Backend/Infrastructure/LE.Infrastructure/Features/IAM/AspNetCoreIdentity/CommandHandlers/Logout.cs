@@ -45,9 +45,9 @@ internal sealed class Logout(
                     await iamUnitOfWork.TokenRepository
                         .RevokeAllUserTokensAsync(userId, "User signed out", httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString())
                         .ConfigureAwait(false);
-                    await iamUnitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
+                    await iamUnitOfWork.CompleteAsync(CancellationToken.None).ConfigureAwait(false);
                     return true;
-                }).ConfigureAwait(false);
+                }, cancellationToken: CancellationToken.None).ConfigureAwait(false);
 
                 await publisher.Publish(new UserLogoutEvent(userId, sessionId, timeProvider.GetUtcNow()), cancellationToken).ConfigureAwait(false);
             }
