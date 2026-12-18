@@ -1,41 +1,41 @@
-using LE.SharedKernel.Features.Shared.Notifications.Dtos;
-using LE.Application.Features.IAM.Users.Contracts.Interfaces;
-using LE.Application.Features.Shared.Notifications.Contracts.Interfaces;
-using LE.SharedKernel.Extensions;
+using LE.Application.Contracts.Interfaces.Common;
+using LE.Application.Features.IAM.Users.IntegrationEvents;
 using LE.Application.Features.IAM.Users.Mappings;
-using LE.Application.Features.Shared.EmailTemplates.Mappings;
+using LE.Application.Features.Shared.Notifications.Contracts.Interfaces;
 using LE.Application.Utilities;
-using LE.Domain.Features.IAM.Users.Enums;
-using LE.SharedKernel.Features.IAM.Users.Enums;
+using LE.Domain.Features.IAM.Contracts;
 using LE.Domain.Features.IAM.Users.Events;
-using LE.SharedKernel.Dtos.Common;
+using LE.Domain.Shared.Contracts.Common;
+using LE.SharedKernel.Features.Shared.Notifications.Dtos;
 using MediatR;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace LE.Application.Features.IAM.Users.EventHandlers;
 
-
+/// <summary>
+/// Emails a one-time code. A domain event handler may run inside the request's transaction, which can still roll back, so
+/// inside one the mail is staged in the outbox and sent after the commit. Where no transaction is open nothing can roll
+/// back, and the mail goes straight out.
+/// </summary>
 internal sealed class EmailOtpRequestedEventHandler(
     IEmailService emailService,
+    IIntegrationEventPublisher integrationEvents,
+    IIamUnitOfWork iamUnitOfWork,
+    ICurrentTenantProvider tenantProvider,
+    TimeProvider timeProvider,
     ILogger<EmailOtpRequestedEventHandler> logger) : INotificationHandler<EmailOtpRequestedEvent>
 {
     public async Task Handle(EmailOtpRequestedEvent e, CancellationToken ct)
     {
-        // ToDo: Consider using templates
-        var (subject, body) = e.Purpose.ToEnum<OtpPurpose>() switch
-        {
-            OtpPurpose.Login => ("Your login code",
-                $"<p>Hi {e.FirstName},</p><p>Your code is: <strong>{e.Code}</strong></p><p>Expires at {e.ExpiresAt:HH:mm} UTC. Do not share it.</p>"),
-            OtpPurpose.EmailConfirmation => ("Confirm your email",
-                $"<p>Hi {e.FirstName},</p><p>Your confirmation code is: <strong>{e.Code}</strong></p><p>Expires in 5 minutes.</p>"),
-            OtpPurpose.PasswordReset => ("Password reset code",
-                $"<p>Hi {e.FirstName},</p><p>Your password reset code is: <strong>{e.Code}</strong></p><p>Expires in 5 minutes.</p>"),
-            _ => ("Your verification code", $"<p>Your code is: <strong>{e.Code}</strong></p>")
-        };
+        ArgumentNullException.ThrowIfNull(e);
 
+        if (iamUnitOfWork.HasActiveTransaction)
+        {
+            await StageAfterCommitAsync(e, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var (subject, body) = OtpEmailMessage.Compose(e.Purpose, e.FirstName, e.Code, e.ExpiresAt);
         var result = await emailService.SendEmailAsync(new SendEmailRequest
         {
             To = e.Email,
@@ -51,5 +51,29 @@ internal sealed class EmailOtpRequestedEventHandler(
         {
             LogDefinitions.LogEmailOtpFailedToDeliver(logger, e.Purpose, e.UserId, result.Message ?? "Unknown error");
         }
+    }
+
+    private async Task StageAfterCommitAsync(EmailOtpRequestedEvent e, CancellationToken ct)
+    {
+        if (!integrationEvents.IsDurable)
+        {
+            // Messaging is off, so nothing would send the staged mail; sending now could mail a code for a request that rolls back.
+            LogDefinitions.LogEmailOtpNotStaged(logger, e.Purpose, e.UserId);
+            return;
+        }
+
+        await integrationEvents.PublishAsync(
+            new EmailOtpRequestedIntegrationEvent(
+                e.UserId,
+                tenantProvider.TenantId,
+                e.Email,
+                e.FirstName,
+                e.Code,
+                e.Purpose,
+                e.ExpiresAt,
+                timeProvider.GetUtcNow()),
+            ct).ConfigureAwait(false);
+
+        LogDefinitions.LogEmailOtpStaged(logger, e.Purpose, e.UserId);
     }
 }
