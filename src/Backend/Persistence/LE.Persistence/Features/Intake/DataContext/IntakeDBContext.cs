@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LE.Persistence.Features.Intake.DataContext;
 
-public class IntakeDBContext : DbContext, ITenantFilteredDBContext
+public class IntakeDBContext : DbContext, ITenantFilteredDBContext, IDomainEventBuffer
 {
     private readonly ICurrentTenantProvider? _tenantProvider;
     private readonly ICurrentActorProvider? _actorProvider;
