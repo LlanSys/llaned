@@ -63,40 +63,46 @@ public abstract class BaseUnitOfWork<TContext>(
         }
     }
 
-    public async Task<TResult> ExecuteInTransactionWithRetryAsync<TResult>(Func<Task<TResult>> operation, int maxRetries = 3, int baseDelayMs = 50)
+    public async Task<TResult> ExecuteInTransactionWithRetryAsync<TResult>(
+        Func<Task<TResult>> operation,
+        int maxRetries = 3,
+        int baseDelayMs = 50,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var strategy = Context.Database.CreateExecutionStrategy();
 
-        return await strategy.ExecuteAsync(async () =>
+        return await strategy.ExecuteAsync(async token =>
         {
             for (var attempt = 1; attempt <= maxRetries; attempt++)
             {
-                var transaction = await Context.Database.BeginTransactionAsync().ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                var transaction = await Context.Database.BeginTransactionAsync(token).ConfigureAwait(false);
                 await using var configuredTransaction = transaction.ConfigureAwait(false);
                 try
                 {
                     var result = await operation().ConfigureAwait(false);
-                    await Context.SaveChangesAsync().ConfigureAwait(false);
-                    await transaction.CommitAsync().ConfigureAwait(false);
+                    await Context.SaveChangesAsync(token).ConfigureAwait(false);
+                    await transaction.CommitAsync(token).ConfigureAwait(false);
                     return result;
                 }
                 catch (DbUpdateConcurrencyException ex) when (attempt < maxRetries)
                 {
                     PersistenceLogDefinitions.LogTransactionConcurrencyRetry(_logger, attempt, maxRetries, ex);
-                    await transaction.RollbackAsync().ConfigureAwait(false);
+                    await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                     Context.ChangeTracker.Clear();
-                    await Task.Delay(TimeSpan.FromMilliseconds(baseDelayMs * attempt), timeProvider).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromMilliseconds(baseDelayMs * attempt), timeProvider, token).ConfigureAwait(false);
                     continue;
                 }
                 catch (Exception ex)
                 {
                     PersistenceLogDefinitions.LogRetryableTransactionErrorRollback(_logger, ex);
-                    await transaction.RollbackAsync().ConfigureAwait(false);
+                    await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                     throw;
                 }
             }
             throw new InvalidOperationException("Max retry attempts exceeded due to concurrency conflicts.");
-        }).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> CompleteAsync(CancellationToken ct = default)

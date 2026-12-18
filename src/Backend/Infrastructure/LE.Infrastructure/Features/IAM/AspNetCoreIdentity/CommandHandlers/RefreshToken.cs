@@ -211,7 +211,7 @@ internal sealed class RefreshToken(
                 await iamUnitOfWork.TokenRepository.CleanupExpiredTokensAsync(userId).ConfigureAwait(false);
                 await iamUnitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
                 return true;
-            }).ConfigureAwait(false);
+            }, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             user.MarkUpdated(now, user.Id);
             await userManager.UpdateAsync(user).ConfigureAwait(false);
