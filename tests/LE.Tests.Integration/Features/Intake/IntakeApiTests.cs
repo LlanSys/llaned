@@ -71,7 +71,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
 
         var script = await SendAsync<ScriptDetailResponse>(lead, HttpMethod.Get, $"/scripts/{detail.Scripts[0].Id}", null);
         Assert.All(script.Pages, page => Assert.True(page.QrVerified && page.HasImage));
-        Assert.Equal(2, script.Answers.Count);
+        Assert.Equal(["1", "2"], script.Answers.Select(answer => answer.Label));
         Assert.All(script.Answers, answer => Assert.Equal("Fake", answer.Extractor));
         var image = await lead.GetAsync($"{Root}/scripts/{script.Summary.Id}/pages/1/image");
         Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);

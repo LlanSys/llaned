@@ -1,3 +1,4 @@
+using System.Reflection;
 using LE.Domain.Features.Assessment.Common;
 using LE.Domain.Features.Assessment.Exams.Entities;
 using LE.Domain.Features.Assessment.Exams.Enums;
@@ -46,6 +47,22 @@ public sealed class ExamInvariantTests
         Assert.Equal(3, question.GradableTargets().Count());
         Assert.Equal(10, exam.TotalMarks);
         Assert.Throws<AssessmentRuleException>(() => exam.AddQuestion(section.Id, Short("1", 2)));
+    }
+
+    [Fact]
+    public void ChoiceLabelsFollowTheirOrderHoweverTheyWereLoaded()
+    {
+        var exam = NewExam();
+        var section = exam.AddSection("Section A", null, null);
+        var question = exam.AddQuestion(section.Id, Mcq("1"));
+
+        // The database returns child rows in no particular order.
+        var field = typeof(Question).GetField("_options", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        ((List<QuestionOption>)field.GetValue(question)!).Reverse();
+
+        var labels = Assert.Single(question.GradableTargets()).OptionLabels;
+        Assert.True(labels.Count > 1);
+        Assert.Equal(labels.Order(StringComparer.Ordinal), labels);
     }
 
     [Fact]

@@ -18,6 +18,16 @@ approved plan is kept in [phase-4-grading-plan.md](phase-4-grading-plan.md); thi
    `Page N`. Objective targets carry **no** correct answers: the model only reads them. It returns, per target, the
    transcription, chosen options, a diagram flag, page references, an unreadable flag, a confidence and, for
    essays, a score and one-line reason per criterion. Everything is validated in C# before use.
+   - **Labels.** `ReadingLabels` matches each reading to a target by its exact label (ignoring case and spaces). A
+     target still without one takes a reading that starts with exactly that label in square brackets, because some
+     models copy the prompt's heading (`[2] type Essay, 8 mark(s)`). `[10]`, `[1(a)]` and `[1](a)` never match
+     question 1, and a reading serves at most one target.
+   - **Left-out answers.** When a valid reply has no reading for some targets, `ScriptGradingPipeline` asks for those
+     targets alone, once, with every page, if the cost limits allow it (see the cost guard below). This works the same
+     for every provider. Both calls' tokens, cost and request ids go on the script's audit. An answer that is still
+     missing scores 0 and is flagged, and the reason says whether it was asked for again, the second call failed, or
+     the cost limit stopped it. A failed second call never discards the first call's readings. A script makes at most
+     three calls: one, a retry if its output was invalid or cut off, and this one.
 4. **Scoring is split.**
    - Objective targets are scored in code (`ObjectiveScorer`): single answer and true/false exactly; multi-select
      all-or-nothing, or with partial credit where each correct option earns its share and each wrong option takes
@@ -32,7 +42,9 @@ approved plan is kept in [phase-4-grading-plan.md](phase-4-grading-plan.md); thi
    leaves the whole script `NeedsReview` with the reason. Accepting or overriding is Phase 5.
 6. **Audit.** Each script grade keeps the provider, model, prompt version (`g1-` plus a hash of the template and
    schema, never of exam content), the vendor request or message id, input and output tokens, the estimated cost,
-   the duration, attempts and the model's raw JSON gzip-compressed. Page images are referenced by key, not copied.
+   the duration, attempts and the model's raw JSON gzip-compressed (two documents, one after the other, when left-out
+   answers were asked for again). Page images are referenced by key, not copied. The version is only recorded and
+   shown; nothing compares it. `PromptVersionAndSchemaAreStable` pins it so the prompt is never changed by accident.
 
 ## Model
 
@@ -70,7 +82,7 @@ tokens and spend add up every grade the run paid for.
 | `BedrockNova` | `AWSSDK.BedrockRuntime` Converse API; the output schema is a forced `record_grades` tool. | `us.amazon.nova-2-lite-v1:0` (US geo profile) in `us-east-1` |
 | `FoundryClaude` | `AnthropicFoundryClient` with the resource and key. | `claude-opus-5-5` |
 | `AnthropicApi` | `AnthropicClient` with the key. | `claude-opus-5-5` |
-| `Fake` | Deterministic, no vendor call. Objective targets read as the scheme expects; criteria score their maximum. Markers: `[fake-refuse]` in the exam title refuses, `[fake-low]` in a stem reads at 0.4 confidence, `[fake-diagram]` in a stem reports a diagram. | `fake-grader` |
+| `Fake` | Deterministic, no vendor call. Objective targets read as the scheme expects; criteria score their maximum. Markers: `[fake-refuse]` in the exam title refuses, `[fake-low]` in a stem reads at 0.4 confidence, `[fake-diagram]` in a stem reports a diagram, `[fake-omit]` in a stem leaves that answer out unless it is asked for alone. | `fake-grader` |
 
 `Grading:Model` overrides the chosen provider's default. Claude calls send structured output through
 `output_config.format` (JSON schema) and an explicit `output_config.effort` (`Grading:Effort`, default `high`).
@@ -114,7 +126,15 @@ Each pass first applies the cost guard. A script's estimate is its pages times `
 else `DefaultPrice`). When the run's spend so far plus the scripts already chosen in the pass plus the estimate
 would pass `Grading:MaxRunCostUsd`, or the workspace's spend this month (grades created since the first of the
 month, UTC) would pass `Grading:MonthlyBudgetUsd`, the run is **paused** with the reason; scripts already within
-the limit finish. A person resumes it after raising the limit. This sits on top of any provider-side protection
+the limit finish. A person resumes it after raising the limit.
+
+A follow-up call for left-out answers passes the same limits first. `GradingSpendLedger` holds each selected script's
+estimate until its cost is saved, and allows the extra call only when the saved spend, the other scripts' reservations,
+what this script has cost and the extra estimate (the script estimate, with input no lower than the first call really
+used) stay within both limits. When they would not, the answer stays flagged and the run is not paused for it. Like the
+guard before each pass, the ledger does not see scripts another API instance is grading at that moment.
+
+This sits on top of any provider-side protection
 such as the AWS Free plan. Every graded script logs its provider, tokens and estimated cost. Prices are estimates
 to configure per deployment; the Nova 2 Lite price in `appsettings.json` is a placeholder to check against the
 Bedrock pricing page.

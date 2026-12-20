@@ -18,15 +18,22 @@ public static class GradeAssembler
         IReadOnlyList<ModelAnswerReading> readings,
         GradingPolicy policy)
     {
+        return AssembleMatched(targets, ReadingLabels.Match(targets, readings), policy, MissingReading);
+    }
+
+    /// <summary>Grades readings already matched to their targets by position; a target without one is flagged with the reason.</summary>
+    public static IReadOnlyList<AnswerGradeDraft> AssembleMatched(
+        IReadOnlyList<GradingTarget> targets,
+        IReadOnlyList<ModelAnswerReading?> matched,
+        GradingPolicy policy,
+        string missingReason)
+    {
         ArgumentNullException.ThrowIfNull(targets);
-        ArgumentNullException.ThrowIfNull(readings);
+        ArgumentNullException.ThrowIfNull(matched);
         ArgumentNullException.ThrowIfNull(policy);
 
-        return targets.Select(target =>
-        {
-            var reading = readings.FirstOrDefault(item => SameLabel(item.Label, target.Label));
-            return reading is null ? Missing(target, MissingReading) : Grade(target, reading, policy);
-        }).ToList();
+        return targets.Select((target, index) => matched[index] is { } reading ? Grade(target, reading, policy) : Missing(target, missingReason))
+            .ToList();
     }
 
     /// <summary>Every target unscored and flagged with the same reason, for example after a refusal.</summary>
@@ -107,15 +114,5 @@ public static class GradeAssembler
 
         return new AnswerGradeDraft(target.QuestionId, target.PartId, target.Label, target.UsesRubric ? GradingMethod.Model : GradingMethod.Deterministic,
             null, null, 0m, target.MaxMarks, 0m, false, null, true, reason, criteria);
-    }
-
-    private static bool SameLabel(string left, string right)
-    {
-        return string.Equals(Compact(left), Compact(right), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string Compact(string label)
-    {
-        return string.Concat(label.Where(character => !char.IsWhiteSpace(character)));
     }
 }

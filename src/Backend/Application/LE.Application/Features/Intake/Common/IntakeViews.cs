@@ -7,6 +7,7 @@ using LE.Domain.Features.Intake.Scripts.Enums;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry.Rosters.Dtos;
+using LE.SharedKernel.Features.Assessment.Exams.Dtos;
 using LE.SharedKernel.Features.Intake.Batches.Dtos;
 using LE.SharedKernel.Features.Intake.Exceptions.Dtos;
 using LE.SharedKernel.Features.Intake.Scripts.Dtos;
@@ -122,12 +123,27 @@ internal static class IntakeViews
         var pages = script.OrderedPages.Select(page => new ScriptPageResponse(page.PageNumber, page.QrPayloadVerified, page.QrStudentId, page.QrPage,
             page.ImageKey is not null)).ToList();
 
-        var answers = script.Answers.OrderBy(answer => answer.CreatedAt).ThenBy(answer => answer.Id)
+        var exam = (await sender.Send(new GetPublishedExamForIntakeQuery(batch.ExamId), cancellationToken).ConfigureAwait(false)).Data;
+        var answers = InExamOrder(script.Answers, exam?.Anchors ?? [])
             .Select(answer => new TranscribedAnswerResponse(answer.Id, answer.QuestionId, answer.PartId, answer.Label, answer.Text, answer.Confidence,
                 answer.Extractor, answer.PageRefs, answer.IsVerified, answer.IsCorrected)).ToList();
 
         var exceptions = script.Exceptions.OrderBy(item => item.RaisedAt).ThenBy(item => item.Id).Select(ToResponse).ToList();
         return new ScriptDetailResponse(ToSummary(row, students), pages, answers, exceptions, Permissions(actor, batch));
+    }
+
+    /// <summary>
+    /// Answers in the exam's printed order. They are saved together, so their own timestamps and ids do not give it.
+    /// An answer whose target is not on the exam goes last.
+    /// </summary>
+    public static IReadOnlyList<TranscribedAnswer> InExamOrder(IEnumerable<TranscribedAnswer> answers, IReadOnlyList<ExamAnchorResponse> anchors)
+    {
+        var positions = anchors.Select((anchor, index) => (Key: (anchor.QuestionId, anchor.PartId), Index: index))
+            .Where(item => item.Key.QuestionId != Guid.Empty)
+            .ToDictionary(item => item.Key, item => item.Index);
+
+        return answers.OrderBy(answer => positions.GetValueOrDefault((answer.QuestionId, answer.PartId), int.MaxValue))
+            .ThenBy(answer => answer.CreatedAt).ThenBy(answer => answer.Id).ToList();
     }
 
     public static IntakeExceptionResponse ToResponse(IntakeException item)

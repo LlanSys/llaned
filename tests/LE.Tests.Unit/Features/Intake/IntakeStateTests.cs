@@ -1,9 +1,11 @@
+using LE.Application.Features.Intake.Common;
 using LE.Domain.Features.Intake.Batches.Entities;
 using LE.Domain.Features.Intake.Batches.Enums;
 using LE.Domain.Features.Intake.Batches.Events;
 using LE.Domain.Features.Intake.Common;
 using LE.Domain.Features.Intake.Scripts.Entities;
 using LE.Domain.Features.Intake.Scripts.Enums;
+using LE.SharedKernel.Features.Assessment.Exams.Dtos;
 
 namespace LE.Tests.Unit.Features.Intake;
 
@@ -161,6 +163,41 @@ public sealed class IntakeStateTests
         Assert.False(script.FailExhausted(Now, 1));
         Assert.True(script.FailExhausted(Now.Add(Lease).AddSeconds(1), 1));
         Assert.Equal(IntakeExceptionKind.ExtractionFailed, Assert.Single(script.OpenExceptions).Kind);
+    }
+
+    [Fact]
+    public void TranscribedAnswersFollowTheExamsPrintedOrderAndUnknownTargetsGoLast()
+    {
+        var (first, second, third) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var (partA, partB) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        IReadOnlyList<ExamAnchorResponse> anchors =
+        [
+            Anchor(Guid.Empty, null, string.Empty),
+            Anchor(first, null, "1"),
+            Anchor(second, null, "2"),
+            Anchor(second, partA, "2(a)"),
+            Anchor(second, partB, "2(b)"),
+            Anchor(Guid.Empty, null, string.Empty),
+            Anchor(third, null, "10")
+        ];
+
+        var script = MatchedScript(out var lease);
+        script.RecordAnswers(lease, "Fake",
+        [
+            Reading("old", 1m),
+            new AnswerReading(second, partB, "2(b)", "x", 1m, "1"),
+            new AnswerReading(third, null, "10", "x", 1m, "1"),
+            new AnswerReading(second, partA, "2(a)", "x", 1m, "1"),
+            new AnswerReading(first, null, "1", "x", 1m, "1")
+        ], 0.6m, Now);
+
+        Assert.Equal(["1", "2(a)", "2(b)", "10", "old"], IntakeViews.InExamOrder(script.Answers, anchors).Select(answer => answer.Label));
+        Assert.Equal(5, IntakeViews.InExamOrder(script.Answers, []).Count);
+    }
+
+    private static ExamAnchorResponse Anchor(Guid question, Guid? part, string label)
+    {
+        return new ExamAnchorResponse(question, part, label, label, "Stem", "ShortText", true, 0, []);
     }
 
     private static Script MatchedScript(out Guid lease)

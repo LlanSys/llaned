@@ -71,15 +71,16 @@ public sealed class GradingResponseAndPromptTests
 
         Assert.Equal(GradingPrompt.SystemText, prompt.System);
         Assert.Contains("Exam: Data Structures CAT. The script has 2 page(s)", prompt.Instructions, StringComparison.Ordinal);
-        Assert.Contains("[1] type Mcq, 2 mark(s)", prompt.Instructions, StringComparison.Ordinal);
+        Assert.Contains("[1]\nType: Mcq, 2 mark(s)", prompt.Instructions, StringComparison.Ordinal);
         Assert.Contains("Options: A, B, C", prompt.Instructions, StringComparison.Ordinal);
         Assert.Contains("Unit: m", prompt.Instructions, StringComparison.Ordinal);
         Assert.Contains("Model answer: Stacks are LIFO; queues are FIFO.", prompt.Instructions, StringComparison.Ordinal);
         Assert.Contains("3. Compares them (maximum 2) Levels: 0: none; 1: partial; 2: clear", prompt.Instructions, StringComparison.Ordinal);
         Assert.DoesNotContain("Last in, first out", prompt.Instructions, StringComparison.Ordinal);
         Assert.DoesNotContain("12.5", prompt.Instructions, StringComparison.Ordinal);
+        Assert.DoesNotContain(GradingPrompt.FollowUp, prompt.Instructions, StringComparison.Ordinal);
         Assert.Equal(GradingPrompt.Version, prompt.Version);
     }
 
-    private const string ExpectedVersion = "g1-67261487bdea";
+    private const string ExpectedVersion = "g1-05ec7bb66cb4";
 }
