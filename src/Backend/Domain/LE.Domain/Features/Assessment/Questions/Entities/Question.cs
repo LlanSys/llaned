@@ -85,7 +85,7 @@ public class Question : AssessmentEntity
     {
         if (Type != QuestionType.Structured)
         {
-            yield return new GradableTarget(Id, null, Number, Type, MaxMarks, Options.Select(option => option.Label).ToList());
+            yield return new GradableTarget(Id, null, Number, Type, MaxMarks, OrderedOptions.Select(option => option.Label).ToList());
             yield break;
         }
 
@@ -105,7 +105,7 @@ public class Question : AssessmentEntity
 
         if (children.Count == 0)
         {
-            yield return new GradableTarget(Id, part.Id, label, part.Type, part.MaxMarks, part.Options.Select(option => option.Label).ToList());
+            yield return new GradableTarget(Id, part.Id, label, part.Type, part.MaxMarks, part.OrderedOptions.Select(option => option.Label).ToList());
             yield break;
         }
 

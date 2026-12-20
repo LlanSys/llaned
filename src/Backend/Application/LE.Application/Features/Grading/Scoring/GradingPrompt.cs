@@ -20,7 +20,10 @@ public static class GradingPrompt
         + "never invent an answer the student did not write.";
 
     public const string Rules =
-        "Return one entry in \"answers\" for every target listed above, in the same order, with \"label\" exactly as given.\n"
+        "Return one entry in \"answers\" for every target listed above, in the same order. Never leave a target out: when the "
+        + "student wrote nothing for it, still return its entry with an empty transcription and unreadable true.\n"
+        + "- label: only the text inside the square brackets above the target, for example 1(a), without the brackets, type or "
+        + "marks.\n"
         + "- transcription: what the student wrote for that target, word for word, keeping spelling, symbols and units. Describe a "
         + "diagram briefly in square brackets, for example [diagram: a stack with three boxes and an arrow to the top].\n"
         + "- chosen_options: for Mcq and MultiSelect, the option letters the student chose; for TrueFalse, [\"True\"] or "
@@ -33,6 +36,11 @@ public static class GradingPrompt
         + "maximum (steps of 0.5) and a one-line reason that cites the student's work; [] for other targets.\n"
         + "Students sometimes answer out of order or continue on another page: follow the labels they wrote. Score only against "
         + "the rubric and model answer; do not reward length.";
+
+    /// <summary>Added when targets the first reading left out are asked for again.</summary>
+    public const string FollowUp =
+        "An earlier reading of this script returned no entry for the targets below. Check every page for them again and answer "
+        + "only these targets.";
 
     public const string Schema = """
         {
@@ -76,12 +84,18 @@ public static class GradingPrompt
 
     public static string Version { get; } = ComputeVersion();
 
-    public static GradingPromptContent Build(MarkingSchemeForGrading scheme, IReadOnlyList<GradingTarget> targets, int pageCount)
+    public static GradingPromptContent Build(MarkingSchemeForGrading scheme, IReadOnlyList<GradingTarget> targets, int pageCount, bool followUp = false)
     {
         ArgumentNullException.ThrowIfNull(scheme);
         ArgumentNullException.ThrowIfNull(targets);
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"Exam: {scheme.Title}. The script has {pageCount} page(s), shown in order after these instructions.");
+
+        if (followUp)
+        {
+            text.Append("\n\n").Append(FollowUp);
+        }
+
         text.Append("\n\nTargets:\n");
 
         foreach (var target in targets)
@@ -95,7 +109,7 @@ public static class GradingPrompt
 
     private static void AppendTarget(StringBuilder text, GradingTarget target)
     {
-        text.Append(CultureInfo.InvariantCulture, $"\n[{target.Label}] type {target.Kind}, {target.MaxMarks:0.##} mark(s)\n");
+        text.Append(CultureInfo.InvariantCulture, $"\n[{target.Label}]\nType: {target.Kind}, {target.MaxMarks:0.##} mark(s)\n");
 
         if (!string.IsNullOrWhiteSpace(target.Stem))
         {
@@ -141,7 +155,7 @@ public static class GradingPrompt
     private static string ComputeVersion()
     {
         // The schema literal takes the checkout's line endings; hash it with \n so the version is the same everywhere.
-        var text = SystemText + "\n" + Rules + "\n" + Schema.ReplaceLineEndings("\n");
+        var text = SystemText + "\n" + Rules + "\n" + FollowUp + "\n" + Schema.ReplaceLineEndings("\n");
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return "g1-" + Convert.ToHexString(hash)[..12].ToLowerInvariant();
     }

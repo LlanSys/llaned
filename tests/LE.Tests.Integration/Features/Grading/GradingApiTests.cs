@@ -169,6 +169,26 @@ public sealed class GradingApiTests(LlanEdWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task AnAnswerTheModelLeavesOutIsAskedForAgainAndItsCostIsRecorded()
+    {
+        var tenant = await RegisterAsync();
+        await ReadyBatchAsync(tenant, "CAT 6", "Compare stacks and queues. [fake-omit]", scripts: 1);
+        using var lead = Client(tenant, "lead-1", Lecturer);
+
+        await GradeAsync(tenant);
+        var run = Assert.Single(await SendAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/runs", null));
+        Assert.Equal("Completed", run.Status);
+        var detail = await SendAsync<GradingRunDetailResponse>(lead, HttpMethod.Get, $"/runs/{run.Id}", null);
+        var script = Assert.Single(detail.Scripts);
+        Assert.Equal(12m, script.TotalMarks);
+        Assert.Equal(0, script.ReviewCount);
+
+        // Two Fake calls of 300 output tokens each, at the test price of $1,250 per million.
+        Assert.Equal(600, detail.Usage.OutputTokens);
+        Assert.Equal(0.75m, run.EstimatedCostUsd);
+    }
+
+    [Fact]
     public async Task ARefusalLeavesEveryScriptNeedingReview()
     {
         var tenant = await RegisterAsync();

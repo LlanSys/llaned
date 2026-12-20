@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using LE.Application.Features.Assessment.Grading;
+using LE.Application.Features.Grading.Common;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Grading.Processing;
 using LE.Application.Features.Intake.Grading;
@@ -46,8 +47,8 @@ internal sealed class Evaluator(EvaluationOptions options)
             var script = new ScriptForGrading(Guid.CreateVersion7(), Guid.CreateVersion7(), name, pages.Count, name,
                 Convert.ToHexString(SHA256.HashData(pdf)), pdf.Length, null, [], []);
 
-            var outcome = await new ScriptGradingPipeline(model, new FixedPages(pages), configuration).GradeAsync(scheme, script, cancellationToken)
-                .ConfigureAwait(false);
+            var outcome = await new ScriptGradingPipeline(model, new FixedPages(pages), configuration)
+                .GradeAsync(scheme, script, ApproveFollowUpAsync, cancellationToken).ConfigureAwait(false);
 
             input += outcome.Audit.InputTokens;
             output += outcome.Audit.OutputTokens;
@@ -68,6 +69,11 @@ internal sealed class Evaluator(EvaluationOptions options)
         }
 
         return new EvaluationReport(model.Provider, model.Model, answers, input, output, cost, timer.Elapsed, files.Count);
+
+        Task<bool> ApproveFollowUpAsync(decimal spent, decimal estimate, CancellationToken token)
+        {
+            return Task.FromResult(GradingCostGuard.Check(cost + spent, 0m, estimate, configuration.MaxRunCostUsd, null) is null);
+        }
     }
 
     private GradingSettings LoadSettings()

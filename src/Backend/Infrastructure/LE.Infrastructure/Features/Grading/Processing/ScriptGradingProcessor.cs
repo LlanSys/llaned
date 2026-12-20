@@ -24,7 +24,8 @@ namespace LE.Infrastructure.Features.Grading.Processing;
 /// Grades due scripts per workspace, following the Intake worker's durable lease and retry pattern. Each pass
 /// selects due grades of active runs, applies the cost guard (pausing a run before its estimated spend would pass the
 /// per-run or monthly limit), grades up to MaxParallelCalls scripts at once in their own scopes, then refreshes each
-/// active run's tally. Transient provider failures retry with backoff; credential and access failures do not.
+/// active run's tally. A follow-up call for left-out answers obeys the same limits. Transient provider failures retry
+/// with backoff; credential and access failures do not.
 /// </summary>
 internal sealed partial class ScriptGradingProcessor(
     IServiceScopeFactory scopes,
@@ -56,7 +57,8 @@ internal sealed partial class ScriptGradingProcessor(
 
     public async Task<int> ProcessTenantAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        var (selected, activeRuns) = await SelectAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        using var ledger = new GradingSpendLedger(configuration.MaxRunCostUsd, configuration.MonthlyBudgetUsd);
+        var (selected, activeRuns) = await SelectAsync(tenantId, ledger, cancellationToken).ConfigureAwait(false);
         var advanced = 0;
 
         await Parallel.ForEachAsync(selected, new ParallelOptions
@@ -65,9 +67,16 @@ internal sealed partial class ScriptGradingProcessor(
             CancellationToken = cancellationToken
         }, async (gradeId, token) =>
         {
-            if (await GradeAsync(tenantId, gradeId, token).ConfigureAwait(false))
+            try
             {
-                Interlocked.Increment(ref advanced);
+                if (await GradeAsync(tenantId, gradeId, ledger, token).ConfigureAwait(false))
+                {
+                    Interlocked.Increment(ref advanced);
+                }
+            }
+            finally
+            {
+                ledger.Release(gradeId);
             }
         }).ConfigureAwait(false);
 
@@ -80,7 +89,10 @@ internal sealed partial class ScriptGradingProcessor(
     }
 
     /// <summary>Due grades of active runs within the cost limits; runs that would go over are paused.</summary>
-    private async Task<(List<Guid> Selected, List<Guid> ActiveRuns)> SelectAsync(Guid tenantId, CancellationToken cancellationToken)
+    private async Task<(List<Guid> Selected, List<Guid> ActiveRuns)> SelectAsync(
+        Guid tenantId,
+        GradingSpendLedger ledger,
+        CancellationToken cancellationToken)
     {
         var settings = options.Value.Processing;
         var scope = CreateScope(tenantId);
@@ -104,13 +116,8 @@ internal sealed partial class ScriptGradingProcessor(
             .Take(settings.BatchSize)
             .Select(grade => new Candidate(grade.Id, grade.RunId, grade.PageCount, grade.Attempts)), cancellationToken).ConfigureAwait(false);
 
-        var monthStart = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-        var monthSpent = (await unit.ScriptGrades.ListAsync(query => query.Where(grade => grade.CreatedAt >= monthStart && grade.EstimatedCostUsd > 0)
-            .Select(grade => grade.EstimatedCostUsd), cancellationToken).ConfigureAwait(false)).Sum();
-
-        var runSpent = (await unit.ScriptGrades.ListAsync(query => query.Where(grade => runIds.Contains(grade.RunId) && grade.EstimatedCostUsd > 0)
-                .Select(grade => new RunSpend(grade.RunId, grade.EstimatedCostUsd)), cancellationToken).ConfigureAwait(false))
-            .GroupBy(item => item.RunId).ToDictionary(group => group.Key, group => group.Sum(item => item.Cost));
+        var monthSpent = await MonthSpendAsync(unit, now, cancellationToken).ConfigureAwait(false);
+        var runSpent = await RunSpendAsync(unit, runIds, cancellationToken).ConfigureAwait(false);
 
         var selected = new List<Guid>();
         var reservedRun = new Dictionary<Guid, decimal>();
@@ -138,6 +145,7 @@ internal sealed partial class ScriptGradingProcessor(
 
             reservedRun[run.Id] = reservedRun.GetValueOrDefault(run.Id) + estimate;
             reservedMonth += estimate;
+            ledger.Reserve(candidate.Id, run.Id, estimate);
             selected.Add(candidate.Id);
 
             if (run.Status == GradingRunStatus.Queued)
@@ -183,7 +191,22 @@ internal sealed partial class ScriptGradingProcessor(
         return (selected, runIds);
     }
 
-    private async Task<bool> GradeAsync(Guid tenantId, Guid gradeId, CancellationToken cancellationToken)
+    /// <summary>The workspace's saved grading spend since the first of the month (UTC).</summary>
+    private static async Task<decimal> MonthSpendAsync(IGradingUnitOfWork unit, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var monthStart = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        return (await unit.ScriptGrades.ListAsync(query => query.Where(grade => grade.CreatedAt >= monthStart && grade.EstimatedCostUsd > 0)
+            .Select(grade => grade.EstimatedCostUsd), cancellationToken).ConfigureAwait(false)).Sum();
+    }
+
+    private static async Task<Dictionary<Guid, decimal>> RunSpendAsync(IGradingUnitOfWork unit, List<Guid> runIds, CancellationToken cancellationToken)
+    {
+        return (await unit.ScriptGrades.ListAsync(query => query.Where(grade => runIds.Contains(grade.RunId) && grade.EstimatedCostUsd > 0)
+                .Select(grade => new RunSpend(grade.RunId, grade.EstimatedCostUsd)), cancellationToken).ConfigureAwait(false))
+            .GroupBy(item => item.RunId).ToDictionary(group => group.Key, group => group.Sum(item => item.Cost));
+    }
+
+    private async Task<bool> GradeAsync(Guid tenantId, Guid gradeId, GradingSpendLedger ledger, CancellationToken cancellationToken)
     {
         var settings = options.Value.Processing;
         var scope = CreateScope(tenantId);
@@ -218,7 +241,7 @@ internal sealed partial class ScriptGradingProcessor(
 
             try
             {
-                await GradeLeasedAsync(services, unit, grade, leaseId, cancellationToken).ConfigureAwait(false);
+                await GradeLeasedAsync(services, unit, grade, leaseId, ledger, cancellationToken).ConfigureAwait(false);
             }
             catch (GradingModelException exception) when (exception.Kind != GradingFailureKind.Transient)
             {
@@ -249,7 +272,13 @@ internal sealed partial class ScriptGradingProcessor(
         }
     }
 
-    private async Task GradeLeasedAsync(IServiceProvider services, IGradingUnitOfWork unit, ScriptGrade grade, Guid leaseId, CancellationToken cancellationToken)
+    private async Task GradeLeasedAsync(
+        IServiceProvider services,
+        IGradingUnitOfWork unit,
+        ScriptGrade grade,
+        Guid leaseId,
+        GradingSpendLedger ledger,
+        CancellationToken cancellationToken)
     {
         var run = await unit.Runs.LoadAsync(grade.RunId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The grade's run is missing.");
@@ -278,9 +307,31 @@ internal sealed partial class ScriptGradingProcessor(
             return;
         }
 
-        var outcome = await services.GetRequiredService<ScriptGradingPipeline>().GradeAsync(scheme, script, cancellationToken).ConfigureAwait(false);
+        var outcome = await services.GetRequiredService<ScriptGradingPipeline>().GradeAsync(scheme, script, ApproveFollowUpAsync, cancellationToken)
+            .ConfigureAwait(false);
+
         await RecordAsync(unit, grade, leaseId, outcome, cancellationToken).ConfigureAwait(false);
         LogGraded(logger, grade.Id, outcome.Audit.Provider, outcome.Audit.InputTokens, outcome.Audit.OutputTokens, outcome.Audit.EstimatedCostUsd);
+
+        async Task<bool> ApproveFollowUpAsync(decimal spent, decimal estimate, CancellationToken token)
+        {
+            var reason = await ledger.TryExtendAsync(grade.Id, grade.RunId, spent, estimate, ReadSpendAsync, token).ConfigureAwait(false);
+
+            if (reason is null)
+            {
+                LogFollowUp(logger, grade.Id, estimate);
+                return true;
+            }
+
+            LogFollowUpRefused(logger, grade.Id, estimate);
+            return false;
+        }
+
+        async Task<(decimal Run, decimal Month)> ReadSpendAsync(CancellationToken token)
+        {
+            var runSpent = await RunSpendAsync(unit, [grade.RunId], token).ConfigureAwait(false);
+            return (runSpent.GetValueOrDefault(grade.RunId), await MonthSpendAsync(unit, clock.GetUtcNow(), token).ConfigureAwait(false));
+        }
     }
 
     /// <summary>
@@ -359,6 +410,12 @@ internal sealed partial class ScriptGradingProcessor(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Script grade {ScriptGradeId} graded by {Provider}: {InputTokens} input and {OutputTokens} output tokens, estimated ${Cost}.")]
     private static partial void LogGraded(ILogger logger, Guid scriptGradeId, string provider, long inputTokens, long outputTokens, decimal cost);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Script grade {ScriptGradeId} has answers the model left out; asking once more, estimated ${Estimate}.")]
+    private static partial void LogFollowUp(ILogger logger, Guid scriptGradeId, decimal estimate);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Script grade {ScriptGradeId} has answers the model left out; not asked again because ${Estimate} more could pass a cost limit.")]
+    private static partial void LogFollowUpRefused(ILogger logger, Guid scriptGradeId, decimal estimate);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Grading run {RunId} paused by the cost guard: {Detail}")]
     private static partial void LogPaused(ILogger logger, Guid runId, string detail);

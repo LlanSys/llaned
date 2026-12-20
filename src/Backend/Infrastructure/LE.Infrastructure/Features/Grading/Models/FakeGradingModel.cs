@@ -10,13 +10,15 @@ namespace LE.Infrastructure.Features.Grading.Models;
 /// <summary>
 /// Deterministic grading for tests, CI and the local stack; no vendor is called. Objective targets read as the scheme
 /// expects and essay criteria score their maximum. An exam title containing [fake-refuse] is refused; a stem
-/// containing [fake-low] reads with low confidence, and one containing [fake-diagram] reports a diagram.
+/// containing [fake-low] reads with low confidence, one containing [fake-diagram] reports a diagram, and one containing
+/// [fake-omit] is left out of the reply unless its target is asked for alone.
 /// </summary>
 internal sealed class FakeGradingModel(IOptions<GradingSettings> options) : IGradingModel
 {
     public const string RefuseMarker = "[fake-refuse]";
     public const string LowConfidenceMarker = "[fake-low]";
     public const string DiagramMarker = "[fake-diagram]";
+    public const string OmitMarker = "[fake-omit]";
 
     public string Provider => nameof(GradingProvider.Fake);
 
@@ -33,7 +35,11 @@ internal sealed class FakeGradingModel(IOptions<GradingSettings> options) : IGra
             return Task.FromResult(new GradingModelResult(GradingModelOutcome.Refused, null, requestId, input, 10, "fake"));
         }
 
-        var answers = request.Targets.Select(target => Read(target, options.Value.Fake.Confidence)).ToList();
+        var answers = request.Targets
+            .Where(target => request.Targets.Count == 1 || !target.Stem.Contains(OmitMarker, StringComparison.OrdinalIgnoreCase))
+            .Select(target => Read(target, options.Value.Fake.Confidence))
+            .ToList();
+
         var json = JsonSerializer.Serialize(new
         {
             answers

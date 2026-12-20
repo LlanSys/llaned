@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using LE.Application.Features.Assessment.Grading;
 using LE.Application.Features.Intake.Grading;
 using LE.SharedKernel.Features.Assessment.Exams.Dtos;
@@ -78,6 +79,16 @@ internal static class GradingTestData
             + Answer("6", "Stacks pop last in.", "[]", c, d,
                 "[{\"criterion\":1,\"score\":4,\"reason\":\"Clear.\"},{\"criterion\":2,\"score\":3.5,\"reason\":\"Mostly.\"},{\"criterion\":3,\"score\":2,\"reason\":\"Yes.\"}]")
             + "]}";
+    }
+
+    /// <summary>The perfect response with only the named labels, as when a model leaves the others out.</summary>
+    public static string JsonFor(params string[] labels)
+    {
+        var answers = JsonNode.Parse(PerfectJson())!["answers"]!.AsArray()
+            .Where(answer => labels.Contains(answer!["label"]!.GetValue<string>(), StringComparer.Ordinal))
+            .Select(answer => answer!.DeepClone()).ToArray();
+
+        return new JsonObject { ["answers"] = new JsonArray(answers) }.ToJsonString();
     }
 
     private static string Answer(string label, string transcription, string chosen, string confidence, string diagram, string criteria)
