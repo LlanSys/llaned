@@ -8,6 +8,7 @@ using LE.Domain.Features.Grading.Scripts.Entities;
 using LE.Domain.Features.Grading.Scripts.Enums;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
+using LE.SharedKernel.Features.Assessment.Questions.Dtos;
 using LE.SharedKernel.Features.Grading.Runs.Dtos;
 using LE.SharedKernel.Features.Grading.Scripts.Dtos;
 using MediatR;
@@ -172,6 +173,23 @@ internal static class GradingViews
             latest.Select(row => ToSummary(row, names, late)).ToList(), Distribution(graded), usage, new GradingPermissionsResponse(actor.CanRun));
     }
 
+    /// <summary>
+    /// Answers in the order of the graded scheme version's targets. A grade's answers are saved together, so their own
+    /// timestamps and ids do not give the exam's order. An answer whose target is not in the list goes last.
+    /// </summary>
+    public static IReadOnlyList<AnswerGrade> InExamOrder(IEnumerable<AnswerGrade> answers, IReadOnlyList<GradableTargetResponse> targets)
+    {
+        var positions = new Dictionary<(Guid, Guid?), int>();
+
+        for (var index = 0; index < targets.Count; index++)
+        {
+            positions.TryAdd((targets[index].QuestionId, targets[index].PartId), index);
+        }
+
+        return answers.OrderBy(answer => positions.GetValueOrDefault((answer.QuestionId, answer.PartId), int.MaxValue))
+            .ThenBy(answer => answer.CreatedAt).ThenBy(answer => answer.Id).ToList();
+    }
+
     /// <summary>Ten percentage bands over graded scripts; 100% falls in the last band.</summary>
     public static IReadOnlyList<MarkBucketResponse> Distribution(IReadOnlyCollection<ScriptGradeRow> graded)
     {
@@ -188,10 +206,15 @@ internal static class GradingViews
             .ToList();
     }
 
-    public static ScriptGradeDetailResponse GradeDetail(ScriptGrade grade, string? studentName, GradingActor actor, bool isLate = false)
+    public static ScriptGradeDetailResponse GradeDetail(
+        ScriptGrade grade,
+        string? studentName,
+        GradingActor actor,
+        bool isLate = false,
+        IReadOnlyList<GradableTargetResponse>? targets = null)
     {
         ArgumentNullException.ThrowIfNull(grade);
-        var answers = grade.Answers.OrderBy(answer => answer.CreatedAt).ThenBy(answer => answer.Id)
+        var answers = InExamOrder(grade.Answers, targets ?? [])
             .Select(answer => new AnswerGradeResponse(answer.QuestionId, answer.PartId, answer.Label, answer.Method.ToString(), answer.Reading,
                 answer.ChosenOptions, answer.Score, answer.MaxMarks, answer.Confidence, answer.HasDiagram, answer.PageRefs, answer.NeedsReview,
                 answer.ReviewReason, answer.Criteria.OrderBy(item => item.CriterionOrder)

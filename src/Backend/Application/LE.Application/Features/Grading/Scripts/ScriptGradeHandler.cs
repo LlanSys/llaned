@@ -1,3 +1,4 @@
+using LE.Application.Features.Assessment.Grading;
 using LE.Application.Features.Grading.Common;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Grading;
@@ -29,7 +30,11 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
 
         var names = await GradingViews.StudentNamesAsync(sender, grade!.CourseOfferingId, cancellationToken).ConfigureAwait(false);
         var late = await GradingViews.LateScriptsAsync(sender, grade.BatchId, cancellationToken).ConfigureAwait(false);
-        return AppResponses.Success(GradingViews.GradeDetail(grade, names.GetValueOrDefault(grade.StudentId), request.Actor, late.Contains(grade.ScriptId)));
+        var scheme = (await sender.Send(new GetMarkingSchemeForGradingQuery(grade.ExamId, grade.SchemeVersion), cancellationToken)
+            .ConfigureAwait(false)).Data;
+
+        return AppResponses.Success(GradingViews.GradeDetail(grade, names.GetValueOrDefault(grade.StudentId), request.Actor, late.Contains(grade.ScriptId),
+            scheme?.Targets));
     }
 
     public async Task<AppResponse<IReadOnlyList<ScriptGradeSummaryResponse>>> Handle(GetScriptGradeHistoryQuery request, CancellationToken cancellationToken)

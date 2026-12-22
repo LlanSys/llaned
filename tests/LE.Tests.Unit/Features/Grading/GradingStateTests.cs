@@ -7,6 +7,7 @@ using LE.Domain.Features.Grading.Scripts.Entities;
 using LE.Domain.Features.Grading.Scripts.Enums;
 using LE.Domain.Features.Grading.Scripts.Events;
 using LE.Infrastructure.Features.Intake.Reading;
+using LE.SharedKernel.Features.Assessment.Questions.Dtos;
 
 namespace LE.Tests.Unit.Features.Grading;
 
@@ -153,6 +154,33 @@ public sealed class GradingStateTests
         var fitted = GrayImageScaler.FitWithin(decoded, 150);
         Assert.Equal((150, 100), (fitted.Width, fitted.Height));
         Assert.Same(decoded, GrayImageScaler.FitWithin(decoded, 2000));
+    }
+
+    [Fact]
+    public void GradeAnswersFollowTheSchemesTargetOrderAndUnknownTargetsGoLast()
+    {
+        var (first, second, third) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var (partA, partB) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        IReadOnlyList<GradableTargetResponse> targets =
+        [
+            new(first, null, "1", "Mcq", 2m, ["A", "B"]),
+            new(second, partA, "2(a)", "Essay", 5m, []),
+            new(second, partB, "2(b)", "Essay", 5m, []),
+            new(third, null, "10", "Essay", 5m, [])
+        ];
+
+        var grade = NewGrade();
+        grade.RecordGrade(Begin(grade), 17m,
+        [
+            Answer(1m, false) with { QuestionId = Guid.CreateVersion7(), Label = "old" },
+            Answer(1m, false) with { QuestionId = second, PartId = partB, Label = "2(b)" },
+            Answer(1m, false) with { QuestionId = third, Label = "10" },
+            Answer(1m, false) with { QuestionId = second, PartId = partA, Label = "2(a)" },
+            Answer(1m, false) with { QuestionId = first, Label = "1" }
+        ], null, Audit, Now);
+
+        Assert.Equal(["1", "2(a)", "2(b)", "10", "old"], GradingViews.InExamOrder(grade.Answers, targets).Select(answer => answer.Label));
+        Assert.Equal(5, GradingViews.InExamOrder(grade.Answers, []).Count);
     }
 
     private static ScriptGradeRow Row(Guid scriptId, ScriptGradeStatus status, DateTimeOffset createdAt, decimal cost)

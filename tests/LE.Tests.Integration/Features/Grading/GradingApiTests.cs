@@ -77,6 +77,7 @@ public sealed class GradingApiTests(LlanEdWebApplicationFactory factory)
         Assert.True(run.Usage.InputTokens > 0);
 
         var grade = await SendAsync<ScriptGradeDetailResponse>(lead, HttpMethod.Get, $"/scripts/{run.Scripts[0].Id}", null);
+        Assert.Equal(["1", "2"], grade.Answers.Select(answer => answer.Label));
         var mcq = grade.Answers.Single(answer => answer.Label == "1");
         Assert.Equal("Deterministic", mcq.Method);
         Assert.Equal("A", mcq.ChosenOptions);

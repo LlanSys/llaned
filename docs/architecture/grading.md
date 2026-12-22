@@ -161,7 +161,7 @@ template now also carries the three grading permissions.
 
 `/grading/runs` lists runs with a status filter and one **Grade Batch** action. `/grading/runs/{id}` has Scripts,
 Needs Review and Summary tabs (mark distribution, provider and model, tokens and cost against the limit) and one
-Cancel or Resume action. `/grading/scripts/{id}` shows the page images beside each answer's marks, reading, chosen
+Cancel or Resume action. `/grading/scripts/{id}` shows, in the order of the graded scheme version's targets, the page images beside each answer's marks, reading, chosen
 options, diagram flag, review reason and criterion scores with reasons, the audit line and the grading history,
 with one Grade Again action. Completed runs have a **Review** link ([review.md](review.md)). Scripts a student uploaded late to a submission window carry a **Late** chip on the run and
 script pages; superseded uploads are never graded ([student-submissions.md](student-submissions.md)).
