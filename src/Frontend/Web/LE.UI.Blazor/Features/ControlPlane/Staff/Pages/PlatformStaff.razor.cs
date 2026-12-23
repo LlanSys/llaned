@@ -1,4 +1,5 @@
 using System.Globalization;
+using LE.UI.Blazor.Features.Shared.BackendApi;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using LE.SharedKernel.Features.ControlPlane;
@@ -49,7 +50,7 @@ public partial class PlatformStaff : IDisposable
         {
             var result = await Api.SendAsync<PlatformStaffPageResponse>(
                 HttpMethod.Get,
-                $"api/v1/control-plane/staff?page={_page}&search={Uri.EscapeDataString(_search)}",
+                "api/v1/control-plane/staff" + PagedQuery.For(_page, Presentation.PageSize, ("search", _search)),
                 cancellationToken: _lifetime.Token
             );
 
@@ -60,6 +61,7 @@ public partial class PlatformStaff : IDisposable
 
             _items = result.IsSuccess ? result.Data?.Items ?? [] : [];
             _total = result.Data?.Total ?? 0;
+            _page = result.Data?.Page ?? 1;
 
             if (!result.IsSuccess)
             {

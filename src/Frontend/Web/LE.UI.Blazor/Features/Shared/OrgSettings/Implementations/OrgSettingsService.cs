@@ -23,9 +23,9 @@ internal sealed class OrgSettingsService(IBackendApiClient apiClient, IOptions<B
         return apiClient.SendAsync<PresentationSettingsResponse>(HttpMethod.Get, Root + "/presentation", cancellationToken: ct);
     }
 
-    public Task<AppResponse<IReadOnlyList<OrgSettingChangeResponse>>> GetHistoryAsync(CancellationToken ct = default)
+    public Task<AppResponse<OrgSettingChangePageResponse>> GetHistoryAsync(int page, int pageSize, CancellationToken ct = default)
     {
-        return apiClient.SendAsync<IReadOnlyList<OrgSettingChangeResponse>>(HttpMethod.Get, Root + "/history", cancellationToken: ct);
+        return apiClient.SendAsync<OrgSettingChangePageResponse>(HttpMethod.Get, Root + "/history" + PagedQuery.For(page, pageSize), cancellationToken: ct);
     }
 
     public Task<AppResponse<bool>> SaveAsync(string key, SaveCatalogOrgSettingRequest request, CancellationToken ct = default)

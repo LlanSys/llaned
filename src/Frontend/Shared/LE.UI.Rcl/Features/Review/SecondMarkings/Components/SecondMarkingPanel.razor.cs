@@ -37,6 +37,9 @@ public partial class SecondMarkingPanel
     }
 
     [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
+
+    [Inject]
     private ISecondMarkingClient Client { get; set; } = default!;
 
     [Inject]
@@ -48,7 +51,7 @@ public partial class SecondMarkingPanel
     private bool Started => Batch.Summary.Status == "InSecondMarking";
 
     private IEnumerable<SecondMarkingSummaryResponse> PageItems =>
-        (Batch.SecondMarking?.Scripts ?? []).Skip((_page - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
+        (Batch.SecondMarking?.Scripts ?? []).Skip((_page - 1) * Presentation.PageSize).Take(Presentation.PageSize);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -58,7 +61,7 @@ public partial class SecondMarkingPanel
         }
 
         _loadedFor = Batch;
-        _page = Math.Clamp(_page, 1, Math.Max(1, (int)Math.Ceiling((Batch.SecondMarking?.Scripts.Count ?? 0) / (double)ReviewUi.PageSize)));
+        _page = Math.Clamp(_page, 1, Math.Max(1, (int)Math.Ceiling((Batch.SecondMarking?.Scripts.Count ?? 0) / (double)Presentation.PageSize)));
         string?[] markers = [Batch.SecondMarking?.SecondMarkerId, Batch.SecondMarking?.ThirdMarkerId];
         _users = await Users.ResolveAsync(markers.OfType<string>().ToList(), CancellationToken.None);
     }

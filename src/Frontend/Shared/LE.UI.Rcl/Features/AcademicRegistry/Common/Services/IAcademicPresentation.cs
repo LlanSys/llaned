@@ -19,6 +19,12 @@ public interface IAcademicPresentation
         get;
     }
 
+    /// <summary>Rows per page in lists, from the workspace's page-size setting.</summary>
+    int PageSize
+    {
+        get;
+    }
+
     string FormatDate(DateOnly value);
 
     string FormatInstant(DateTimeOffset value);

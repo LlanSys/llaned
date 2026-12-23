@@ -60,6 +60,45 @@ public sealed class PaymentHistoryApiTests(LlanEdWebApplicationFactory factory)
         }
     }
 
+    [Fact]
+    public async Task SearchIgnoresCaseInBothReferences()
+    {
+        var tenant = await RegisterAsync();
+        await AddAsync(tenant, "Invoice-ABC", DayStart, providerReference: "cs_Live_9Z");
+        await AddAsync(tenant, "other", DayStart.AddHours(1));
+        using var client = Client(tenant);
+
+        Assert.Equal(["Invoice-ABC"], await SearchAsync(client, tenant, new() { SearchTerm = "invoice-abc" }));
+        Assert.Equal(["Invoice-ABC"], await SearchAsync(client, tenant, new() { SearchTerm = " CS_LIVE " }));
+        Assert.Empty(await SearchAsync(client, tenant, new() { SearchTerm = "cs%live" }));
+    }
+
+    [Fact]
+    public async Task CursorsReachEveryPaymentAndTheLastPageSaysSo()
+    {
+        var tenant = await RegisterAsync();
+
+        foreach (var number in Enumerable.Range(1, 5))
+        {
+            await AddAsync(tenant, $"p{number}", DayStart.AddMinutes(number));
+        }
+
+        using var client = Client(tenant);
+        var first = await PageAsync(client, new() { PageSize = 2 });
+        var second = await PageAsync(client, new() { PageSize = 2, Cursor = first.NextCursor });
+        var third = await PageAsync(client, new() { PageSize = 2, Cursor = second.NextCursor });
+
+        Assert.Equal([2, 2, 1], [first.Items.Count, second.Items.Count, third.Items.Count]);
+        Assert.Equal(5, first.Items.Concat(second.Items).Concat(third.Items).DistinctBy(item => item.PaymentReference).Count());
+        Assert.All([first, second, third], page => Assert.Equal(5, page.TotalRecords));
+        Assert.True(first.IsFirstPage && first.HasNextPage && second.HasNextPage);
+        Assert.False(second.IsFirstPage);
+        Assert.False(third.HasNextPage);
+
+        // The largest page the workspace setting offers is served in full, not cut to 50.
+        Assert.Equal(100, (await PageAsync(client, new() { PageSize = 100 })).PageSize);
+    }
+
     private async Task<Guid> RegisterAsync()
     {
         var tenant = Guid.CreateVersion7();
@@ -79,15 +118,21 @@ public sealed class PaymentHistoryApiTests(LlanEdWebApplicationFactory factory)
 
     private static async Task<string[]> SearchAsync(HttpClient client, Guid tenant, PaymentHistoryFilterRequest filter)
     {
+        var page = await PageAsync(client, filter);
+        return [.. page.Items.Select(item => item.PaymentReference.Replace($"-{tenant:N}", string.Empty, StringComparison.Ordinal))];
+    }
+
+    private static async Task<PagedResponse<PaymentHistoryItemResponse, Guid>> PageAsync(HttpClient client, PaymentHistoryFilterRequest filter)
+    {
         var response = await client.GetAsync("/api/v1/shared/payments/history" + filter.BuildQueryString());
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, body);
-        var result = await response.Content.ReadFromJsonAsync<AppResponse<PaymentHistoryResponse>>();
-        return [.. result!.Data!.Items.Select(item => item.PaymentReference.Replace($"-{tenant:N}", string.Empty, StringComparison.Ordinal))];
+        var result = await response.Content.ReadFromJsonAsync<AppResponse<PagedResponse<PaymentHistoryItemResponse, Guid>>>();
+        return result!.Data!;
     }
 
     private async Task AddAsync(Guid tenant, string name, DateTimeOffset createdAt, decimal amount = 10m, string provider = "Stripe",
-        PaymentStatus status = PaymentStatus.Initiated)
+        PaymentStatus status = PaymentStatus.Initiated, string? providerReference = null)
     {
         using var scope = factory.Services.CreateScope();
         var connection = scope.ServiceProvider.GetRequiredService<SharedDBContext>().Database.GetConnectionString()!;
@@ -105,6 +150,7 @@ public sealed class PaymentHistoryApiTests(LlanEdWebApplicationFactory factory)
         db.PaymentRecords.Add(payment);
         await db.SaveChangesAsync();
         await db.PaymentRecords.Where(item => item.Id == payment.Id)
-            .ExecuteUpdateAsync(update => update.SetProperty(item => item.CreatedAt, createdAt));
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.CreatedAt, createdAt)
+                .SetProperty(item => item.ProviderReference, providerReference));
     }
 }

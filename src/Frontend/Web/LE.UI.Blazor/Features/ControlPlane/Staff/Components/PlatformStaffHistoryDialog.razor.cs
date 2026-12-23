@@ -1,4 +1,5 @@
 using System.Globalization;
+using LE.UI.Blazor.Features.Shared.BackendApi;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using LE.SharedKernel.Features.ControlPlane;
@@ -25,10 +26,29 @@ public partial class PlatformStaffHistoryDialog
     private IReadOnlyList<PlatformStaffAuditResponse> _records = [];
     private bool _loading = true;
     private string? _message;
-    protected override async Task OnInitializedAsync()
+    private int _page = 1;
+    private int _total;
+
+    protected override Task OnInitializedAsync()
     {
-        var result = await Api.SendAsync<IReadOnlyList<PlatformStaffAuditResponse>>(HttpMethod.Get, $"api/v1/control-plane/staff/{Account.UserId}/history");
-        _records = result.Data ?? [];
+        return LoadAsync();
+    }
+
+    private Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Api.SendAsync<PlatformStaffAuditPageResponse>(HttpMethod.Get,
+            $"api/v1/control-plane/staff/{Account.UserId}/history" + PagedQuery.For(_page, Presentation.PageSize));
+
+        _records = result.Data?.Items ?? [];
+        _total = result.Data?.TotalRecords ?? 0;
+        _page = result.Data?.Page ?? 1;
 
         if (!result.IsSuccess)
         {

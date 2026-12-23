@@ -11,6 +11,7 @@
         }
         <div class="st-table-scroll" style="--st-table-min-width: 0">
             <MudTable Items="_records"
+                      RowsPerPage="Presentation.PageSize"
                       Dense="true"
                       Hover="true"
                       Elevation="0"
@@ -35,9 +36,16 @@
                 <NoRecordsContent>
                     <MudText>No staff changes recorded. Historical bootstrap grants predate this audit.</MudText>
                 </NoRecordsContent>
+                <PagerContent>
+                    <GlobalTablePager CurrentPage="_page"
+                                      TotalRecords="_total"
+                                      PageSize="Presentation.PageSize"
+                                      IsLoading="_loading"
+                                      PageChanged="PageAsync" />
+                </PagerContent>
             </MudTable>
         </div>
-        <MudText Typo="Typo.caption">Most recent 100 changes. Actor identifiers are stable account identities.</MudText>
+        <MudText Typo="Typo.caption">Most recent changes first. Actor identifiers are stable account identities.</MudText>
     </DialogContent>
     <DialogActions>
         <CancelButton Text="Close" OnClick="Close" />

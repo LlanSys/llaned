@@ -23,6 +23,7 @@ public partial class KycEvidence
 
     private KycCaseSummaryResponse? _tenant;
     private IReadOnlyList<KycDocumentResponse> _documents = [];
+    private MudTable<KycDocumentResponse>? _table;
     private KycDocumentResponse? _reviewDocument;
     private string _documentFilter = string.Empty;
     private IEnumerable<KycDocumentResponse> FilteredDocuments => _documents.Where(document =>

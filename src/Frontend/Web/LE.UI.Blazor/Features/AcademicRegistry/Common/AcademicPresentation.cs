@@ -11,6 +11,8 @@ internal sealed class AcademicPresentation(PresentationPreferences preferences) 
 
     public string PickerDateFormat => preferences.PickerDateFormat;
 
+    public int PageSize => preferences.PageSize;
+
     public string FormatDate(DateOnly value)
     {
         return preferences.FormatDate(value);

@@ -20,10 +20,11 @@ public sealed class PlatformStaffController(IPlatformStaffService service, ISend
     public async Task<IActionResult> List(
         [FromQuery] string? search,
         [FromQuery] int page = 1,
+        [FromQuery] int pageSize = ListPaging.DefaultPageSize,
         CancellationToken ct = default
     )
     {
-        return HandleResponse(await service.ListAsync(search, page, ct).ConfigureAwait(false));
+        return HandleResponse(await service.ListAsync(search, page, pageSize, ct).ConfigureAwait(false));
     }
 
     [HttpGet("profiles"), RequirePermission(PlatformPermissions.ViewPlatformStaff)]
@@ -33,9 +34,9 @@ public sealed class PlatformStaffController(IPlatformStaffService service, ISend
     }
 
     [HttpGet("{userId}/history"), RequirePermission(PlatformPermissions.ViewPlatformStaff)]
-    public async Task<IActionResult> History(string userId, CancellationToken ct)
+    public async Task<IActionResult> History(string userId, CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await service.HistoryAsync(userId, ct).ConfigureAwait(false));
+        return HandleResponse(await service.HistoryAsync(userId, page, pageSize, ct).ConfigureAwait(false));
     }
 
     [HttpPost, RequirePermission(PlatformPermissions.ManagePlatformStaff)]

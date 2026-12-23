@@ -29,9 +29,14 @@ public class OrgSettingRepository(SharedDBContext dbContext)
         await dbContext.OrgSettingChanges.AddAsync(change, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<OrgSettingChange>> GetChangesAsync(CancellationToken cancellationToken)
+    public Task<int> CountChangesAsync(CancellationToken cancellationToken)
+    {
+        return dbContext.OrgSettingChanges.CountAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OrgSettingChange>> GetChangesAsync(int skip, int take, CancellationToken cancellationToken)
     {
         return await dbContext.OrgSettingChanges.AsNoTracking().OrderByDescending(change => change.CreatedAt)
-            .ThenByDescending(change => change.Id).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
+            .ThenByDescending(change => change.Id).Skip(skip).Take(take).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 }

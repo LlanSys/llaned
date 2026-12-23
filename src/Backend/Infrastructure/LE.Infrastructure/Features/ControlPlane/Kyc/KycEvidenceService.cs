@@ -33,13 +33,14 @@ internal sealed partial class KycEvidenceService(
     private readonly KycDocumentStorageSettings _settings = configuration.Value;
     private const string LinkUnavailable = "This submission link is invalid, expired, or closed.";
 
-    public async Task<AppResponse<KycCasePageResponse>> CasesAsync(string? search, int page, CancellationToken cancellationToken)
+    public async Task<AppResponse<KycCasePageResponse>> CasesAsync(string? search, int page, int pageSize, CancellationToken cancellationToken)
     {
         if (page < 0 || page > 100000 || search?.Length > 80)
         {
             return AppResponses.Failure<KycCasePageResponse>("Enter a shorter search and a valid page.");
         }
 
+        var size = Math.Clamp(pageSize, 1, ListPaging.MaxPageSize);
         var query = unit.Tenants.FindAll().Where(tenant => !tenant.IsDemo && tenant.Id != Tenant.PlatformTenantId);
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -48,10 +49,10 @@ internal sealed partial class KycEvidenceService(
         }
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var items = await query.OrderBy(tenant => tenant.KycApprovedAt.HasValue).ThenBy(tenant => tenant.DisplayName).ThenBy(tenant => tenant.Id)
-            .Skip(page * 50).Take(50).Select(tenant => new KycCaseSummaryResponse(tenant.Id, tenant.DisplayName, tenant.KycApprovedAt))
+            .Skip(page * size).Take(size).Select(tenant => new KycCaseSummaryResponse(tenant.Id, tenant.DisplayName, tenant.KycApprovedAt))
             .ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
-        return AppResponses.Success(new KycCasePageResponse(items, total, page, 50));
+        return AppResponses.Success(new KycCasePageResponse(items, total, page, size));
     }
 
     public async Task<AppResponse<KycCaseSummaryResponse>> CaseAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -87,7 +88,7 @@ internal sealed partial class KycEvidenceService(
         var key = string.IsNullOrWhiteSpace(documentTypeKey) ? null : documentTypeKey.Trim().ToLowerInvariant();
         var documents = await unit.KycDocuments.FindAll().Where(item => item.TenantId == tenantId
                 && (key == null || item.DocumentTypeKey == key))
-            .OrderByDescending(item => item.UploadedAt).Take(200).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+            .OrderByDescending(item => item.UploadedAt).ThenByDescending(item => item.Id).ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
         var ids = documents.Select(item => item.Id).ToArray();
         var reviews = await unit.KycDocumentReviews.FindAll().Where(item => ids.Contains(item.DocumentId))

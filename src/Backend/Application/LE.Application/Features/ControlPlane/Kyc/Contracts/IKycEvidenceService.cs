@@ -5,7 +5,7 @@ namespace LE.Application.Features.ControlPlane.Kyc.Contracts;
 
 public interface IKycEvidenceService
 {
-    Task<AppResponse<KycCasePageResponse>> CasesAsync(string? search, int page, CancellationToken cancellationToken);
+    Task<AppResponse<KycCasePageResponse>> CasesAsync(string? search, int page, int pageSize, CancellationToken cancellationToken);
     Task<AppResponse<KycCaseSummaryResponse>> CaseAsync(Guid tenantId, CancellationToken cancellationToken);
 
     Task<AppResponse<IReadOnlyList<KycDocumentResponse>>> ListAsync(Guid tenantId, CancellationToken cancellationToken, string? documentTypeKey = null);

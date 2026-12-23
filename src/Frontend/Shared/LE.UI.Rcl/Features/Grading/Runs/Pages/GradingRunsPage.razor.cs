@@ -14,6 +14,8 @@ public partial class GradingRunsPage
     private Guid _batchId;
     private string? _status;
     private bool _starting;
+    private int _page = 1;
+    private int _total;
     private bool _loading;
     private bool _saving;
 
@@ -46,12 +48,14 @@ public partial class GradingRunsPage
     private async Task LoadAsync()
     {
         _loading = true;
-        var response = await Client.GetRunsAsync(_status);
+        var response = await Client.GetRunsAsync(_status, _page, Presentation.PageSize);
         _loading = false;
 
-        if (response.IsSuccess)
+        if (response.IsSuccess && response.Data is not null)
         {
-            _items = response.Data ?? [];
+            _items = response.Data.Items;
+            _total = response.Data.TotalRecords;
+            _page = response.Data.Page;
         }
         else
         {
@@ -62,6 +66,13 @@ public partial class GradingRunsPage
     private Task FilterAsync(string? status)
     {
         _status = status;
+        _page = 1;
+        return LoadAsync();
+    }
+
+    private Task PageAsync(int page)
+    {
+        _page = page;
         return LoadAsync();
     }
 

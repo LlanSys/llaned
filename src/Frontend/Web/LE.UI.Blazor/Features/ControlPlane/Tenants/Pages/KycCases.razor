@@ -62,7 +62,10 @@
                 <MudText>No KYC cases.</MudText>
             </NoRecordsContent>
             <PagerContent>
-                <MudTablePager PageSizeOptions="@(new[] {  50 }  )" />
+                <GlobalTablePager CurrentPage="(_table?.CurrentPage ?? 0) + 1"
+                                  TotalRecords="_table?.GetFilteredItemsCount() ?? 0"
+                                  PageSize="_table?.RowsPerPage ?? Presentation.PageSize"
+                                  PageChanged="@(page => _table?.NavigateTo(page - 1))" />
             </PagerContent>
         </MudTable>
     </div>
@@ -82,7 +85,7 @@
     private async Task<TableData<KycCaseSummaryResponse>> LoadAsync(TableState state, CancellationToken cancellationToken)
     {
         var response = await Api.SendAsync<KycCasePageResponse>(HttpMethod.Get,
-            $"api/v1/control-plane/kyc/cases?page={state.Page}&search={Uri.EscapeDataString(_search)}", cancellationToken: cancellationToken);
+            $"api/v1/control-plane/kyc/cases?page={state.Page}&pageSize={state.PageSize}&search={Uri.EscapeDataString(_search)}", cancellationToken: cancellationToken);
         if (!response.IsSuccess) _message = UserMessageSanitizer.Normalize(response.Message, "KYC cases could not be loaded.");
         return new TableData<KycCaseSummaryResponse> { Items = response.Data?.Items ?? [], TotalItems = response.Data?.TotalRecords ?? 0 };
     }

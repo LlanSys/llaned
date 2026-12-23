@@ -2,7 +2,6 @@ using LE.Domain.Features.Shared.Contracts;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Shared.Payments.Dtos;
 
-using System.Linq.Expressions;
 using LE.SharedKernel.Extensions;
 using MediatR;
 using LE.Domain.Features.Shared.Payments.Entities;
@@ -17,20 +16,26 @@ internal sealed class GetPaymentHistoryHandler(ISharedUnitOfWork sharedUnitOfWor
         GetPaymentHistoryQuery request,
         CancellationToken cancellationToken)
     {
-        var pageSize = Math.Clamp(request.PageSize, 1, 50);
+        var pageSize = Math.Clamp(request.PageSize, 1, ListPaging.MaxPageSize);
         var repository = sharedUnitOfWork.PaymentRecordRepository;
 
-        Expression<Func<PaymentRecord, bool>> filterExpression = record =>
-            (string.IsNullOrWhiteSpace(request.SearchTerm) || record.CustomerReference.Contains(request.SearchTerm) || (record.ProviderReference != null && record.ProviderReference.Contains(request.SearchTerm))) &&
-            (string.IsNullOrWhiteSpace(request.Provider) || record.Provider == request.Provider) &&
-            (!request.ExactAmount.HasValue || record.Amount.Amount == request.ExactAmount.Value) &&
-            (!request.MinAmount.HasValue || record.Amount.Amount >= request.MinAmount.Value) &&
-            (!request.MaxAmount.HasValue || record.Amount.Amount <= request.MaxAmount.Value) &&
-            (!request.StartDate.HasValue || record.CreatedAt >= request.StartDate.Value) &&
-            (!request.EndDate.HasValue || record.CreatedAt <= request.EndDate.Value) &&
-            (!request.Status.HasValue || record.Status == request.Status.Value);
+        IQueryable<PaymentRecord> Filtered(IQueryable<PaymentRecord> query)
+        {
+            var filtered = query.Where(record =>
+                (string.IsNullOrWhiteSpace(request.Provider) || record.Provider == request.Provider) &&
+                (!request.ExactAmount.HasValue || record.Amount.Amount == request.ExactAmount.Value) &&
+                (!request.MinAmount.HasValue || record.Amount.Amount >= request.MinAmount.Value) &&
+                (!request.MaxAmount.HasValue || record.Amount.Amount <= request.MaxAmount.Value) &&
+                (!request.StartDate.HasValue || record.CreatedAt >= request.StartDate.Value) &&
+                (!request.EndDate.HasValue || record.CreatedAt <= request.EndDate.Value) &&
+                (!request.Status.HasValue || record.Status == request.Status.Value));
 
-        var totalCount = await repository.CountAsync(filterExpression, cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(request.SearchTerm)
+                ? filtered
+                : repository.WhereAnyContains(filtered, request.SearchTerm.Trim(), record => record.CustomerReference, record => record.ProviderReference);
+        }
+
+        var totalCount = await repository.CountAsync(Filtered, cancellationToken).ConfigureAwait(false);
 
         var cursorRecord = request.Cursor.HasValue
             ? await repository.FindByIdAsync(request.Cursor.Value, cancellationToken).ConfigureAwait(false)
@@ -39,7 +44,7 @@ internal sealed class GetPaymentHistoryHandler(ISharedUnitOfWork sharedUnitOfWor
         var records = await repository.ListAsync(
             query =>
             {
-                var q = query.Where(filterExpression)
+                var q = Filtered(query)
                              .OrderByDescending(record => record.CreatedAt)
                              .ThenByDescending(record => record.Id);
 

@@ -10,6 +10,8 @@ public partial class AdminOrgSettings
 {
     private IReadOnlyList<CatalogOrgSettingResponse> _settings = [];
     private IReadOnlyList<OrgSettingChangeResponse> _history = [];
+    private int _page = 1;
+    private int _total;
     private bool _loading;
     private string? _message;
     private DateTimeOffset _previewInstant;
@@ -32,6 +34,7 @@ public partial class AdminOrgSettings
         var response = await OrgSettingsService.GetCatalogueAsync();
         _settings = response.IsSuccess ? response.Data ?? [] : [];
         _history = [];
+        _total = 0;
 
         if (!response.IsSuccess)
         {
@@ -39,16 +42,29 @@ public partial class AdminOrgSettings
         }
         else
         {
-            var history = await OrgSettingsService.GetHistoryAsync();
-            _history = history.IsSuccess ? history.Data ?? [] : [];
-
-            if (!history.IsSuccess)
-            {
-                _message = "Recent changes could not be loaded.";
-            }
             await RefreshPresentationAsync();
+            await LoadHistoryAsync();
         }
         _loading = false;
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        var history = await OrgSettingsService.GetHistoryAsync(_page, Presentation.PageSize);
+        _history = history.Data?.Items ?? [];
+        _total = history.Data?.TotalRecords ?? 0;
+        _page = history.Data?.Page ?? 1;
+
+        if (!history.IsSuccess)
+        {
+            _message = "Recent changes could not be loaded.";
+        }
+    }
+
+    private Task HistoryPageAsync(int page)
+    {
+        _page = page;
+        return LoadHistoryAsync();
     }
 
     private async Task RefreshPresentationAsync()

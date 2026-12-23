@@ -4,6 +4,7 @@ using LE.Api.Common.Authorization;
 using LE.Api.Common.Controllers;
 using LE.Application.Features.Assessment.Common;
 using LE.Application.Features.Assessment.Exams;
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Assessment;
 using LE.SharedKernel.Features.Assessment.Exams.Dtos;
 using LE.SharedKernel.Features.Assessment.Questions.Dtos;
@@ -24,9 +25,10 @@ public sealed class ExamsController(ISender sender) : BaseController
 {
     [HttpGet]
     [RequirePermission(AssessmentAccess.View)]
-    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] string? status = null, [FromQuery] Guid? offeringId = null)
+    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] string? status = null, [FromQuery] Guid? offeringId = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetMyExamsQuery(Actor(), status, offeringId), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetMyExamsQuery(Actor(), status, offeringId, page, pageSize), ct).ConfigureAwait(false));
     }
 
     [HttpGet("{id:guid}")]

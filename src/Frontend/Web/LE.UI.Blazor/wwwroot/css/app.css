@@ -1169,9 +1169,8 @@ html.app-starting, html.app-starting * { cursor: progress !important; }
 
 .task-category { max-width: 30rem; }
 .task-actions-heading { width: 16rem; text-align: center; }
-.task-pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
 .work-tasks .mud-table-container { overflow-x: auto; }
-@media (max-width: 600px) { .task-pager { flex-direction: column; align-items: flex-start; } .work-tasks .table-actions { flex-wrap: wrap; } }
+@media (max-width: 600px) { .work-tasks .table-actions { flex-wrap: wrap; } }
 
 /* Shared action slots never collapse when a row has fewer permitted operations. */
 .fixed-table-actions { display: inline-grid; grid-template-columns: repeat(4, 1.85rem); gap: .1rem; align-items: center; justify-content: end; min-width: 0; }

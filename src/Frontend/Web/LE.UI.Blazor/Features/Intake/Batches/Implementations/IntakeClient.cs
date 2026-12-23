@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Intake.Batches.Dtos;
 using LE.SharedKernel.Features.Intake.Exceptions.Dtos;
 using LE.SharedKernel.Features.Intake.Scripts.Dtos;
@@ -16,10 +17,10 @@ internal sealed class IntakeClient(IBackendApiClient api, IOptions<BackendApiSet
     private const string Unavailable = "The intake service is unavailable. Please try again.";
     private readonly string _root = EndpointFormatter.Format(settings.Value.Endpoints.Intake.Root, settings.Value.Version).TrimEnd('/');
 
-    public Task<AppResponse<IReadOnlyList<BatchSummaryResponse>>> GetBatchesAsync(string? status, CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<BatchSummaryResponse>>> GetBatchesAsync(string? status, int page, int pageSize, CancellationToken ct = default)
     {
-        var query = string.IsNullOrWhiteSpace(status) ? string.Empty : "?status=" + Uri.EscapeDataString(status);
-        return api.SendAsync<IReadOnlyList<BatchSummaryResponse>>(HttpMethod.Get, Path("batches") + query, cancellationToken: ct);
+        var query = PagedQuery.For(page, pageSize, ("status", status));
+        return api.SendAsync<AcademicPage<BatchSummaryResponse>>(HttpMethod.Get, Path("batches") + query, cancellationToken: ct);
     }
 
     public Task<AppResponse<BatchDetailResponse>> GetBatchAsync(Guid id, CancellationToken ct = default)
@@ -90,11 +91,11 @@ internal sealed class IntakeClient(IBackendApiClient api, IOptions<BackendApiSet
         return api.SendFileAsync(Path($"scripts/{scriptId:D}/pages/{page}/image"), unavailableMessage: Unavailable, cancellationToken: ct);
     }
 
-    public Task<AppResponse<IReadOnlyList<ExceptionQueueItemResponse>>> GetExceptionsAsync(Guid? batchId, string? status, CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<ExceptionQueueItemResponse>>> GetExceptionsAsync(Guid? batchId, string? status, int page, int pageSize, CancellationToken ct = default)
     {
-        var query = string.IsNullOrWhiteSpace(status) ? string.Empty : "?status=" + Uri.EscapeDataString(status);
+        var query = PagedQuery.For(page, pageSize, ("status", status));
         var path = batchId is { } id ? $"batches/{id:D}/exceptions" : "exceptions";
-        return api.SendAsync<IReadOnlyList<ExceptionQueueItemResponse>>(HttpMethod.Get, Path(path) + query, cancellationToken: ct);
+        return api.SendAsync<AcademicPage<ExceptionQueueItemResponse>>(HttpMethod.Get, Path(path) + query, cancellationToken: ct);
     }
 
     public Task<AppResponse<ScriptDetailResponse>> ResolveExceptionAsync(Guid exceptionId, ResolveExceptionRequest request, CancellationToken ct = default)

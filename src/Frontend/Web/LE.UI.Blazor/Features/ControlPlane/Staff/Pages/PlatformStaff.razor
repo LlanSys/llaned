@@ -41,6 +41,7 @@
                   Class="mb-3" />
     <div class="st-table-scroll">
         <MudTable Items="_items"
+                  RowsPerPage="Presentation.PageSize"
                   Loading="_loading"
                   Dense="true"
                   Hover="true"
@@ -82,15 +83,11 @@
                 <MudText>No matching platform accounts.</MudText>
             </NoRecordsContent>
             <PagerContent>
-                <div class="d-flex justify-space-between align-center pa-3">
-                    <MudText Typo="Typo.caption">@_total Records</MudText>
-                    <MudPagination Count="@Math.Max(1, (_total + 24) / 25)"
-                                   Selected="_page"
-                                   SelectedChanged="PageAsync"
-                                   ShowFirstButton="true"
-                                   ShowLastButton="true"
-                                   Size="Size.Small" />
-                </div>
+                <GlobalTablePager CurrentPage="_page"
+                                  TotalRecords="_total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="_loading"
+                                  PageChanged="PageAsync" />
             </PagerContent>
         </MudTable>
     </div>

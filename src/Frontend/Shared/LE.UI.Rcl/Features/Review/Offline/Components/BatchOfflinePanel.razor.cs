@@ -1,3 +1,4 @@
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Review.Batches.Dtos;
 using LE.SharedKernel.Features.Review.Offline.Dtos;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
@@ -52,21 +53,20 @@ public partial class BatchOfflinePanel
         }
 
         _loadedFor = Batch;
-        _copies = Batch.MyOfflineCopies > 0 ? await MyCopiesAsync(Batch.Summary.Id, current: true) : [];
+        _copies = Batch.MyOfflineCopies > 0 ? await MyCopiesAsync() : [];
     }
 
-    private async Task<IReadOnlyList<OfflineCheckoutResponse>> MyCopiesAsync(Guid? batchId, bool current)
+    /// <summary>The user's own copies of this batch that have not ended. Review managers see everyone's elsewhere.</summary>
+    private async Task<IReadOnlyList<OfflineCheckoutResponse>> MyCopiesAsync()
     {
-        var response = await Client.GetCheckoutsAsync(batchId, current);
-        var me = await Client.GetUserIdAsync();
+        var response = await Client.GetCheckoutsAsync(Batch.Summary.Id, current: true, mine: true, page: 1, ListPaging.MaxPageSize);
+        return response.Data?.Items ?? [];
+    }
 
-        if (!response.IsSuccess || response.Data is null || me is null)
-        {
-            return [];
-        }
-
-        // Review managers see everyone's copies; this panel is about the user's own.
-        return response.Data.Where(copy => string.Equals(copy.UserId, me, StringComparison.Ordinal)).ToList();
+    private async Task<bool> HasTakenOfflineAsync()
+    {
+        var response = await Client.GetCheckoutsAsync(null, current: false, mine: true, page: 1, pageSize: 1);
+        return response.Data is { TotalRecords: > 0 };
     }
 
     private async Task TakeAsync()
@@ -76,7 +76,7 @@ public partial class BatchOfflinePanel
         try
         {
             // Every copy the lecturer ever took followed the notice, so having one means it was accepted.
-            var showNotice = (await MyCopiesAsync(null, current: false)).Count == 0;
+            var showNotice = !await HasTakenOfflineAsync();
             var heldOn = OfflineWipeReports.Holding(_copies, Clock.GetUtcNow())?.DeviceLabel;
 
             while (true)
@@ -102,7 +102,7 @@ public partial class BatchOfflinePanel
                 // A copy appeared since the page loaded (taken in another tab or on another device): offer to replace it.
                 if (heldOn is null && OfflineWipeReports.IsHeldElsewhere(response))
                 {
-                    _copies = await MyCopiesAsync(Batch.Summary.Id, current: true);
+                    _copies = await MyCopiesAsync();
                     heldOn = OfflineWipeReports.Holding(_copies, Clock.GetUtcNow())?.DeviceLabel ?? "another device";
                     continue;
                 }
@@ -173,6 +173,6 @@ public partial class BatchOfflinePanel
         }
 
         Snackbar.Add("Copy revoked.", Severity.Success);
-        _copies = await MyCopiesAsync(Batch.Summary.Id, current: true);
+        _copies = await MyCopiesAsync();
     }
 }

@@ -1,3 +1,4 @@
+using LE.UI.Blazor.Features.Shared.BackendApi;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using LE.SharedKernel.Features.Shared.Dashboard;
@@ -17,15 +18,33 @@ public partial class TaskHistoryDialog : IDisposable
     private bool _disposed;
     private string? _message;
 
-    protected override async Task OnInitializedAsync()
+    private int _page = 1;
+    private int _total;
+
+    protected override System.Threading.Tasks.Task OnInitializedAsync()
     {
+        return LoadAsync();
+    }
+
+    private System.Threading.Tasks.Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
+    private async System.Threading.Tasks.Task LoadAsync()
+    {
+        _loading = true;
+
         try
         {
-            var response = await Api.SendAsync<IReadOnlyList<DashboardTaskHistoryResponse>>(HttpMethod.Get,
-                TaskApiRoutes.ForTask(Task, "history"), cancellationToken: _lifetime.Token);
+            var response = await Api.SendAsync<DashboardTaskHistoryPageResponse>(HttpMethod.Get,
+                TaskApiRoutes.ForTask(Task, "history") + PagedQuery.For(_page, Presentation.PageSize).Replace('?', '&'), cancellationToken: _lifetime.Token);
 
             if (_disposed) return;
-            _history = response.Data ?? [];
+            _history = response.Data?.Items ?? [];
+            _total = response.Data?.TotalRecords ?? 0;
+            _page = response.Data?.Page ?? 1;
 
             if (!response.IsSuccess) _message = UserMessageSanitizer.Normalize(response.Message, "Assignment history could not be loaded.");
         }

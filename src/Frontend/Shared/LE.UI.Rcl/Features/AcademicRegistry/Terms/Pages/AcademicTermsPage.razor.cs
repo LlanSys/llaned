@@ -57,6 +57,7 @@ public partial class AcademicTermsPage
     private async Task LoadAsync()
     {
         _loading = true;
+        _query.PageSize = Presentation.PageSize;
         var response = await Client.GetTermsAsync(_query);
         _loading = false;
 

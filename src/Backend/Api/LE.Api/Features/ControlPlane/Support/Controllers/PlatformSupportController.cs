@@ -1,3 +1,4 @@
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.ControlPlane;
 using Asp.Versioning;
 using MediatR;
@@ -15,10 +16,18 @@ public sealed class PlatformSupportController(ISender sender) : BaseController
 {
     [HttpGet("{id:guid}/audit")]
     [RequirePermission(PlatformPermissions.ViewSupport)]
-    public async Task<IActionResult> Audit(Guid id, CancellationToken ct) => HandleResponse(await sender.Send(new GetSupportAuditQuery(id, true), ct).ConfigureAwait(false));
+    public async Task<IActionResult> Audit(Guid id, CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
+    {
+        return HandleResponse(await sender.Send(new GetSupportAuditQuery(id, true, page, pageSize), ct).ConfigureAwait(false));
+    }
+
     [HttpGet]
     [RequirePermission(PlatformPermissions.ViewSupport)]
-    public async Task<IActionResult> List(CancellationToken ct) => HandleResponse(await sender.Send(new GetSupportGrantsQuery(true), ct).ConfigureAwait(false));
+    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
+    {
+        return HandleResponse(await sender.Send(new GetSupportGrantsQuery(true, page, pageSize), ct).ConfigureAwait(false));
+    }
+
     [HttpPost]
     [RequirePermission(PlatformPermissions.ManageSupport)]
     public async Task<IActionResult> CreateRequest(SupportRequest request, CancellationToken ct) => HandleResponse(await sender.Send(new SupportCommand("request", null, request), ct).ConfigureAwait(false));

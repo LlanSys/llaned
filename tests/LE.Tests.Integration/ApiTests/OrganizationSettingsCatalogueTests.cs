@@ -51,12 +51,12 @@ public sealed class OrganizationSettingsCatalogueTests(LlanEdWebApplicationFacto
         Assert.Null(reset.Revision);
         (await Save(a, OrganizationSettingCatalog.TimeZone, "Europe/London")).EnsureSuccessStatusCode();
         Assert.Equal("America/New_York", (await Catalogue(b)).Single(item => item.Definition.Key == OrganizationSettingCatalog.TimeZone).Value);
-        var history = await a.GetFromJsonAsync<AppResponse<IReadOnlyList<OrgSettingChangeResponse>>>(Root + "/history");
-        Assert.Equal(3, history!.Data!.Count);
-        Assert.Single(history.Data.Where(change => change.Reset));
-        Assert.All(history.Data, change => Assert.Equal("settings-test-actor", change.ActorId));
-        var bhistory = await b.GetFromJsonAsync<AppResponse<IReadOnlyList<OrgSettingChangeResponse>>>(Root + "/history");
-        Assert.Single(bhistory!.Data!);
+        var history = await a.GetFromJsonAsync<AppResponse<OrgSettingChangePageResponse>>(Root + "/history");
+        Assert.Equal(3, history!.Data!.TotalRecords);
+        Assert.Single(history.Data.Items.Where(change => change.Reset));
+        Assert.All(history.Data.Items, change => Assert.Equal("settings-test-actor", change.ActorId));
+        var bhistory = await b.GetFromJsonAsync<AppResponse<OrgSettingChangePageResponse>>(Root + "/history");
+        Assert.Single(bhistory!.Data!.Items);
     }
 
     [Fact]

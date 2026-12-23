@@ -3,6 +3,7 @@ using LE.Api.Common.Authorization;
 using LE.Api.Common.Controllers;
 using LE.Api.Features.Grading.Common;
 using LE.Application.Features.Grading.Runs;
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Grading;
 using LE.SharedKernel.Features.Grading.Runs.Dtos;
 using MediatR;
@@ -21,9 +22,11 @@ public sealed class GradingRunsController(ISender sender) : BaseController
 {
     [HttpGet]
     [RequirePermission(GradingAccess.View)]
-    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] string? status = null)
+    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] string? status = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetMyGradingRunsQuery(GradingClaims.Actor(User), status), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetMyGradingRunsQuery(GradingClaims.Actor(User), status, page, pageSize), ct)
+            .ConfigureAwait(false));
     }
 
     [HttpGet("batches")]

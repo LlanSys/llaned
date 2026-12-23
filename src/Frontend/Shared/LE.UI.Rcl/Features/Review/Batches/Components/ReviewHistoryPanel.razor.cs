@@ -45,7 +45,7 @@ public partial class ReviewHistoryPanel
     private async Task LoadAsync(int page)
     {
         _loading = true;
-        var response = await Client.GetHistoryAsync(Batch.Summary.Id, page, ReviewUi.PageSize);
+        var response = await Client.GetHistoryAsync(Batch.Summary.Id, page, Presentation.PageSize);
         _loading = false;
 
         if (!response.IsSuccess || response.Data is null)

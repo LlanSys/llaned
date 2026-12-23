@@ -132,7 +132,7 @@ For list screens and searchable APIs:
 - Avoid N+1 query patterns. Do not run repository, `UserManager`, or lookup calls per row in a result loop; batch identifiers and map results in memory.
 - Use `AsNoTracking` for read-only queries and tracked queries only when the entity will be mutated in the same unit of work.
 
-The account administration list is the current UI/API reference flow for search, filters, pagination, table actions, dialogs, and confirmation flows.
+The rule for every listing (server paging, 25 rows by default, shared pagers) is in `AGENTS.md`. The account administration list is the current UI/API reference flow for search, filters, pagination, table actions, dialogs, and confirmation flows.
 
 ---
 

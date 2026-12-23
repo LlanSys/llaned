@@ -6,6 +6,7 @@ using LE.Api.Features.Intake.Scripts.Dtos;
 using LE.Application.Features.Intake.Batches;
 using LE.Application.Features.Intake.Exceptions;
 using LE.Application.Features.Intake.Scripts;
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Intake;
 using LE.SharedKernel.Features.Intake.Batches.Dtos;
 using MediatR;
@@ -27,9 +28,11 @@ public sealed class IntakeBatchesController(ISender sender) : BaseController
 
     [HttpGet]
     [RequirePermission(IntakeAccess.View)]
-    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] string? status = null)
+    public async Task<IActionResult> List(CancellationToken ct, [FromQuery] string? status = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetMyBatchesQuery(IntakeClaims.Actor(User), status), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetMyBatchesQuery(IntakeClaims.Actor(User), status, page, pageSize), ct)
+            .ConfigureAwait(false));
     }
 
     [HttpGet("exams")]
@@ -96,8 +99,10 @@ public sealed class IntakeBatchesController(ISender sender) : BaseController
 
     [HttpGet("{id:guid}/exceptions")]
     [RequirePermission(IntakeAccess.View)]
-    public async Task<IActionResult> Exceptions(Guid id, CancellationToken ct, [FromQuery] string? status = null)
+    public async Task<IActionResult> Exceptions(Guid id, CancellationToken ct, [FromQuery] string? status = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetExceptionQueueQuery(IntakeClaims.Actor(User), id, status), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetExceptionQueueQuery(IntakeClaims.Actor(User), id, status, page, pageSize), ct)
+            .ConfigureAwait(false));
     }
 }

@@ -62,13 +62,13 @@ internal sealed class PaymentCheckoutService(
             cancellationToken: cancellationToken);
     }
 
-    public Task<AppResponse<PaymentHistoryResponse>> GetHistoryAsync(
+    public Task<AppResponse<PagedResponse<PaymentHistoryItemResponse, Guid>>> GetHistoryAsync(
         PaymentHistoryFilterRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return apiClient.SendAsync<PaymentHistoryResponse>(
+        return apiClient.SendAsync<PagedResponse<PaymentHistoryItemResponse, Guid>>(
             HttpMethod.Get,
             EndpointFormatter.Format(
                 _apiSettings.Endpoints.Shared.Payments.History,

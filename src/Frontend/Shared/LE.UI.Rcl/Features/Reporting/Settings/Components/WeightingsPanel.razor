@@ -45,35 +45,38 @@
                Disabled="@(Busy || _courseId is null)"
                OnClick="SaveCourseAsync">Save</MudButton>
 </div>
-<div class="st-table-scroll">
-    <MudTable Items="Settings.Weightings"
-              Dense="true"
-              Elevation="0"
-              Breakpoint="Breakpoint.None">
-        <HeaderContent>
-            <MudTh>Course</MudTh>
-            <MudTh>CAT</MudTh>
-            <MudTh>Exam</MudTh>
-            <MudTh Class="st-actions-column">Actions</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>@context.Label</MudTd>
-            <MudTd>@context.CatPercent%</MudTd>
-            <MudTd>@(100 - context.CatPercent)%</MudTd>
-            <MudTd Class="st-actions-column">
-                <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                               Size="Size.Small"
-                               Color="Color.Error"
-                               title="Remove"
-                               Disabled="Busy"
-                               OnClick="@(() => Removed.InvokeAsync(context.Id))" />
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText Class="pa-3">Every course uses the weights above.</MudText>
-        </NoRecordsContent>
-    </MudTable>
-</div>
+<AcademicPagedList Items="Settings.Weightings"
+                   Context="rows">
+    <div class="st-table-scroll">
+        <MudTable Items="rows"
+                  Dense="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Course</MudTh>
+                <MudTh>CAT</MudTh>
+                <MudTh>Exam</MudTh>
+                <MudTh Class="st-actions-column">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Label</MudTd>
+                <MudTd>@context.CatPercent%</MudTd>
+                <MudTd>@(100 - context.CatPercent)%</MudTd>
+                <MudTd Class="st-actions-column">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Size="Size.Small"
+                                   Color="Color.Error"
+                                   title="Remove"
+                                   Disabled="Busy"
+                                   OnClick="@(() => Removed.InvokeAsync(context.Id))" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-3">Every course uses the weights above.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+</AcademicPagedList>
 
 @code {
     private ReportingSettingsResponse? _shown;

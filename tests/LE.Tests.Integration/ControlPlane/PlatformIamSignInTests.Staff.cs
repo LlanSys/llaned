@@ -113,10 +113,10 @@ public sealed partial class PlatformIamSignInTests
             "Stale edit"
         ));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, stale.StatusCode);
-        var history = await manager.GetFromJsonAsync<AppResponse<PlatformStaffAuditResponse[]>>($"/api/v1/control-plane/staff/{current.UserId}/history");
-        Assert.Equal(3, history!.Data!.Length);
-        Assert.All(history.Data, h => Assert.Equal(identity.UserId, h.ActorId));
-        Assert.Contains(history.Data, h => h.Action == "AccessChanged" && !h.CurrentActive);
+        var history = await manager.GetFromJsonAsync<AppResponse<PlatformStaffAuditPageResponse>>($"/api/v1/control-plane/staff/{current.UserId}/history");
+        Assert.Equal(3, history!.Data!.TotalRecords);
+        Assert.All(history.Data.Items, h => Assert.Equal(identity.UserId, h.ActorId));
+        Assert.Contains(history.Data.Items, h => h.Action == "AccessChanged" && !h.CurrentActive);
         await using (var scope = app.Services.CreateAsyncScope())
         {
             scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = Tenant.PlatformTenantId;

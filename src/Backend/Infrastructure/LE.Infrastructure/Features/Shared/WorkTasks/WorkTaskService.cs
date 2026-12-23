@@ -140,18 +140,24 @@ internal sealed partial class WorkTaskService(IControlPlaneUnitOfWork unit, Work
         return AppResponses.Success(await eligibility.FindAsync(DashboardTaskCatalog.Definitions[key.Kind], null, search, cancellationToken).ConfigureAwait(false));
     }
 
-    public async Task<AppResponse<IReadOnlyList<DashboardTaskHistoryResponse>>> HistoryAsync(DashboardTaskKey key, CancellationToken cancellationToken)
+    public async Task<AppResponse<DashboardTaskHistoryPageResponse>> HistoryAsync(DashboardTaskKey key, int page, int pageSize,
+        CancellationToken cancellationToken)
     {
         var record = await Records(key).AsNoTracking().SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
         if (record is null)
         {
             if (!await Source(key, clock.GetUtcNow()).AnyAsync(cancellationToken).ConfigureAwait(false))
-                return AppResponses.NotFound<IReadOnlyList<DashboardTaskHistoryResponse>>("This task is unavailable.");
-            return AppResponses.Success<IReadOnlyList<DashboardTaskHistoryResponse>>([]);
+                return AppResponses.NotFound<DashboardTaskHistoryPageResponse>("This task is unavailable.");
+            var empty = ListPaging.Resolve(page, pageSize, 0);
+            return AppResponses.Success(new DashboardTaskHistoryPageResponse([], 0, empty.Page, empty.PageSize));
         }
-        var events = await unit.TaskAssignmentEvents.FindAll().AsNoTracking().Where(item => item.AssignmentId == record.Id)
-            .OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id).Take(100)
+
+        var history = unit.TaskAssignmentEvents.FindAll().AsNoTracking().Where(item => item.AssignmentId == record.Id);
+        var total = await history.CountAsync(cancellationToken).ConfigureAwait(false);
+        var position = ListPaging.Resolve(page, pageSize, total);
+        var events = await history.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
+            .Skip(position.Skip).Take(position.PageSize)
             .ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
         var ids = events.SelectMany(item => new[] { item.ActorId, item.PreviousAssigneeUserId, item.AssigneeUserId })
@@ -159,8 +165,9 @@ internal sealed partial class WorkTaskService(IControlPlaneUnitOfWork unit, Work
 
         var names = await NamesAsync(ids, cancellationToken).ConfigureAwait(false);
         string? Name(string? id) => id is null ? null : id == ICurrentActorProvider.SystemActor ? "System" : names.GetValueOrDefault(id, "Unavailable account");
-        return AppResponses.Success<IReadOnlyList<DashboardTaskHistoryResponse>>(events.Select(item => new DashboardTaskHistoryResponse(
-            item.Action, Name(item.ActorId)!, Name(item.PreviousAssigneeUserId), Name(item.AssigneeUserId), item.CreatedAt)).ToArray());
+        return AppResponses.Success(new DashboardTaskHistoryPageResponse(events.Select(item => new DashboardTaskHistoryResponse(
+            item.Action, Name(item.ActorId)!, Name(item.PreviousAssigneeUserId), Name(item.AssigneeUserId), item.CreatedAt)).ToArray(),
+            total, position.Page, position.PageSize));
     }
 
     public async Task<Guid?> ReconcileAsync(string kind, Guid? after, CancellationToken cancellationToken)

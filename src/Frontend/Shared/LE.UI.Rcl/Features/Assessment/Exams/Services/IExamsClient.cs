@@ -1,4 +1,5 @@
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Assessment.Exams.Dtos;
 using LE.SharedKernel.Features.Assessment.Questions.Dtos;
 using LE.SharedKernel.Features.Assessment.Schemes.Dtos;
@@ -8,7 +9,7 @@ namespace LE.UI.Rcl.Features.Assessment.Exams.Services;
 
 public interface IExamsClient
 {
-    Task<AppResponse<IReadOnlyList<ExamSummaryResponse>>> GetExamsAsync(string? status, CancellationToken ct = default);
+    Task<AppResponse<AcademicPage<ExamSummaryResponse>>> GetExamsAsync(string? status, int page, int pageSize, CancellationToken ct = default);
 
     Task<AppResponse<ExamDetailResponse>> GetExamAsync(Guid id, CancellationToken ct = default);
 

@@ -200,13 +200,13 @@
                                               Variant="Variant.Outlined"
                                               Immediate="false"
                                               DebounceInterval="400"
-                                              OnDebounceIntervalElapsed="LoadHistoryAsync" />
+                                              OnDebounceIntervalElapsed="ApplyHistoryFiltersAsync" />
                             </div>
 
                             <div style="width: 200px;">
                                 <MudSelect T="string"
                                            Value="_historyProvider"
-                                           ValueChanged="@(async v => { _historyProvider = v; await LoadHistoryAsync(); })"
+                                           ValueChanged="@(async v => { _historyProvider = v; await ApplyHistoryFiltersAsync(); })"
                                            Placeholder="Provider"
                                            Variant="Variant.Outlined"
                                            Margin="Margin.Dense"
@@ -221,7 +221,7 @@
                             <div style="width: 160px;">
                                 <MudSelect T="string"
                                            Value="_historyStatus"
-                                           ValueChanged="@(async v => { _historyStatus = v; await LoadHistoryAsync(); })"
+                                           ValueChanged="@(async v => { _historyStatus = v; await ApplyHistoryFiltersAsync(); })"
                                            Placeholder="Status"
                                            Variant="Variant.Outlined"
                                            Margin="Margin.Dense"
@@ -242,7 +242,7 @@
                                                  HideSpinButtons="true"
                                                  Immediate="false"
                                                  DebounceInterval="400"
-                                                 OnDebounceIntervalElapsed="LoadHistoryAsync" />
+                                                 OnDebounceIntervalElapsed="ApplyHistoryFiltersAsync" />
                             </div>
                             <div style="width: 100px;">
                                 <MudNumericField T="decimal?"
@@ -253,7 +253,7 @@
                                                  HideSpinButtons="true"
                                                  Immediate="false"
                                                  DebounceInterval="400"
-                                                 OnDebounceIntervalElapsed="LoadHistoryAsync" />
+                                                 OnDebounceIntervalElapsed="ApplyHistoryFiltersAsync" />
                             </div>
                             <div style="width: 100px;">
                                 <MudNumericField T="decimal?"
@@ -264,14 +264,14 @@
                                                  HideSpinButtons="true"
                                                  Immediate="false"
                                                  DebounceInterval="400"
-                                                 OnDebounceIntervalElapsed="LoadHistoryAsync" />
+                                                 OnDebounceIntervalElapsed="ApplyHistoryFiltersAsync" />
                             </div>
 
                             <div style="width: 190px;">
                                 <MudDatePicker Date="_historyStartDate"
                                                Culture="@Presentation.Culture"
                                                DateFormat="@Presentation.PickerDateFormat"
-                                               DateChanged="@(async d => { _historyStartDate = d; await LoadHistoryAsync(); })"
+                                               DateChanged="@(async d => { _historyStartDate = d; await ApplyHistoryFiltersAsync(); })"
                                                Placeholder="Start Date"
                                                Margin="Margin.Dense"
                                                Variant="Variant.Outlined"
@@ -281,7 +281,7 @@
                                 <MudDatePicker Date="_historyEndDate"
                                                Culture="@Presentation.Culture"
                                                DateFormat="@Presentation.PickerDateFormat"
-                                               DateChanged="@(async d => { _historyEndDate = d; await LoadHistoryAsync(); })"
+                                               DateChanged="@(async d => { _historyEndDate = d; await ApplyHistoryFiltersAsync(); })"
                                                Placeholder="End Date"
                                                Margin="Margin.Dense"
                                                Variant="Variant.Outlined"
@@ -300,18 +300,17 @@
                                 <MudButton Variant="Variant.Outlined"
                                            Size="Size.Small"
                                            StartIcon="@Icons.Material.Filled.Refresh"
-                                           OnClick="LoadHistoryAsync">Refresh</MudButton>
+                                           OnClick="ApplyHistoryFiltersAsync">Refresh</MudButton>
                             </div>
                         </div>
 
                         <div class="st-table-scroll">
-                            <MudTable @ref="_table"
-                                      Items="_historyItems"
+                            <MudTable Items="_historyItems"
+                                      RowsPerPage="Presentation.PageSize"
                                       Dense="true"
                                       Hover="true"
                                       Breakpoint="Breakpoint.Sm"
                                       Loading="_isLoadingHistory"
-                                      RowsPerPage="Presentation.PageSize"
                                       FixedHeader="true"
                                       Height="calc(100vh - 25rem)"
                                       Class="mt-3">
@@ -340,13 +339,14 @@
                                               Dense="true">No records found.</MudAlert>
                                 </NoRecordsContent>
                                 <PagerContent>
-                                    <GlobalTablePager CurrentPage="(_table?.CurrentPage ?? 0) + 1"
-                                                      TotalRecords="_table?.GetFilteredItemsCount() ?? 0"
-                                                      PageSize="_table?.RowsPerPage ?? Presentation.PageSize"
-                                                      OnFirstPage="@(() => _table?.NavigateTo(0))"
-                                                      OnPreviousPage="@(() => _table?.NavigateTo((_table?.CurrentPage ?? 1) - 1))"
-                                                      OnNextPage="@(() => _table?.NavigateTo((_table?.CurrentPage ?? 0) + 1))"
-                                                      OnLastPage="@(() => _table?.NavigateTo(Page.Last))" />
+                                    <GlobalTablePager CurrentPage="_historyPage"
+                                                      TotalRecords="_historyTotal"
+                                                      PageSize="Presentation.PageSize"
+                                                      IsLoading="_isLoadingHistory"
+                                                      OnFirstPage="ApplyHistoryFiltersAsync"
+                                                      OnPreviousPage="PreviousHistoryPageAsync"
+                                                      OnNextPage="NextHistoryPageAsync"
+                                                      OnLastPage="LastHistoryPageAsync" />
                                 </PagerContent>
                             </MudTable>
                         </div>
@@ -509,9 +509,13 @@
     private string? _phoneNumber;
 
     // History State
-    private MudTable<PaymentHistoryItemResponse>? _table;
+    /// <summary>The cursor that opens each page reached so far. The first page has none.</summary>
+    private readonly List<Guid?> _historyCursors = [null];
+    private IReadOnlyList<PaymentHistoryItemResponse> _historyItems = [];
+    private int _historyPage = 1;
+    private int _historyTotal;
+    private int _historyLoad;
     private bool _isLoadingHistory;
-    private List<PaymentHistoryItemResponse> _historyItems = [];
 
     // History Filters State
     private string? _historySearchTerm;
@@ -543,7 +547,31 @@
         _historyStartDate = null;
         _historyEndDate = null;
         _historyStatus = null;
-        await LoadHistoryAsync();
+        await ApplyHistoryFiltersAsync();
+    }
+
+    private Task ApplyHistoryFiltersAsync()
+    {
+        _historyCursors.RemoveRange(1, _historyCursors.Count - 1);
+        return LoadHistoryAsync(1);
+    }
+
+    private Task PreviousHistoryPageAsync()
+    {
+        return LoadHistoryAsync(_historyPage - 1);
+    }
+
+    private Task NextHistoryPageAsync()
+    {
+        return LoadHistoryAsync(_historyPage + 1);
+    }
+
+    private async Task LastHistoryPageAsync()
+    {
+        // Cursor paging cannot jump to the end, so step forward until a page has no next one.
+        while (_historyCursors.Count > _historyPage && await LoadHistoryAsync(_historyPage + 1))
+        {
+        }
     }
 
     // Status State
@@ -622,16 +650,24 @@
         _activeTab = index;
         if (index == 1 && _historyItems.Count == 0)
         {
-            await LoadHistoryAsync();
+            await LoadHistoryAsync(1);
         }
     }
 
-    private async Task LoadHistoryAsync()
+    /// <returns>Whether the page was loaded and is now the one shown.</returns>
+    private async Task<bool> LoadHistoryAsync(int page)
     {
+        if (page < 1 || page > _historyCursors.Count)
+        {
+            return false;
+        }
+
+        var load = ++_historyLoad;
         _isLoadingHistory = true;
         var request = new PaymentHistoryFilterRequest
         {
-            PageSize = 100,
+            Cursor = _historyCursors[page - 1],
+            PageSize = Presentation.PageSize,
             SearchTerm = _historySearchTerm,
             Provider = _historyProvider,
             ExactAmount = _historyExactAmount,
@@ -642,15 +678,32 @@
             Status = _historyStatus
         };
         var response = await PaymentCheckoutService.GetHistoryAsync(request);
-        if (response.IsSuccess && response.Data != null)
+
+        // A slower answer to older filters must not replace a newer one.
+        if (load != _historyLoad)
         {
-            _historyItems = response.Data.Items.ToList();
+            return false;
         }
-        else
+
+        _isLoadingHistory = false;
+
+        if (!response.IsSuccess || response.Data is null)
         {
             Snackbar.Add("Could not load payment history.", Severity.Error);
+            return false;
         }
-        _isLoadingHistory = false;
+
+        _historyItems = response.Data.Items;
+        _historyTotal = response.Data.TotalRecords;
+        _historyPage = page;
+        _historyCursors.RemoveRange(page, _historyCursors.Count - page);
+
+        if (response.Data.HasNextPage)
+        {
+            _historyCursors.Add(response.Data.NextCursor);
+        }
+
+        return true;
     }
 
     private async Task StartCheckoutAsync()

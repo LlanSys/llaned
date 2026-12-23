@@ -64,9 +64,9 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.UnprocessableEntity,
             (await lead.PutAsJsonAsync($"{Root}/{Id(exam)}/scheme", Scheme(published, "A"))).StatusCode);
 
-        var mine = await SendAsync<IReadOnlyList<ExamSummaryResponse>>(moderator, HttpMethod.Get, "?status=Published", null);
+        var mine = (await SendAsync<AcademicPage<ExamSummaryResponse>>(moderator, HttpMethod.Get, "?status=Published", null)).Items;
         Assert.Equal(Id(exam), Assert.Single(mine).Id);
-        Assert.Empty(await SendAsync<IReadOnlyList<ExamSummaryResponse>>(moderator, HttpMethod.Get, "?status=Draft", null));
+        Assert.Empty((await SendAsync<AcademicPage<ExamSummaryResponse>>(moderator, HttpMethod.Get, "?status=Draft", null)).Items);
     }
 
     [Fact]
@@ -119,6 +119,26 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task ExamListPagesOnlyTheExamsTheUserCanSee()
+    {
+        var tenant = await RegisterAsync();
+        var offeringId = await SeedOfferingAsync(tenant);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var stranger = Client(tenant, TestStaff.Id(tenant, "stranger"), Lecturer);
+        var older = await NewExamAsync(lead, offeringId);
+        var newer = await NewExamAsync(lead, offeringId);
+
+        var first = await SendAsync<AcademicPage<ExamSummaryResponse>>(lead, HttpMethod.Get, "?page=1&pageSize=1", null);
+        var second = await SendAsync<AcademicPage<ExamSummaryResponse>>(lead, HttpMethod.Get, "?page=2&pageSize=1", null);
+        var beyond = await SendAsync<AcademicPage<ExamSummaryResponse>>(lead, HttpMethod.Get, "?page=9&pageSize=1", null);
+
+        Assert.Equal(Id(newer), Assert.Single(first.Items).Id);
+        Assert.Equal(Id(older), Assert.Single(second.Items).Id);
+        Assert.Equal((2, 2, Id(older)), (beyond.TotalRecords, beyond.Page, Assert.Single(beyond.Items).Id));
+        Assert.Equal(0, (await SendAsync<AcademicPage<ExamSummaryResponse>>(stranger, HttpMethod.Get, "?page=1&pageSize=1", null)).TotalRecords);
+    }
+
+    [Fact]
     public async Task UnassignedUsersAndOtherTenantsCannotReachExams()
     {
         var tenant = await RegisterAsync();
@@ -129,7 +149,7 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
 
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostAsJsonAsync(Root, NewExam(offeringId))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{Root}/{Id(exam)}")).StatusCode);
-        Assert.Empty(await SendAsync<IReadOnlyList<ExamSummaryResponse>>(stranger, HttpMethod.Get, string.Empty, null));
+        Assert.Empty((await SendAsync<AcademicPage<ExamSummaryResponse>>(stranger, HttpMethod.Get, string.Empty, null)).Items);
 
         using var viewer = Client(tenant, TestStaff.Id(tenant, "lead-1"), AssessmentAccess.View);
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PostAsJsonAsync(Root, NewExam(offeringId))).StatusCode);
@@ -137,7 +157,7 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
         var other = await RegisterAsync();
         using var outsider = Client(other, TestStaff.Id(tenant, "lead-1"), Everything);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{Root}/{Id(exam)}")).StatusCode);
-        Assert.Empty(await SendAsync<IReadOnlyList<ExamSummaryResponse>>(outsider, HttpMethod.Get, string.Empty, null));
+        Assert.Empty((await SendAsync<AcademicPage<ExamSummaryResponse>>(outsider, HttpMethod.Get, string.Empty, null)).Items);
 
         var withoutModule = Guid.CreateVersion7();
         await factory.RegisterTenantAsync(withoutModule, AcademicRegistryAccess.ModuleKey);

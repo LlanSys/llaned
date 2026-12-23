@@ -60,7 +60,7 @@ internal sealed partial class KycRetentionService(IControlPlaneUnitOfWork unit, 
     {
         var selected = await unit.KycRetentionPolicySelection.FindAll().SingleAsync(cancellationToken).ConfigureAwait(false);
         var policies = await unit.KycRetentionPolicies.FindAll().OrderByDescending(x => x.Id == selected.PolicyId)
-            .ThenByDescending(x => x.PublishedAt).Take(100).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+            .ThenByDescending(x => x.PublishedAt).ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<KycRetentionPolicyResponse> result = policies.Select(x => new KycRetentionPolicyResponse(x.Id, x.Name,
             x.ApprovedMonths, x.ClosedDays, x.InactiveDays, x.RecoveryDays, x.OrphanDays, x.HoldReviewDays,

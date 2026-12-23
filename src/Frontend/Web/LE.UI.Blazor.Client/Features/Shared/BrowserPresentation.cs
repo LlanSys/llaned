@@ -1,4 +1,5 @@
 using System.Globalization;
+using LE.SharedKernel.Dtos.Common;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 
 namespace LE.UI.Blazor.Client.Features.Shared;
@@ -15,6 +16,8 @@ internal sealed class BrowserPresentation : IAcademicPresentation
     public CultureInfo Culture => CultureInfo.GetCultureInfo("en-GB");
 
     public string PickerDateFormat => "dd/MM/yyyy";
+
+    public int PageSize => ListPaging.DefaultPageSize;
 
     public string TimeZoneLabel => TimeZoneInfo.Local.Id;
 

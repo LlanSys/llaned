@@ -47,7 +47,7 @@
                                    Label="Show Ended Copies" />
                     </div>
                     <div class="st-table-scroll">
-                        <MudTable Items="CopyPage"
+                        <MudTable Items="_copies"
                                   Dense="true"
                                   Elevation="0"
                                   Loading="_busy"
@@ -102,9 +102,9 @@
                         </MudTable>
                     </div>
                     <AcademicPager Page="_copyPage"
-                                   PageSize="ReviewUi.PageSize"
-                                   TotalRecords="_copies.Count"
-                                   PageChanged="@(page => _copyPage = page)" />
+                                   PageSize="Presentation.PageSize"
+                                   TotalRecords="_copyTotal"
+                                   PageChanged="CopyPageAsync" />
                 </MudTabPanel>
                 <MudTabPanel Text="Blocked Lecturers">
                     @if (_blocking)
@@ -135,38 +135,41 @@
                             </div>
                         </MudPaper>
                     }
-                    <div class="st-table-scroll">
-                        <MudTable Items="_blocks"
-                                  Dense="true"
-                                  Elevation="0"
-                                  Loading="_busy"
-                                  Breakpoint="Breakpoint.None">
-                            <HeaderContent>
-                                <MudTh>Lecturer</MudTh>
-                                <MudTh>Blocked</MudTh>
-                                <MudTh>By</MudTh>
-                                <MudTh>Reason</MudTh>
-                                <MudTh Class="st-actions-column">Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd>@Name(context.UserId)</MudTd>
-                                <MudTd>@Presentation.FormatInstant(context.BlockedAt)</MudTd>
-                                <MudTd>@Name(context.BlockedBy)</MudTd>
-                                <MudTd>@context.Reason</MudTd>
-                                <MudTd Class="st-actions-column">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                   Size="Size.Small"
-                                                   Color="Color.Error"
-                                                   title="Unblock"
-                                                   Disabled="_busy"
-                                                   OnClick="@(() => UnblockAsync(context))" />
-                                </MudTd>
-                            </RowTemplate>
-                            <NoRecordsContent>
-                                <MudText Class="pa-3">No lecturers are blocked from offline marking.</MudText>
-                            </NoRecordsContent>
-                        </MudTable>
-                    </div>
+                    <AcademicPagedList Items="_blocks"
+                                       Context="rows">
+                        <div class="st-table-scroll">
+                            <MudTable Items="rows"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Loading="_busy"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Lecturer</MudTh>
+                                    <MudTh>Blocked</MudTh>
+                                    <MudTh>By</MudTh>
+                                    <MudTh>Reason</MudTh>
+                                    <MudTh Class="st-actions-column">Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd>@Name(context.UserId)</MudTd>
+                                    <MudTd>@Presentation.FormatInstant(context.BlockedAt)</MudTd>
+                                    <MudTd>@Name(context.BlockedBy)</MudTd>
+                                    <MudTd>@context.Reason</MudTd>
+                                    <MudTd Class="st-actions-column">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Size="Size.Small"
+                                                       Color="Color.Error"
+                                                       title="Unblock"
+                                                       Disabled="_busy"
+                                                       OnClick="@(() => UnblockAsync(context))" />
+                                    </MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Class="pa-3">No lecturers are blocked from offline marking.</MudText>
+                                </NoRecordsContent>
+                            </MudTable>
+                        </div>
+                    </AcademicPagedList>
                 </MudTabPanel>
             </MudTabs>
         }

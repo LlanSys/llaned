@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.Grading.Runs.Dtos;
@@ -122,8 +123,8 @@ public sealed partial class ReviewApiTests
         var laterId = await UploadBatchAsync(tenant, examId, skip: 2, scripts: 1);
         await GradeAllAsync(tenant);
         await DeleteReviewAsync(laterId);
-        Assert.Contains(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null), run => run.BatchId == laterId);
-        Assert.Empty(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(second, HttpMethod.Get, "/api/v1/grading/runs", null));
+        Assert.Contains((await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null)).Items, run => run.BatchId == laterId);
+        Assert.Empty((await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(second, HttpMethod.Get, "/api/v1/grading/runs", null)).Items);
         var later = await BatchAsync(second, laterId);
         Assert.Equal(("All", true), (later.SecondMarking!.Scope, later.SecondMarking.MarksHidden));
         Assert.Equal(TestStaff.Id(tenant, "second-1"), later.SecondMarking.SecondMarkerId);
@@ -160,10 +161,10 @@ public sealed partial class ReviewApiTests
         await AssertStatusAsync(HttpStatusCode.Forbidden, second, HttpMethod.Put, AnswerPath(script, "2"), new SaveAnswerRequest { Mark = 7m, RowVersion = script.RowVersion });
         await AssertStatusAsync(HttpStatusCode.Forbidden, second, HttpMethod.Post, $"/batches/{id}/approve-unflagged", null);
 
-        var run = Assert.Single(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null));
+        var run = Assert.Single((await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null)).Items);
         var grade = (await SendToAsync<GradingRunDetailResponse>(lead, HttpMethod.Get, $"/api/v1/grading/runs/{run.Id}", null)).Scripts[0];
         await SendToAsync<ScriptGradeDetailResponse>(lead, HttpMethod.Get, $"/api/v1/grading/scripts/{grade.Id}", null);
-        Assert.Empty(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(second, HttpMethod.Get, "/api/v1/grading/runs", null));
+        Assert.Empty((await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(second, HttpMethod.Get, "/api/v1/grading/runs", null)).Items);
         Assert.Equal(HttpStatusCode.Forbidden, (await second.GetAsync($"/api/v1/grading/runs/{run.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await second.GetAsync($"/api/v1/grading/scripts/{grade.Id}")).StatusCode);
     }
