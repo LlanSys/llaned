@@ -298,9 +298,12 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         using var student = Student(tenant, students["REV/001"]);
         var original = PlainPdf("First answers");
 
+        // Made once: a generated PDF holds its creation time, so making it again can give a different file.
+        var replacement = PlainPdf("Second thoughts");
+
         await UploadAsync(student, window.Summary.Id, original, "first.pdf");
-        await UploadAsync(student, window.Summary.Id, PlainPdf("Second thoughts"), "second.pdf");
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await PostFileAsync(student, window.Summary.Id, PlainPdf("Second thoughts"), "same.pdf")).StatusCode);
+        await UploadAsync(student, window.Summary.Id, replacement, "second.pdf");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await PostFileAsync(student, window.Summary.Id, replacement, "same.pdf")).StatusCode);
 
         var reverted = await UploadAsync(student, window.Summary.Id, original, "first-again.pdf");
         var detail = await GetAsync<StudentWindowDetailResponse>(student, $"{StudentRoot}/{window.Summary.Id}");
