@@ -32,7 +32,7 @@ internal sealed class ReviewModerationHandler(
 {
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(SubmitBatchCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Mark, "Sent for moderation.", async (loaded, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Mark, SentMessage, async (loaded, now) =>
         {
             // Scripts that arrived since the lecturer looked must be reviewed first.
             var review = await ReviewSync.EnsureAsync(unit, sender, loaded.BatchId, cancellationToken).ConfigureAwait(false) ?? loaded;
@@ -44,14 +44,20 @@ internal sealed class ReviewModerationHandler(
             }
 
             var scripts = await unit.Scripts.LoadForBatchAsync(review.Id, cancellationToken).ConfigureAwait(false);
-            review.Submit(request.Actor.UserId, scripts, configuration.PassMarkPercent, random.Next, now);
+            var markings = await unit.SecondMarkings.LoadForBatchAsync(review.Id, cancellationToken).ConfigureAwait(false);
+
+            foreach (var added in review.Submit(request.Actor.UserId, scripts, configuration.PassMarkPercent, random.Next, now, markings))
+            {
+                await unit.SecondMarkings.CreateAsync(added, cancellationToken).ConfigureAwait(false);
+            }
+
             return review;
         }, cancellationToken);
     }
 
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(AddToSampleCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, "Added to the sample.", async (review, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, _ => "Added to the sample.", async (review, now) =>
         {
             var script = await ScriptAsync(review, request.Request.ScriptId, cancellationToken).ConfigureAwait(false);
             review.AddToSample(request.Actor.UserId, script, now);
@@ -61,7 +67,7 @@ internal sealed class ReviewModerationHandler(
 
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(RecordVerdictCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, "Saved.", async (review, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, _ => "Saved.", async (review, now) =>
         {
             var verdict = request.Request.Verdict == nameof(ModerationVerdict.Agree) ? ModerationVerdict.Agree : ModerationVerdict.Query;
             var script = await ScriptAsync(review, request.Request.ScriptId, cancellationToken).ConfigureAwait(false);
@@ -72,7 +78,7 @@ internal sealed class ReviewModerationHandler(
 
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(AcceptBatchCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, "Marks accepted.", (review, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, _ => "Marks accepted.", (review, now) =>
         {
             review.Accept(request.Actor.UserId, now);
             return Task.FromResult(review);
@@ -81,7 +87,7 @@ internal sealed class ReviewModerationHandler(
 
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(ReturnBatchCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, "Batch returned.", async (review, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Moderate, _ => "Batch returned.", async (review, now) =>
         {
             var scripts = await unit.Scripts.LoadForBatchAsync(review.Id, cancellationToken).ConfigureAwait(false);
             review.Return(request.Actor.UserId, request.Request.Comment, scripts, now);
@@ -91,7 +97,7 @@ internal sealed class ReviewModerationHandler(
 
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(ReleaseMarksCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Release, "Marks released.", (review, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Release, _ => "Marks released.", (review, now) =>
         {
             review.Release(request.Actor.UserId, now);
             return Task.FromResult(review);
@@ -100,12 +106,18 @@ internal sealed class ReviewModerationHandler(
 
     public Task<AppResponse<ReviewBatchDetailResponse>> Handle(ReopenBatchCommand request, CancellationToken cancellationToken)
     {
-        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Reopen, "Batch reopened.", async (review, now) =>
+        return ChangeAsync(request.Actor, request.BatchReviewId, request.Request.RowVersion, ReviewCapability.Reopen, _ => "Batch reopened.", async (review, now) =>
         {
             var scripts = await unit.Scripts.LoadForBatchAsync(review.Id, cancellationToken).ConfigureAwait(false);
-            review.Reopen(request.Actor.UserId, request.Request.Comment, scripts, now);
+            var markings = await unit.SecondMarkings.LoadForBatchAsync(review.Id, cancellationToken).ConfigureAwait(false);
+            review.Reopen(request.Actor.UserId, request.Request.Comment, scripts, now, markings);
             return review;
         }, cancellationToken);
+    }
+
+    private static string SentMessage(BatchReview review)
+    {
+        return review.Status == BatchReviewStatus.InSecondMarking ? "Sent for second marking." : "Sent for moderation.";
     }
 
     private async Task<ScriptReview> ScriptAsync(BatchReview review, Guid scriptReviewId, CancellationToken cancellationToken)
@@ -119,7 +131,7 @@ internal sealed class ReviewModerationHandler(
         Guid batchReviewId,
         string rowVersion,
         ReviewCapability capability,
-        string message,
+        Func<BatchReview, string> message,
         Func<BatchReview, DateTimeOffset, Task<BatchReview>> change,
         CancellationToken cancellationToken)
     {
@@ -138,7 +150,7 @@ internal sealed class ReviewModerationHandler(
             await unit.SaveAsync(cancellationToken).ConfigureAwait(false);
             await unit.PublishCommittedEventsAsync(cancellationToken).ConfigureAwait(false);
 
-            return AppResponses.Success(message, await ReviewViews.BatchDetailAsync(unit, sender, changed, offering, actor, cancellationToken)
+            return AppResponses.Success(message(changed), await ReviewViews.BatchDetailAsync(unit, sender, changed, offering, actor, cancellationToken)
                 .ConfigureAwait(false));
         });
     }

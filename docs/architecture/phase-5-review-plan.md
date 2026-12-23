@@ -98,7 +98,7 @@ The grading pages gain a **Review** link. Errors use friendly messages, never te
 
 ## Not in this phase
 - Offline marking (Phase 5b) and marksheets, exports and CAT plus exam totals (Phase 6).
-- Emailing students when marks are released; online appeals; second marking; external examiner accounts.
+- Emailing students when marks are released; online appeals; second marking (added later in [Phase 5c](phase-5c-second-marking-plan.md)); external examiner accounts.
 - Multi-tenant Microsoft sign-in, which comes next.
 
 ## Delivery

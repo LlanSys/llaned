@@ -93,6 +93,13 @@ public class AnswerReview : ReviewEntity
         StudentComment = null;
     }
 
+    /// <summary>Takes the mark second marking settled on. The first marker's reason and comment stay.</summary>
+    internal void Settle(decimal mark)
+    {
+        FinalMark = mark;
+        Decision = mark == SuggestedMark ? AnswerDecision.Accepted : AnswerDecision.Overridden;
+    }
+
     internal void Save(decimal? mark, string? reason, string? studentComment)
     {
         decimal? rounded = mark is { } given ? ReviewText.Marks(given) : null;

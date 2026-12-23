@@ -14,5 +14,11 @@ public enum ReviewActionKind
     Accepted = 9,
     Returned = 10,
     Released = 11,
-    Reopened = 12
+    Reopened = 12,
+    SecondMarkingPlanned = 13,
+    SecondMarkingStarted = 14,
+    SecondMarkingDiffers = 15,
+    MarksProposed = 16,
+    SentToThirdMarker = 17,
+    SecondMarkingSettled = 18
 }

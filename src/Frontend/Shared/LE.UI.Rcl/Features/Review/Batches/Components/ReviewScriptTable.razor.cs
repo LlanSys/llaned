@@ -19,6 +19,13 @@ public partial class ReviewScriptTable
         get; set;
     }
 
+    /// <summary>The user is the second marker, so they open scripts from second marking instead.</summary>
+    [Parameter]
+    public bool MarksHidden
+    {
+        get; set;
+    }
+
     [Parameter]
     public bool Busy
     {

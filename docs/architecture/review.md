@@ -1,19 +1,21 @@
 # Review
 
 Roadmap Phase 5: lecturers check grading's suggestions, a moderator who took no part checks a sample, and the marks
-are released to students. The approved plan is [phase-5-review-plan.md](phase-5-review-plan.md).
+are released to students. An exam can also be marked twice before moderation. The approved plans are
+[phase-5-review-plan.md](phase-5-review-plan.md) and [phase-5c-second-marking-plan.md](phase-5c-second-marking-plan.md).
 
 ## Flow
 
 | Batch status | What happens | Next |
 |---|---|---|
-| Reviewing | Lecturers mark and approve every script | Submit For Moderation |
+| Reviewing | Lecturers mark and approve every script | Submit For Moderation, or Submit when the exam is second marked |
+| InSecondMarking | Only when the exam is second marked. Marks are locked; the chosen scripts are marked again and settled | Moves to InModeration when the last script is settled |
 | InModeration | Marks are locked; the moderator agrees or queries each sampled script | Accept or Return |
-| Returned | As Reviewing, with the moderator's comment | Submit For Moderation |
+| Returned | As Reviewing, with the moderator's comment | As Reviewing |
 | Final | Marks are locked | Release Marks |
 | Released | Students see their marks | - |
 
-`review.manage-all` can reopen a batch that is InModeration, Final or Released, with a reason. Reopening hides
+`review.manage-all` can reopen a batch that is InSecondMarking, InModeration, Final or Released, with a reason. Reopening hides
 released marks from students at once.
 
 ## Model
@@ -44,6 +46,37 @@ becomes a contributor of the batch, for good: Return, Reopen and Use New Grade r
 a verdict, add to the sample, accept or return. The batch decides this from the signed-in user, and
 `review.manage-all` does not bypass it.
 
+The exam's second and third marker are kept apart from the first marks in both directions: they cannot save, approve or
+submit first marks, and nobody who did can be chosen. They can never moderate, from the moment they are chosen.
+
+## Second marking
+
+Phase 5c. The Lead sets it up on the batch page: every script or a sample, the allowed difference (default 5% of the
+exam's maximum), a second marker and optionally a third. Both must be lecturers on the course, in any role, and need
+`review.mark` to do the work. The choice covers the exam: its other batches still before moderation change too, and a new
+batch copies the latest choice. Once a batch is in second marking only its markers can change; a new second marker starts
+unfinished scripts from nothing.
+
+| `SecondMarking.Status` | Whose turn | Next |
+|---|---|---|
+| Open | The second marker marks every answer | **Finish Script** compares the totals: Settled (average) or Differs |
+| Differs | Either marker suggests marks with a reason; the other accepts, or suggests again | Settled (agreed), or **Send To Third Marker** |
+| WithThirdMarker | The third marker gives marks and a reason | Settled |
+| Settled | Nobody | - |
+
+- **Sides.** The second side is whoever finished the script. The first side is the course's Lead or Assistant (or
+  `review.manage-all` with `review.mark`) who is not a second or third marker.
+- **Blind.** `ReviewViews`, `SecondMarkingViews` and the history leave marks, flags and comments out of what the second
+  marker receives, and the first marking endpoints refuse them before checking anything else, so no message can hint at a
+  mark. They see a script's first marks once they finish it, and the rest from moderation on. Until a script is finished,
+  nobody else sees its second marks. Grading hides the batch's runs and grades through `IGradeBlinding`.
+- **Settling.** Settled marks replace the first ones answer by answer. The average rounds the running total, so the
+  answers add up to the rounded average. The first marker's reasons and comments to the student stay.
+- **Marked again.** After Return or Reopen, a settled script is second marked again only if its marks changed; the old
+  record is superseded, not deleted. The totals and reason of each settlement also stay in the history. Reopening during
+  second marking restarts unfinished scripts.
+- **Sample.** Drawn like the moderation sample. Scripts already second marked stay in it.
+
 ## Sample
 
 10% of the batch, at least five scripts, or all of a smaller batch. Scripts come in turn from four bands of final mark
@@ -60,7 +93,8 @@ Review depends on Grading, Intake, Assessment and AcademicRegistry through named
 | Grading | `GetGradesForReviewQuery`, `GetGradeForReviewQuery`, `GetGradedBatchesForReviewQuery` | Suggestions, and batches graded before this phase. |
 | Intake | `GetScriptsForGradingQuery`, `GetLateScriptsForGradingQuery`, `GetBatchSittingsQuery`, `IGradingPageSource` | Which scripts are in the batch, Late chips, the sitting, page images. |
 | Assessment | `GetMarkingSchemeForGradingQuery` | Questions for marking by hand. |
-| AcademicRegistry | `GetOfferingAccessQuery`, `GetOfferingRosterQuery` | Row-level access and student names. |
+| Grading | `IGradeBlinding`, implemented here by `ReviewGradeBlinding` | Grading asks which batches a second marker must not see yet. |
+| AcademicRegistry | `GetOfferingAccessQuery`, `GetOfferingRosterQuery`, `GetOfferingLecturersQuery` | Row-level access, student names and who can be second or third marker. |
 
 `ReviewSync` creates and updates reviews. It runs on the event, when Review or a batch is opened, and before submitting,
 so these GETs may write. It can run any number of times; when two people open Review at once the unique index stops a
@@ -81,8 +115,10 @@ Module `review`, page `/review`. Permissions: `review.view`, `review.mark`, `rev
 | Action | Needs the permission and |
 |---|---|
 | View | Any lecturer on the offering, or its department head |
-| Mark, submit | Lead or Assistant |
-| Moderate | Moderator or department head, and not a contributor |
+| Mark, submit | Lead or Assistant, and not the exam's second or third marker |
+| Set up second marking (`review.mark`) | Lead |
+| Second mark, decide (`review.mark`) | The exam's second or third marker, while they can see the batch |
+| Moderate | Moderator or department head, not a contributor, and not the exam's second or third marker |
 | Release | Lead |
 | Reopen a batch | `review.manage-all` |
 
@@ -101,8 +137,11 @@ the default workspace, the only one that has the module when the migration runs.
 | `GET scripts/{id}`, `GET scripts/{id}/pages/{n}/image` | One script |
 | `PUT scripts/{id}/answers/{answerId}` | Save a mark |
 | `POST scripts/{id}/approve`, `reopen`, `use-new-grade` | Script steps |
+| `PUT batches/{id}/second-marking`, `GET batches/{id}/second-marking/markers` | Set up second marking; lecturers to choose from |
+| `GET scripts/{id}/second-marking`, `PUT scripts/{id}/second-marking/answers/{answerId}` | One script's second marking; save a mark |
+| `POST scripts/{id}/second-marking/finish`, `propose`, `accept`, `third-marker`, `decide` | Second marking steps |
 
-Breaking a rule is 422, a stale row version 409, and a contributor moderating 403.
+Breaking a rule is 422, a stale row version 409, and a contributor moderating, or the wrong marker acting, 403.
 
 Students use `api/v1/student/marks` ([student-submissions.md](student-submissions.md)).
 
@@ -128,7 +167,8 @@ Codes, device tokens and wipe report keys are 32 random bytes, base64url; only t
 ### Rules
 
 - The institution turns it on with the `review.offline-marking` setting (default off).
-- Only the offering's Lead or Assistant with `review.mark`, while the batch is `Reviewing` or `Returned`, and not blocked.
+- Only the offering's Lead or Assistant with `review.mark`, while the batch is `Reviewing` or `Returned`, not blocked, and
+  not the exam's second or third marker (second marking is online only).
   `review.manage-all` does not stand in for the role. Support sessions cannot take batches offline.
 - The first download needs the notice accepted (`NoticeAccepted: true`), once per lecturer.
 - One live copy per lecturer per batch. A second take is refused (409, `OfflineMarking.HeldElsewhere`) until the first is
@@ -250,9 +290,10 @@ Chrome or Edge (cut the network in DevTools and reload `/marking`).
 In `LE.UI.Rcl/Features/Review` behind `IReviewClient`, so Phase 5b can reuse them.
 
 - `/review`: batches, with those waiting for the user to moderate first.
-- `/review/batches/{id}`: Scripts, Flagged, Moderation and History tabs, and the main step for the status.
+- `/review/batches/{id}`: Scripts, Flagged, Second Marking, Moderation and History tabs, and the main step for the status.
 - `/review/scripts/{id}`: pages beside answers. **Save And Next** (Ctrl+Enter) saves and moves to the next answer and its
   page. Moderators see it read-only with Agree and Query.
+- `/review/scripts/{id}/second-marking`: the second marker's page, then both marks side by side with the step to settle them.
 
 Completed grading runs have a **Review** link.
 
@@ -267,4 +308,6 @@ Completed grading runs have a **Review** link.
   its copy active until it expires, is revoked, or the lecturer ends it with **End That Copy and Take the Batch Here**.
   The wipe report key sits in clear in IndexedDB, so anyone with the device can end its copies early (nothing more).
 - Offline: the browser may clear storage it was not allowed to persist; the home page says so.
-- Not built: release emails, appeals, second marking, external examiners.
+- Second marking: a lecturer who saw the marks before being chosen cannot be made to forget them, so choose the markers
+  before first marking starts. Student names are shown to every marker.
+- Not built: release emails, appeals, external examiners.

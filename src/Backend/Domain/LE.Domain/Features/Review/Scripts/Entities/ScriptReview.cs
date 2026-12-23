@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using LE.Domain.Features.Review.Common;
 using LE.Domain.Features.Review.Scripts.Enums;
 using LE.Domain.Features.Review.Scripts.Events;
+using LE.Domain.Features.Review.SecondMarkings.Entities;
 using LE.Domain.Shared.Contracts.Common;
 
 namespace LE.Domain.Features.Review.Scripts.Entities;
@@ -264,6 +265,26 @@ public class ScriptReview : ReviewEntity, IHasDomainEvents
     public void ClearDomainEvents()
     {
         _domainEvents.Clear();
+    }
+
+    /// <summary>Takes the marks second marking settled on. This is the one change a locked script allows.</summary>
+    internal void Settle(SecondMarking marking)
+    {
+        if (!IsLocked || !marking.IsSettled || marking.ScriptReviewId != Id)
+        {
+            throw new ReviewRuleException("These marks are not settled.");
+        }
+
+        foreach (var answer in Current)
+        {
+            var settled = marking.Marks.FirstOrDefault(mark => mark.AnswerReviewId == answer.Id)?.SettledMark
+                ?? throw new ReviewRuleException("These marks are not settled.");
+
+            answer.Settle(settled);
+        }
+
+        Recalculate();
+        Revision++;
     }
 
     internal void Lock()

@@ -11,7 +11,7 @@ public static class ReviewUi
     public const int PageSize = 25;
     public const string Changed = "Someone else changed this. The latest version is shown.";
 
-    public static IReadOnlyList<string> BatchStatuses { get; } = ["Reviewing", "InModeration", "Returned", "Final", "Released"];
+    public static IReadOnlyList<string> BatchStatuses { get; } = ["Reviewing", "InSecondMarking", "InModeration", "Returned", "Final", "Released"];
 
     public static string Label(string? value)
     {
@@ -19,6 +19,7 @@ public static class ReviewUi
         {
             null => string.Empty,
             "InModeration" => "In Moderation",
+            "InSecondMarking" => "In Second Marking",
             "AnswerSaved" => "Mark saved",
             "ScriptApproved" => "Script approved",
             "ScriptReopened" => "Script reopened",
@@ -26,6 +27,12 @@ public static class ReviewUi
             "NewGradeUsed" => "New grade used",
             "Submitted" => "Submitted for moderation",
             "SampleAdded" => "Script added to the sample",
+            "SecondMarkingPlanned" => "Second marking set up",
+            "SecondMarkingStarted" => "Sent for second marking",
+            "SecondMarkingDiffers" => "Second marks differ",
+            "MarksProposed" => "Marks suggested",
+            "SentToThirdMarker" => "Sent to the third marker",
+            "SecondMarkingSettled" => "Marks settled",
             _ => value
         };
     }
@@ -36,7 +43,7 @@ public static class ReviewUi
         {
             "Approved" or "Final" or "Released" or "Agree" => Color.Success,
             "Returned" or "Query" => Color.Warning,
-            "Reviewing" or "InModeration" => Color.Info,
+            "Reviewing" or "InSecondMarking" or "InModeration" => Color.Info,
             _ => Color.Default
         };
     }

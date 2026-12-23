@@ -17,9 +17,9 @@
                 <MudText Typo="Typo.caption"
                          Class="d-block">@context.StudentName</MudText>
             </MudTd>
-            <MudTd>@ReviewUi.Marks(context.TotalMarks) / @ReviewUi.Marks(context.MaxMarks)</MudTd>
-            <MudTd>@context.Flags</MudTd>
-            <MudTd>@context.MissingMarks</MudTd>
+            <MudTd>@(MarksHidden ? "Hidden" : ReviewUi.Marks(context.TotalMarks)) / @ReviewUi.Marks(context.MaxMarks)</MudTd>
+            <MudTd>@(MarksHidden ? "Hidden" : context.Flags)</MudTd>
+            <MudTd>@(MarksHidden ? "Hidden" : context.MissingMarks)</MudTd>
             <MudTd>
                 <MudChip T="string"
                          Size="Size.Small"
@@ -49,10 +49,13 @@
                                    Disabled="Busy"
                                    OnClick="@(() => AddToSample.InvokeAsync(context.Id))" />
                 }
-                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                               Size="Size.Small"
-                               title="Open"
-                               Href="@Routes.Script(context.Id)" />
+                @if (!MarksHidden)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                   Size="Size.Small"
+                                   title="Open"
+                                   Href="@Routes.Script(context.Id)" />
+                }
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>

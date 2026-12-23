@@ -6,5 +6,6 @@ public enum BatchReviewStatus
     InModeration = 1,
     Returned = 2,
     Final = 3,
-    Released = 4
+    Released = 4,
+    InSecondMarking = 5
 }

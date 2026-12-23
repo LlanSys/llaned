@@ -1,0 +1,165 @@
+@if (Batch.SecondMarking is { } plan)
+{
+    <div class="d-flex flex-wrap justify-space-between align-center gap-2 my-2">
+        <div>
+            <MudText Typo="Typo.body2">
+                <strong>Scripts marked twice:</strong> @SecondMarkingUi.Scope(plan.Scope)
+            </MudText>
+            @if (plan.Scope != "Off")
+            {
+                <MudText Typo="Typo.body2">
+                    <strong>Second marker:</strong> @Name(plan.SecondMarkerId) · <strong>Third marker:</strong> @Name(plan.ThirdMarkerId)
+                </MudText>
+                <MudText Typo="Typo.caption">
+                    Totals within @ReviewUi.Marks(plan.TolerancePercent)% of the exam's maximum settle on the average.
+                </MudText>
+            }
+        </div>
+        @if (plan.CanPlan && _edit is null)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Size="Size.Small"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Edit"
+                       Disabled="_busy"
+                       OnClick="EditAsync">@(plan.Scope == "Off" ? "Set Up" : "Change")</MudButton>
+        }
+    </div>
+    @if (_edit is not null)
+    {
+        <MudPaper Outlined="true"
+                  Elevation="0"
+                  Class="pa-3 mb-3">
+            <MudText Typo="Typo.body2"
+                     Class="mb-3">This applies to the whole exam. Choose the markers before first marking starts: whoever helps with the first marks cannot be a second or third marker.</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12"
+                         sm="6">
+                    <MudSelect T="string"
+                               @bind-Value="_edit.Scope"
+                               Label="Scripts Marked Twice"
+                               Disabled="Started"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense">
+                        @foreach (var scope in Scopes)
+                        {
+                            <MudSelectItem T="string"
+                                           Value="@scope">@SecondMarkingUi.Scope(scope)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                @if (_edit.Scope != "Off")
+                {
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudNumericField T="decimal"
+                                         @bind-Value="_edit.TolerancePercent"
+                                         Label="Allowed Difference (%)"
+                                         HelperText="Of the exam's maximum. Larger differences must be agreed."
+                                         Disabled="Started"
+                                         Min="0m"
+                                         Max="50m"
+                                         Step="0.5m"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudSelect T="string"
+                                   @bind-Value="_edit.SecondMarkerId"
+                                   Label="Second Marker"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            @foreach (var candidate in _candidates)
+                            {
+                                <MudSelectItem T="string"
+                                               Value="@candidate.UserId"
+                                               Disabled="candidate.MarkedFirst">@Label(candidate)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12"
+                             sm="6">
+                        <MudSelect T="string"
+                                   @bind-Value="_edit.ThirdMarkerId"
+                                   Label="Third Marker (Optional)"
+                                   HelperText="Decides when the two markers cannot agree."
+                                   Clearable="true"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            @foreach (var candidate in _candidates.Where(item => item.UserId != _edit.SecondMarkerId))
+                            {
+                                <MudSelectItem T="string"
+                                               Value="@candidate.UserId"
+                                               Disabled="candidate.MarkedFirst">@Label(candidate)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
+            </MudGrid>
+            <div class="d-flex gap-2 mt-3">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Success"
+                           StartIcon="@Icons.Material.Filled.Save"
+                           Disabled="@(_busy || (_edit.Scope != "Off" && string.IsNullOrEmpty(_edit.SecondMarkerId)))"
+                           OnClick="SaveAsync">Save</MudButton>
+                <CancelButton OnClick="@(() => _edit = null)" />
+            </div>
+        </MudPaper>
+    }
+    <div class="st-table-scroll">
+        <MudTable Items="PageItems"
+                  Dense="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Student</MudTh>
+                <MudTh>First</MudTh>
+                <MudTh>Second</MudTh>
+                <MudTh>Settled</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh Class="st-actions-column">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <strong>@(context.RegistrationNumber ?? "Script")</strong>
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.StudentName</MudText>
+                </MudTd>
+                <MudTd>@SecondMarkingUi.Marks(context.FirstTotal)</MudTd>
+                <MudTd>@SecondMarkingUi.Marks(context.SecondTotal)</MudTd>
+                <MudTd>
+                    @(context.SettledTotal is { } settled ? $"{ReviewUi.Marks(settled)} / {ReviewUi.Marks(context.MaxMarks)}" : "–")
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@SecondMarkingUi.Outcome(context.Outcome)</MudText>
+                </MudTd>
+                <MudTd>
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Text"
+                             Color="@SecondMarkingUi.StatusColor(context.Status)">@SecondMarkingUi.Status(context.Status)</MudChip>
+                    @if (context.WaitsForYou)
+                    {
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Color="Color.Warning">Waiting For You</MudChip>
+                    }
+                </MudTd>
+                <MudTd Class="st-actions-column">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                   Size="Size.Small"
+                                   title="Open"
+                                   Href="@ReviewLinks.SecondMarking(context.ScriptId)" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-3">@(plan.Scope == "Off" ? "This exam is not second marked." : "Scripts appear here once the first marks are submitted.")</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+    <AcademicPager Page="_page"
+                   PageSize="ReviewUi.PageSize"
+                   TotalRecords="plan.Scripts.Count"
+                   PageChanged="@(page => _page = page)" />
+}

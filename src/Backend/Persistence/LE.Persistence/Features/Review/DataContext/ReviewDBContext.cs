@@ -1,6 +1,7 @@
 using LE.Domain.Features.Review.Batches.Entities;
 using LE.Domain.Features.Review.Offline.Entities;
 using LE.Domain.Features.Review.Scripts.Entities;
+using LE.Domain.Features.Review.SecondMarkings.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Domain.Shared.Entities;
 using LE.Persistence.Common;
@@ -71,6 +72,14 @@ public class ReviewDBContext : DbContext, ITenantFilteredDBContext, IDomainEvent
         get; set;
     }
     public DbSet<AnswerReview> AnswerReviews
+    {
+        get; set;
+    }
+    public DbSet<SecondMarking> SecondMarkings
+    {
+        get; set;
+    }
+    public DbSet<SecondMark> SecondMarks
     {
         get; set;
     }

@@ -17,7 +17,7 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -79,6 +79,26 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                     b.Property<int>("SchemeVersion")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SecondMarkerId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("SecondMarkingPlannedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SecondMarkingScope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("Off");
+
+                    b.Property<decimal>("SecondMarkingTolerance")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(5m);
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -90,6 +110,10 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ThirdMarkerId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -106,6 +130,8 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                         .HasFilter("\"IsDeleted\" = false");
 
                     b.HasIndex("TenantId", "CourseOfferingId");
+
+                    b.HasIndex("TenantId", "ExamId");
 
                     b.ToTable("BatchReviews", (string)null);
                 });
@@ -285,6 +311,9 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                         .HasColumnType("character varying(128)");
 
                     b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSecondMarkingOnly")
                         .HasColumnType("boolean");
 
                     b.Property<byte[]>("RowVersion")
@@ -947,6 +976,204 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                     b.ToTable("ScriptReviews", (string)null);
                 });
 
+            modelBuilder.Entity("LE.Domain.Features.Review.SecondMarkings.Entities.SecondMark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AnswerOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("AnswerReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<decimal>("FirstMark")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<decimal?>("Mark")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<decimal>("MaxMarks")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<decimal?>("ProposedMark")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("SecondMarkingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("SettledMark")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SecondMarkingId");
+
+                    b.ToTable("SecondMarks", (string)null);
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.Review.SecondMarkings.Entities.SecondMarking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BatchReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("FirstTotal")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSuperseded")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MarkerId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<decimal>("MaxMarks")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ProposedBy")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(900)
+                        .HasColumnType("character varying(900)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("ScriptReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("SecondTotal")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<DateTimeOffset?>("SettledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SettledBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<decimal?>("SettledTotal")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TolerancePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchReviewId");
+
+                    b.HasIndex("ScriptReviewId", "IsSuperseded");
+
+                    b.ToTable("SecondMarkings", (string)null);
+                });
+
             modelBuilder.Entity("LE.Domain.Features.Review.Batches.Entities.ModerationSampleItem", b =>
                 {
                     b.HasOne("LE.Domain.Features.Review.Batches.Entities.BatchReview", null)
@@ -1021,6 +1248,30 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LE.Domain.Features.Review.SecondMarkings.Entities.SecondMark", b =>
+                {
+                    b.HasOne("LE.Domain.Features.Review.SecondMarkings.Entities.SecondMarking", null)
+                        .WithMany("Marks")
+                        .HasForeignKey("SecondMarkingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.Review.SecondMarkings.Entities.SecondMarking", b =>
+                {
+                    b.HasOne("LE.Domain.Features.Review.Batches.Entities.BatchReview", null)
+                        .WithMany()
+                        .HasForeignKey("BatchReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LE.Domain.Features.Review.Scripts.Entities.ScriptReview", null)
+                        .WithMany()
+                        .HasForeignKey("ScriptReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LE.Domain.Features.Review.Batches.Entities.BatchReview", b =>
                 {
                     b.Navigation("Actions");
@@ -1033,6 +1284,11 @@ namespace LE.Persistence.Features.Review.Migrations.PostgreSql
             modelBuilder.Entity("LE.Domain.Features.Review.Scripts.Entities.ScriptReview", b =>
                 {
                     b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.Review.SecondMarkings.Entities.SecondMarking", b =>
+                {
+                    b.Navigation("Marks");
                 });
 #pragma warning restore 612, 618
         }

@@ -38,6 +38,12 @@ public sealed class ReviewLinks
         return $"{Home}/scripts/{id}";
     }
 
+    /// <summary>Second marking is online only, so its link is the same everywhere.</summary>
+    public static string SecondMarking(Guid id)
+    {
+        return $"/review/scripts/{id}/second-marking";
+    }
+
     public string Script(Guid id, Guid answerId)
     {
         return $"{Home}/scripts/{id}?answer={answerId}";

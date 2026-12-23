@@ -55,7 +55,7 @@
                                        Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.Send"
                                        Disabled="@(_busy || summary.Scripts == 0 || summary.Approved < summary.Scripts)"
-                                       OnClick="SubmitAsync">Submit For Moderation</MudButton>
+                                       OnClick="SubmitAsync">@SubmitLabel</MudButton>
                         }
                         else if (CanModerate)
                         {
@@ -98,7 +98,27 @@
                 {
                     <MudAlert Severity="Severity.Info"
                               Dense="true"
-                              Class="mb-3">You helped mark this batch, so someone else must moderate it.</MudAlert>
+                              Class="mb-3">You are one of this batch's markers, so someone else must moderate it.</MudAlert>
+                }
+                @if (MarksHidden)
+                {
+                    <MudAlert Severity="Severity.Info"
+                              Dense="true"
+                              Class="mb-3">You are this exam's second marker, so the first marks and suggestions stay hidden until moderation.</MudAlert>
+                }
+                @if (!Links.IsOffline && Waiting is { Count: > 0 } waiting)
+                {
+                    <MudAlert Severity="Severity.Warning"
+                              Dense="true"
+                              Class="mb-3">
+                        <div class="d-flex flex-wrap align-center gap-2">
+                            @(waiting.Count == 1 ? "1 script waits for you in second marking." : $"{waiting.Count} scripts wait for you in second marking.")
+                            <MudButton Variant="Variant.Outlined"
+                                       Size="Size.Small"
+                                       Color="Color.Primary"
+                                       Href="@ReviewLinks.SecondMarking(waiting[0].ScriptId)">Open Next</MudButton>
+                        </div>
+                    </MudAlert>
                 }
                 @if (_asking is not null)
                 {
@@ -159,14 +179,23 @@
                         }
                         <ReviewScriptTable Items="_batch.Scripts"
                                            CanSample="CanModerate"
+                                           MarksHidden="MarksHidden"
                                            Busy="_busy"
                                            AddToSample="AddToSampleAsync" />
                     </MudTabPanel>
-                    <MudTabPanel Text="@($"Flagged ({_batch.Flags.Count})")">
-                        <ReviewFlagTable Items="_batch.Flags" />
-                    </MudTabPanel>
+                    @if (!MarksHidden)
+                    {
+                        <MudTabPanel Text="@($"Flagged ({_batch.Flags.Count})")">
+                            <ReviewFlagTable Items="_batch.Flags" />
+                        </MudTabPanel>
+                    }
                     @if (!Links.IsOffline)
                     {
+                        <MudTabPanel Text="Second Marking">
+                            <SecondMarkingPanel Batch="_batch"
+                                                Changed="@(batch => _batch = batch)"
+                                                Outdated="LoadAsync" />
+                        </MudTabPanel>
                         <MudTabPanel Text="Moderation">
                             <ModerationSampleTable Items="_batch.Sample" />
                         </MudTabPanel>

@@ -1,0 +1,110 @@
+<NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+<section class="dashboard-page">
+    @if (_script is null)
+    {
+        <MudButton Href="/review"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Review</MudButton>
+        @if (_notFound)
+        {
+            <MudAlert Severity="Severity.Info">This script is not being second marked, or you cannot see it.</MudAlert>
+        }
+        else
+        {
+            <MudProgressLinear Indeterminate="true"
+                               Color="Color.Success" />
+        }
+    }
+    else
+    {
+        <MudButton Href="@ReviewLinks.Online.Batch(_script.BatchReviewId)"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Batch</MudButton>
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <div>
+                    <h2>@ReviewUi.Student(_script.RegistrationNumber, _script.StudentName)</h2>
+                    <MudText Typo="Typo.caption">@_script.CourseCode · @_script.ExamTitle · Second marking</MudText>
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Text"
+                             Color="@SecondMarkingUi.StatusColor(_script.Status)">@SecondMarkingUi.Status(_script.Status)</MudChip>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                                   Size="Size.Small"
+                                   title="Previous Script"
+                                   Disabled="@(_script.PreviousScriptId is null)"
+                                   Href="@Link(_script.PreviousScriptId)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                                   Size="Size.Small"
+                                   title="Next Script"
+                                   Disabled="@(_script.NextScriptId is null)"
+                                   Href="@Link(_script.NextScriptId)" />
+                    @if (_script.CanMark)
+                    {
+                        <MudButton Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Done"
+                                   Disabled="@(_busy || _script.Answers.Any(answer => answer.Mark is null))"
+                                   OnClick="FinishAsync">Finish Script</MudButton>
+                    }
+                </div>
+            </div>
+            <MudAlert Severity="@(_script.Status is "Differs" or "WithThirdMarker" ? Severity.Warning : Severity.Info)"
+                      Dense="true"
+                      Class="mb-3">@Explanation</MudAlert>
+            <MudGrid Spacing="3">
+                <MudItem xs="12"
+                         md="6">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @for (var number = 1; number <= _script.PageCount; number++)
+                        {
+                            var pageNumber = number;
+                            <MudButton Size="Size.Small"
+                                       Variant="@(pageNumber == _page ? Variant.Filled : Variant.Outlined)"
+                                       OnClick="@(() => ShowPageAsync(pageNumber))">@pageNumber</MudButton>
+                        }
+                    </div>
+                    @if (_image is not null)
+                    {
+                        <img src="@_image"
+                             alt="@($"Page {_page}")"
+                             style="width: 100%; border: 1px solid var(--mud-palette-lines-default);" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption">No page image is available.</MudText>
+                    }
+                </MudItem>
+                <MudItem xs="12"
+                         md="6">
+                    @if (_script.CanMark)
+                    {
+                        @foreach (var answer in _script.Answers)
+                        {
+                            <SecondMarkPanel @key="answer.AnswerId"
+                                             @ref="Panel"
+                                             Answer="answer"
+                                             Edit="_edits[answer.AnswerId]"
+                                             Busy="_busy"
+                                             SaveAndNext="SaveAndNextAsync" />
+                        }
+                    }
+                    else if (_script.Status != "Open")
+                    {
+                        <SettleMarksPanel Script="_script"
+                                          Busy="_busy"
+                                          Settle="SettleAsync"
+                                          Accept="AcceptAsync"
+                                          SendToThirdMarker="SendToThirdMarkerAsync" />
+                    }
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    }
+</section>

@@ -315,6 +315,13 @@ The approved plan is in [phase-5b-offline-marking-plan.md](phase-5b-offline-mark
 - [x] Server: offline copies, device sign-in, bundle download, sync, expiry and wipe.
 - [x] Browser: encrypted storage with a PIN, offline screens, queued sync and conflict handling.
 
+### Phase 5c: Second Marking
+
+The approved plan is in [phase-5c-second-marking-plan.md](phase-5c-second-marking-plan.md); what was built is in
+[review.md](review.md#second-marking).
+
+- [x] Optional blind second marking per exam, with averages, agreement and a third marker, before moderation.
+
 ### Phase 6: Reporting
 
 The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); what was built is in
@@ -336,5 +343,5 @@ The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); 
 | OCR/handwriting provider and per-page cost limits | Phase 3 (resolved: IronOCR now, Azure Document Intelligence ready; see intake.md) |
 | AI model provider and data region | Phase 4 (built behind settings: Bedrock Claude, Bedrock Nova, Foundry Claude, Anthropic API; chosen with tools/LE.GradingEval on real marked scripts; no Claude option processes data in Africa, see grading.md) |
 | Offline roles, retention and wipe policy | Phase 5b (resolved: Lead and Assistant lecturers, 14 days renewed on sync, wipe at next connection; see phase-5b-offline-marking-plan.md) |
-| Moderation workflow detail (sampling, second marking) | Phase 5 (resolved: a banded 10% sample, at least 5 scripts; no second marking yet) |
+| Moderation workflow detail (sampling, second marking) | Phase 5 (resolved: a banded 10% sample, at least 5 scripts; optional second marking in Phase 5c, see phase-5c-second-marking-plan.md) |
 | ERP export formats per institution | Phase 6 (a general CSV for now; institution layouts wait for a real sample) |

@@ -1,0 +1,125 @@
+<div class="st-table-scroll mb-3">
+    <MudSimpleTable Dense="true"
+                    Elevation="0">
+        <thead>
+            <tr>
+                <th>Question</th>
+                <th>First</th>
+                <th>Second</th>
+                @if (ShowSuggested)
+                {
+                    <th>Suggested</th>
+                }
+                @if (Script.Status == "Settled")
+                {
+                    <th>Settled</th>
+                }
+                @if (CanSettle)
+                {
+                    <th>@(Script.CanDecide ? "Your Decision" : "Your Suggestion")</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var answer in Script.Answers)
+            {
+                <tr>
+                    <td>
+                        <strong>@answer.Label</strong>
+                        <span class="mud-text-secondary">(@ReviewUi.Marks(answer.MaxMarks))</span>
+                        @if (!string.IsNullOrWhiteSpace(answer.Comment))
+                        {
+                            <MudText Typo="Typo.caption"
+                                     Class="d-block">Second marker: @answer.Comment</MudText>
+                        }
+                    </td>
+                    <td>@SecondMarkingUi.Marks(answer.FirstMark)</td>
+                    <td>@SecondMarkingUi.Marks(answer.Mark)</td>
+                    @if (ShowSuggested)
+                    {
+                        <td>@SecondMarkingUi.Marks(answer.ProposedMark)</td>
+                    }
+                    @if (Script.Status == "Settled")
+                    {
+                        <td>
+                            <strong>@SecondMarkingUi.Marks(answer.SettledMark)</strong>
+                        </td>
+                    }
+                    @if (CanSettle)
+                    {
+                        <td style="min-width: 110px;">
+                            <MudNumericField T="decimal?"
+                                             @bind-Value="_marks[answer.AnswerId]"
+                                             aria-label="@($"Mark for question {answer.Label}")"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Min="0m"
+                                             Max="answer.MaxMarks"
+                                             Step="0.5m"
+                                             Immediate="true" />
+                        </td>
+                    }
+                </tr>
+            }
+            <tr>
+                <td>
+                    <strong>Total</strong> <span class="mud-text-secondary">(@ReviewUi.Marks(Script.MaxMarks))</span>
+                </td>
+                <td>@SecondMarkingUi.Marks(Script.FirstTotal)</td>
+                <td>@SecondMarkingUi.Marks(Script.SecondTotal)</td>
+                @if (ShowSuggested)
+                {
+                    <td>@SecondMarkingUi.Marks(Script.Answers.Sum(answer => answer.ProposedMark))</td>
+                }
+                @if (Script.Status == "Settled")
+                {
+                    <td>
+                        <strong>@SecondMarkingUi.Marks(Script.SettledTotal)</strong>
+                    </td>
+                }
+                @if (CanSettle)
+                {
+                    <td>@ReviewUi.Marks(_marks.Values.Sum() ?? 0m)</td>
+                }
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</div>
+@if (!string.IsNullOrWhiteSpace(Script.Reason))
+{
+    <MudText Typo="Typo.body2"
+             Class="mb-3">
+        <strong>Reason:</strong> @Script.Reason</MudText>
+}
+@if (Script.CanAccept)
+{
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Done"
+               Disabled="Busy"
+               Class="mb-3"
+               OnClick="@(() => Accept.InvokeAsync())">Accept Suggested Marks</MudButton>
+}
+@if (CanSettle)
+{
+    <MudTextField @bind-Value="_reason"
+                  Label="Reason"
+                  Variant="Variant.Outlined"
+                  Margin="Margin.Dense"
+                  Lines="2"
+                  MaxLength="900"
+                  Immediate="true" />
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <MudButton Variant="@(Script.CanAccept ? Variant.Outlined : Variant.Filled)"
+                   Color="Color.Primary"
+                   Disabled="@(Busy || !HasReason || _marks.Values.Any(mark => mark is null))"
+                   OnClick="SettleAsync">@(Script.CanDecide ? "Decide Marks" : "Suggest Marks")</MudButton>
+        @if (Script.CanSendToThirdMarker)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Warning"
+                       Disabled="@(Busy || !HasReason)"
+                       OnClick="@(() => SendToThirdMarker.InvokeAsync(_reason!))">Send To Third Marker</MudButton>
+        }
+    </div>
+}

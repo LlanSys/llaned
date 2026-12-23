@@ -1,5 +1,6 @@
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Review.Batches.Dtos;
+using LE.SharedKernel.Features.Review.SecondMarkings.Dtos;
 using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 using LE.UI.Rcl.Features.Review.Common;
 using LE.UI.Rcl.Features.Review.Common.Services;
@@ -59,7 +60,16 @@ public partial class ReviewBatchView
 
     private bool CanModerate => !Links.IsOffline && Status == "InModeration" && _batch?.Permissions.CanModerate == true;
 
-    private bool CanReopen => !Links.IsOffline && _batch?.Permissions.CanReopen == true && Status is "InModeration" or "Final" or "Released";
+    private bool CanReopen => !Links.IsOffline && _batch?.Permissions.CanReopen == true && Status is "InSecondMarking" or "InModeration" or "Final" or "Released";
+
+    private bool MarksHidden => _batch?.SecondMarking?.MarksHidden == true;
+
+    private bool HasSecondMarking => _batch?.SecondMarking is { Scope: not "Off" };
+
+    private string SubmitLabel => HasSecondMarking ? "Submit" : "Submit For Moderation";
+
+    /// <summary>Scripts in second marking whose next step is the user's.</summary>
+    private IReadOnlyList<SecondMarkingSummaryResponse> Waiting => _batch?.SecondMarking?.Scripts.Where(item => item.WaitsForYou).ToList() ?? [];
 
     private string NotFoundText => Links.IsOffline
         ? "This batch is not on this device."
@@ -142,9 +152,10 @@ public partial class ReviewBatchView
 
     private async Task SubmitAsync()
     {
-        if (await ConfirmAsync("Submit For Moderation", SubmitWarning(_batch?.OfflineCopies ?? 0), "Submit"))
+        if (await ConfirmAsync(HasSecondMarking ? "Submit Marks" : "Submit For Moderation", SubmitWarning(_batch?.OfflineCopies ?? 0), "Submit"))
         {
-            await RunAsync(version => Client.SubmitAsync(ReviewId, version), "Submitted for moderation.");
+            await RunAsync(version => Client.SubmitAsync(ReviewId, version),
+                () => Status == "InSecondMarking" ? "Sent for second marking." : "Submitted for moderation.");
         }
     }
 
@@ -200,7 +211,12 @@ public partial class ReviewBatchView
         return await Dialogs.ShowMessageBoxAsync(title, text, yesText: yes, cancelText: "Cancel") == true;
     }
 
-    private async Task RunAsync(Func<string, Task<AppResponse<ReviewBatchDetailResponse>>> action, string done)
+    private Task RunAsync(Func<string, Task<AppResponse<ReviewBatchDetailResponse>>> action, string done)
+    {
+        return RunAsync(action, () => done);
+    }
+
+    private async Task RunAsync(Func<string, Task<AppResponse<ReviewBatchDetailResponse>>> action, Func<string> done)
     {
         if (_batch is null)
         {
@@ -216,7 +232,7 @@ public partial class ReviewBatchView
             _batch = response.Data;
             _asking = null;
             _skipped = [];
-            Snackbar.Add(done, Severity.Success);
+            Snackbar.Add(done(), Severity.Success);
             return;
         }
 

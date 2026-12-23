@@ -9,7 +9,8 @@ namespace LE.Application.Features.AcademicRegistry.Offerings;
 
 internal sealed class OfferingReadHandler(IAcademicRegistryUnitOfWork unit)
     : IRequestHandler<GetOfferingAccessQuery, AppResponse<IReadOnlyList<OfferingAccessResponse>>>,
-        IRequestHandler<GetOfferingRosterQuery, AppResponse<IReadOnlyList<RosterStudentResponse>>>
+        IRequestHandler<GetOfferingRosterQuery, AppResponse<IReadOnlyList<RosterStudentResponse>>>,
+        IRequestHandler<GetOfferingLecturersQuery, AppResponse<IReadOnlyList<OfferingLecturerResponse>>>
 {
     private const int MaxRosterSize = 10_000;
 
@@ -40,10 +41,12 @@ internal sealed class OfferingReadHandler(IAcademicRegistryUnitOfWork unit)
         var courses = (await unit.Courses.ListAsync(query => query.Where(item => courseIds.Contains(item.Id))
             .Select(item => new { item.Id, item.Code, item.Title, item.DepartmentId }), cancellationToken).ConfigureAwait(false))
             .ToDictionary(item => item.Id);
+
         var departmentIds = courses.Values.Select(item => item.DepartmentId).Distinct().ToList();
         var headed = (await unit.Departments.ListAsync(query => query
             .Where(item => departmentIds.Contains(item.Id) && item.HeadOfDepartmentUserId == userId)
             .Select(item => item.Id), cancellationToken).ConfigureAwait(false)).ToHashSet();
+
         var terms = (await unit.Terms.ListAsync(query => query.Where(item => termIds.Contains(item.Id))
             .Select(item => new { item.Id, item.Name }), cancellationToken).ConfigureAwait(false))
             .ToDictionary(item => item.Id);
@@ -58,6 +61,7 @@ internal sealed class OfferingReadHandler(IAcademicRegistryUnitOfWork unit)
                     string.IsNullOrEmpty(userId) ? null : item.Role?.ToString(), !string.IsNullOrEmpty(userId) && headed.Contains(course.DepartmentId));
             })
             .ToList();
+
         return AppResponses.Success(result);
     }
 
@@ -67,9 +71,22 @@ internal sealed class OfferingReadHandler(IAcademicRegistryUnitOfWork unit)
     {
         var (items, _) = await unit.Rosters.GetPageAsync(request.OfferingId, null, EnrollmentStatus.Active, 1, MaxRosterSize, cancellationToken)
             .ConfigureAwait(false);
+
         IReadOnlyList<RosterStudentResponse> students = items
             .Select(item => new RosterStudentResponse(item.StudentId, item.RegistrationNumber, item.FullName))
             .ToList();
+
         return AppResponses.Success(students);
+    }
+
+    public async Task<AppResponse<IReadOnlyList<OfferingLecturerResponse>>> Handle(GetOfferingLecturersQuery request, CancellationToken cancellationToken)
+    {
+        var lecturers = await unit.Offerings.ListAsync(query => query.Where(item => item.Id == request.OfferingId).SelectMany(item => item.Lecturers)
+            .Select(lecturer => new { lecturer.UserId, lecturer.Role, lecturer.CreatedAt }), cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<OfferingLecturerResponse> result = lecturers.OrderBy(lecturer => lecturer.Role).ThenBy(lecturer => lecturer.CreatedAt)
+            .Select(lecturer => new OfferingLecturerResponse(lecturer.UserId, lecturer.Role.ToString(), lecturer.CreatedAt)).ToList();
+
+        return AppResponses.Success(result);
     }
 }

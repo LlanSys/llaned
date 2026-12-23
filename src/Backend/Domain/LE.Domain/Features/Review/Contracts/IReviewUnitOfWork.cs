@@ -1,6 +1,7 @@
 using LE.Domain.Features.Review.Batches.Contracts.Repositories;
 using LE.Domain.Features.Review.Offline.Contracts.Repositories;
 using LE.Domain.Features.Review.Scripts.Contracts.Repositories;
+using LE.Domain.Features.Review.SecondMarkings.Contracts.Repositories;
 using LE.Domain.Shared.Contracts;
 
 namespace LE.Domain.Features.Review.Contracts;
@@ -13,6 +14,11 @@ public interface IReviewUnitOfWork : ITransactionalUnitOfWork
     }
 
     IScriptReviewRepository Scripts
+    {
+        get;
+    }
+
+    ISecondMarkingRepository SecondMarkings
     {
         get;
     }
