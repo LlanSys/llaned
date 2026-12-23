@@ -50,6 +50,9 @@
 
     <!-- Continuous Integration: tighten build settings in CI environments. -->
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <!-- Stop FluentAssertions writing its AI skill to .agents/ on every test build; AGENTS.md holds this repository's guidance. -->
+    <FluentAssertionsSkill>false</FluentAssertionsSkill>
   </PropertyGroup>
 
   <PropertyGroup Label="Analyzers">
