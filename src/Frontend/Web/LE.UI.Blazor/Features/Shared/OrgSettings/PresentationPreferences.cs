@@ -10,6 +10,13 @@ public sealed class PresentationPreferences
     public PresentationSettingsResponse Settings { get; private set; } = PresentationSettingsResponse.Default;
     public int PageSize => Settings.PageSize;
     public string TimeZoneLabel => Settings.TimeZone;
+    public CultureInfo Culture => _culture;
+
+    /// <summary>Numeric date pattern for date pickers; month-name formats fall back to the regional short date.</summary>
+    public string PickerDateFormat => Settings.DateFormat.Contains("MMM", StringComparison.Ordinal)
+        ? _culture.DateTimeFormat.ShortDatePattern
+        : Settings.DateFormat;
+
     public event Action? Changed;
 
     public void Apply(PresentationSettingsResponse settings)
@@ -48,6 +55,21 @@ public sealed class PresentationPreferences
     {
         var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
         return new DateTimeOffset(unspecified, _zone.GetUtcOffset(unspecified));
+    }
+
+    /// <summary>The first instant, in UTC, of a calendar day in the workspace time zone.</summary>
+    public DateTimeOffset StartOfWorkspaceDay(DateTime day)
+    {
+        return FromWorkspaceTime(day.Date).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// The last instant, in UTC, of a calendar day in the workspace time zone, for inclusive range filters. It is a
+    /// microsecond before the next day because PostgreSQL rounds anything finer up to midnight.
+    /// </summary>
+    public DateTimeOffset EndOfWorkspaceDay(DateTime day)
+    {
+        return StartOfWorkspaceDay(day.Date.AddDays(1)).AddMicroseconds(-1);
     }
 
     /// <summary>The workspace wall-clock date and time of an instant, for date and time pickers.</summary>

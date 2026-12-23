@@ -226,7 +226,7 @@
                                            Variant="Variant.Outlined"
                                            Margin="Margin.Dense"
                                            Clearable="true">
-                                    @foreach (var status in new[] {  "Initiated",  "Processing",  "Success",  "Failed",  "Cancelled" }  )
+                                    @foreach (var status in new[] { "Initiated", "Pending", "Success", "Failed", "Refunded", "Cancelled" })
                                     {
                                         <MudSelectItem Value="@status">@status</MudSelectItem>
                                     }
@@ -269,6 +269,8 @@
 
                             <div style="width: 190px;">
                                 <MudDatePicker Date="_historyStartDate"
+                                               Culture="@Presentation.Culture"
+                                               DateFormat="@Presentation.PickerDateFormat"
                                                DateChanged="@(async d => { _historyStartDate = d; await LoadHistoryAsync(); })"
                                                Placeholder="Start Date"
                                                Margin="Margin.Dense"
@@ -277,6 +279,8 @@
                             </div>
                             <div style="width: 190px;">
                                 <MudDatePicker Date="_historyEndDate"
+                                               Culture="@Presentation.Culture"
+                                               DateFormat="@Presentation.PickerDateFormat"
                                                DateChanged="@(async d => { _historyEndDate = d; await LoadHistoryAsync(); })"
                                                Placeholder="End Date"
                                                Margin="Margin.Dense"
@@ -633,8 +637,8 @@
             ExactAmount = _historyExactAmount,
             MinAmount = _historyMinAmount,
             MaxAmount = _historyMaxAmount,
-            StartDate = _historyStartDate.HasValue ? new DateTimeOffset(_historyStartDate.Value, TimeSpan.Zero) : null,
-            EndDate = _historyEndDate.HasValue ? new DateTimeOffset(_historyEndDate.Value, TimeSpan.Zero) : null,
+            StartDate = _historyStartDate is { } start ? Presentation.StartOfWorkspaceDay(start) : null,
+            EndDate = _historyEndDate is { } end ? Presentation.EndOfWorkspaceDay(end) : null,
             Status = _historyStatus
         };
         var response = await PaymentCheckoutService.GetHistoryAsync(request);
