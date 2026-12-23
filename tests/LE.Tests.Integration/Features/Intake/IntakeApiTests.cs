@@ -42,7 +42,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var (_, examId) = await SeedPublishedExamAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var booklets = await lead.GetByteArrayAsync($"{Exams}/{examId}/booklets");
         var scripts = SplitByStudent(booklets);
         Assert.Equal(3, scripts.Count);
@@ -88,7 +88,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var (_, examId) = await SeedPublishedExamAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var batch = await NewBatchAsync(lead, examId, expected: 1);
         var uploaded = await UploadAsync(lead, batch.Summary.Id, PlainPdf("A handwritten script with no booklet codes."), "scan.pdf");
 
@@ -127,7 +127,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var (offeringId, examId) = await SeedPublishedExamAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var draft = await SendExamAsync<ExamDetailResponse>(lead, HttpMethod.Post, string.Empty,
             new ExamRequest { CourseOfferingId = offeringId, Title = "Draft CAT", Kind = "Cat", DurationMinutes = 30 });
 
@@ -158,7 +158,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var (_, examId) = await SeedPublishedExamAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var batch = await NewBatchAsync(lead, examId, expected: 1);
 
         using var stranger = Client(tenant, "stranger", Lecturer);
@@ -170,17 +170,17 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
         using var clerk = Client(tenant, "clerk-1", string.Join(',', IntakeAccess.Permissions));
         Assert.Equal(batch.Summary.Id, (await SendAsync<BatchDetailResponse>(clerk, HttpMethod.Get, $"/batches/{batch.Summary.Id}", null)).Summary.Id);
 
-        using var viewer = Client(tenant, "lead-1", IntakeAccess.View);
+        using var viewer = Client(tenant, TestStaff.Id(tenant, "lead-1"), IntakeAccess.View);
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PostAsJsonAsync($"{Root}/batches", Manifest(examId, 1))).StatusCode);
 
         var other = await RegisterAsync();
-        using var outsider = Client(other, "lead-1", string.Join(',', IntakeAccess.Permissions));
+        using var outsider = Client(other, TestStaff.Id(tenant, "lead-1"), string.Join(',', IntakeAccess.Permissions));
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{Root}/batches/{batch.Summary.Id}")).StatusCode);
         Assert.Empty(await SendAsync<IReadOnlyList<BatchSummaryResponse>>(outsider, HttpMethod.Get, "/batches", null));
 
         var withoutModule = Guid.CreateVersion7();
         await factory.RegisterTenantAsync(withoutModule, AcademicRegistryAccess.ModuleKey, AssessmentAccess.ModuleKey);
-        using var unentitled = Client(withoutModule, "lead-1", string.Join(',', IntakeAccess.Permissions));
+        using var unentitled = Client(withoutModule, TestStaff.Id(tenant, "lead-1"), string.Join(',', IntakeAccess.Permissions));
         Assert.Equal(HttpStatusCode.Forbidden, (await unentitled.GetAsync($"{Root}/batches")).StatusCode);
     }
 
@@ -261,14 +261,15 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
 
     private async Task<(Guid OfferingId, Guid ExamId)> SeedPublishedExamAsync(Guid tenant)
     {
+        await factory.CreateStaffAsync(tenant, "lead-1", "moderator-1");
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         var offering = await AcademicRegistryApiTests.CreateOfferingAsync(registry);
         var id = offering.Offering.Id;
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "lead-1", Role = "Lead" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "lead-1"), Role = "Lead" });
 
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "moderator-1", Role = "Moderator" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "moderator-1"), Role = "Moderator" });
 
         for (var index = 0; index < Students.Length; index++)
         {
@@ -276,8 +277,8 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
                 new EnrollStudentRequest { RegistrationNumber = Students[index], FullName = $"Student {index + 1}" });
         }
 
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var moderator = Client(tenant, "moderator-1", AssessmentAccess.View + "," + AssessmentAccess.Moderate);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), AssessmentAccess.View + "," + AssessmentAccess.Moderate);
         var exam = await SendExamAsync<ExamDetailResponse>(lead, HttpMethod.Post, string.Empty,
             new ExamRequest { CourseOfferingId = id, Title = "CAT 1", Kind = "Cat", DurationMinutes = 60 });
 

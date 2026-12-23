@@ -63,8 +63,8 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync();
         var (_, _, batchId) = await ReadyBatchAsync(tenant, "CAT 1", "Compare stacks and queues.", scripts: 2);
         await GradeAllAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var moderator = Client(tenant, "moderator-1", Moderating);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), Moderating);
         using var student = Student(tenant, Students[0]);
         using var otherStudent = Student(tenant, Students[1]);
 
@@ -107,7 +107,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         Assert.Equal(2, batch.Sample.Count);
 
         // Locked: no marks change, and the marker cannot moderate whatever permissions they hold.
-        using var markerWithEverything = Client(tenant, "LEAD-1", Everything);
+        using var markerWithEverything = Client(tenant, TestStaff.Id(tenant, "lead-1").ToUpperInvariant(), Everything);
         var locked = await ScriptAsync(lead, batch, Students[0]);
         Assert.True(locked.IsLocked);
         await AssertStatusAsync(HttpStatusCode.UnprocessableEntity, lead, HttpMethod.Put, essay,
@@ -167,7 +167,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         Assert.Empty(await SendToAsync<IReadOnlyList<StudentMarkResponse>>(absent, HttpMethod.Get, Marks, null));
 
         // Neither a staff account nor a student id in the request stands in for the student's own claim.
-        using var staff = Client(tenant, "lead-1", Everything + "," + SubmissionsAccess.Submit);
+        using var staff = Client(tenant, TestStaff.Id(tenant, "lead-1"), Everything + "," + SubmissionsAccess.Submit);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync($"{Marks}?studentId={_studentIds[Students[0]]}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync($"{Marks}/{mark.Id}?studentId={_studentIds[Students[0]]}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync($"{Root}/batches")).StatusCode);
@@ -182,7 +182,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var history = await SendAsync<ReviewHistoryResponse>(lead, HttpMethod.Get, $"/batches/{listed.Id}/history?page=1&pageSize=100", null);
         Assert.Equal("Reopened", history.Items[0].Action);
         Assert.Equal(("clerk-1", "A page was missed."), (history.Items[0].UserId, history.Items[0].Comment));
-        Assert.Contains(history.Items, item => item.Action == "Released" && item.UserId == "lead-1");
+        Assert.Contains(history.Items, item => item.Action == "Released" && item.UserId == TestStaff.Id(tenant, "lead-1"));
         Assert.Equal(history.TotalRecords, history.Items.Count);
 
         // Having marked an earlier round still counts after a reopen; reopening does not.
@@ -199,7 +199,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync();
         var (_, _, batchId) = await ReadyBatchAsync(tenant, "CAT 2", "Draw and explain a stack. [fake-diagram]", scripts: 1);
         await GradeAllAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var batch = await BatchAsync(lead, batchId);
         var flag = Assert.Single(batch.Flags);
         Assert.Equal("2", flag.Label);
@@ -225,7 +225,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync();
         var (_, _, batchId) = await ReadyBatchAsync(tenant, "CAT 3", "Compare stacks and queues.", scripts: 2);
         await GradeAllAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         using var second = Client(tenant, "clerk-1", Everything);
         var batch = await BatchAsync(lead, batchId);
         var edited = await SaveAsync(second, await ScriptAsync(second, batch, Students[0]), "2", 4m, "Too generous", null);
@@ -265,7 +265,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync();
         var (_, _, batchId) = await ReadyBatchAsync(tenant, "CAT 4 [fake-refuse]", "Compare stacks and queues.", scripts: 1);
         await GradeAllAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var batch = await BatchAsync(lead, batchId);
         var script = await ScriptAsync(lead, batch, Students[0]);
         Assert.True(script.IsMarkedByHand);
@@ -289,7 +289,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         await DeleteReviewAsync(batchId);
 
         // A batch graded before Review existed has no review until someone looks.
-        var clients = Enumerable.Range(0, 4).Select(index => Client(tenant, index % 2 == 0 ? "lead-1" : "moderator-1", ReviewAccess.View)).ToList();
+        var clients = Enumerable.Range(0, 4).Select(index => Client(tenant, TestStaff.Id(tenant, index % 2 == 0 ? "lead-1" : "moderator-1"), ReviewAccess.View)).ToList();
         var details = await Task.WhenAll(clients.Select(client => BatchAsync(client, batchId)));
         Assert.Single(details.Select(detail => detail.Summary.Id).Distinct());
         Assert.All(details, detail => Assert.Equal(2, detail.Scripts.Count));
@@ -307,7 +307,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync();
         var (_, _, batchId) = await ReadyBatchAsync(tenant, "CAT 6", "Compare stacks and queues.", scripts: 2);
         await GradeAllAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var batch = await BatchAsync(lead, batchId);
         await SendAsync<BulkApproveResponse>(lead, HttpMethod.Post, $"/batches/{batch.Summary.Id}/approve-unflagged", null);
 
@@ -332,7 +332,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync();
         var (_, _, batchId) = await ReadyBatchAsync(tenant, "CAT 7", "Compare stacks and queues.", scripts: 1);
         await GradeAllAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var batch = await BatchAsync(lead, batchId);
         var script = await ScriptAsync(lead, batch, Students[0]);
         var change = new ReviewChangeRequest { RowVersion = script.RowVersion };
@@ -343,16 +343,16 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         await AssertStatusAsync(HttpStatusCode.NotFound, stranger, HttpMethod.Post, $"/batches/{batch.Summary.Id}/approve-unflagged", null);
 
         // Holding a permission is not enough without the role on this course, and the other way round.
-        using var moderator = Client(tenant, "moderator-1", $"{ReviewAccess.View},{ReviewAccess.Mark},{ReviewAccess.Moderate},{ReviewAccess.Release}");
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), $"{ReviewAccess.View},{ReviewAccess.Mark},{ReviewAccess.Moderate},{ReviewAccess.Release}");
         await AssertStatusAsync(HttpStatusCode.Forbidden, moderator, HttpMethod.Post, $"/scripts/{script.Id}/approve", change);
         await AssertStatusAsync(HttpStatusCode.Forbidden, moderator, HttpMethod.Put, AnswerPath(script, "2"), new SaveAnswerRequest { Mark = 1m, InternalReason = "x", RowVersion = script.RowVersion });
-        using var viewer = Client(tenant, "lead-1", ReviewAccess.View);
+        using var viewer = Client(tenant, TestStaff.Id(tenant, "lead-1"), ReviewAccess.View);
         await AssertStatusAsync(HttpStatusCode.Forbidden, viewer, HttpMethod.Post, $"/scripts/{script.Id}/approve", change);
 
         var other = await RegisterAsync();
-        using var outsider = Client(other, "lead-1", Everything);
+        using var outsider = Client(other, TestStaff.Id(tenant, "lead-1"), Everything);
         await AssertHiddenAsync(outsider, batch, script);
-        using var unentitledReader = Client(await RegisterWithoutReviewAsync(), "lead-1", Everything);
+        using var unentitledReader = Client(await RegisterWithoutReviewAsync(), TestStaff.Id(tenant, "lead-1"), Everything);
         await AssertStatusAsync(HttpStatusCode.Forbidden, unentitledReader, HttpMethod.Get, "/batches", null);
     }
 
@@ -443,7 +443,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
     private async Task<(Guid OfferingId, Guid ExamId, Guid BatchId)> ReadyBatchAsync(Guid tenant, string title, string essayStem, int scripts)
     {
         var (offeringId, examId) = await SeedPublishedExamAsync(tenant, title, essayStem);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var booklets = await lead.GetByteArrayAsync($"{Exams}/{examId}/booklets");
         var batch = await SendToAsync<BatchDetailResponse>(lead, HttpMethod.Post, $"{IntakeRoot}/batches", new CreateBatchRequest
         {
@@ -493,14 +493,15 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
 
     private async Task<(Guid OfferingId, Guid ExamId)> SeedPublishedExamAsync(Guid tenant, string title, string essayStem)
     {
+        await factory.CreateStaffAsync(tenant, "lead-1", "moderator-1");
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         var offering = await AcademicRegistryApiTests.CreateOfferingAsync(registry);
         var id = offering.Offering.Id;
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "lead-1", Role = "Lead" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "lead-1"), Role = "Lead" });
 
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "moderator-1", Role = "Moderator" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "moderator-1"), Role = "Moderator" });
 
         for (var index = 0; index < Students.Length; index++)
         {
@@ -510,8 +511,8 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
             _studentIds[Students[index]] = entry.StudentId;
         }
 
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var moderator = Client(tenant, "moderator-1", AssessmentAccess.View + "," + AssessmentAccess.Moderate);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), AssessmentAccess.View + "," + AssessmentAccess.Moderate);
         var exam = await SendToAsync<ExamDetailResponse>(lead, HttpMethod.Post, Exams,
             new ExamRequest { CourseOfferingId = id, Title = title, Kind = "Cat", DurationMinutes = 60 });
 
@@ -607,7 +608,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
     /// <summary>Grades everything queued, resuming runs the test cost limit pauses.</summary>
     private async Task GradeAllAsync(Guid tenant)
     {
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
 
         for (var pass = 0; pass < 5; pass++)
         {

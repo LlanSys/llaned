@@ -52,7 +52,7 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         var tenant = await RegisterAsync(ReportingAccess.ModuleKey);
         var course = await SeedCourseAsync(tenant);
         await SeedMarksAsync(tenant, course);
-        using var lead = Client(tenant, "lead-1", Issuing);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Issuing);
         var path = $"/marksheets/{course.OfferingId}";
 
         // Marks still in moderation are nobody's result.
@@ -112,7 +112,7 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         var course = await SeedCourseAsync(tenant);
         await SeedMarksAsync(tenant, course);
         await SetStatusAsync(tenant, BatchReviewStatus.Final);
-        using var lead = Client(tenant, "lead-1", Issuing);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Issuing);
         var path = $"/marksheets/{course.OfferingId}";
         var files = Root + path + "/files/";
 
@@ -223,7 +223,7 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         var issue = new IssueMarksheetRequest { Fingerprint = "anything" };
 
         using var stranger = Client(tenant, "stranger", Issuing);
-        using var outsider = Client(await RegisterAsync(ReportingAccess.ModuleKey), "lead-1", Everything);
+        using var outsider = Client(await RegisterAsync(ReportingAccess.ModuleKey), TestStaff.Id(tenant, "lead-1"), Everything);
 
         foreach (var hidden in new[] { stranger, outsider })
         {
@@ -235,20 +235,20 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         }
 
         // A moderator sees the sheet; only the lead issues it, and only with the permission.
-        using var moderator = Client(tenant, "moderator-1", Issuing);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), Issuing);
         Assert.False((await SendAsync<MarksheetResponse>(moderator, HttpMethod.Get, path, null)).CanIssue);
         await AssertStatusAsync(HttpStatusCode.Forbidden, moderator, HttpMethod.Post, path + "/issue", issue);
         await AssertStatusAsync(HttpStatusCode.Forbidden, moderator, HttpMethod.Put, $"{path}/exams/{course.CatId}", include);
-        using var viewer = Client(tenant, "lead-1", ReportingAccess.View);
+        using var viewer = Client(tenant, TestStaff.Id(tenant, "lead-1"), ReportingAccess.View);
         await AssertStatusAsync(HttpStatusCode.Forbidden, viewer, HttpMethod.Post, path + "/issue", issue);
-        using var issuerWithoutView = Client(tenant, "lead-1", ReportingAccess.Issue);
+        using var issuerWithoutView = Client(tenant, TestStaff.Id(tenant, "lead-1"), ReportingAccess.Issue);
         await AssertStatusAsync(HttpStatusCode.Forbidden, issuerWithoutView, HttpMethod.Post, path + "/issue", issue);
 
-        using var lead = Client(tenant, "lead-1", Issuing);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Issuing);
         await AssertStatusAsync(HttpStatusCode.Forbidden, lead, HttpMethod.Get, "/settings", null);
         await AssertStatusAsync(HttpStatusCode.Forbidden, lead, HttpMethod.Put, "/settings/weights", new SaveWeightingRequest { Scope = "Workspace", CatPercent = 10 });
 
-        using var unentitled = Client(await RegisterAsync(), "lead-1", Everything);
+        using var unentitled = Client(await RegisterAsync(), TestStaff.Id(tenant, "lead-1"), Everything);
         await AssertStatusAsync(HttpStatusCode.Forbidden, unentitled, HttpMethod.Get, "/marksheets", null);
     }
 
@@ -259,7 +259,7 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
         var course = await SeedCourseAsync(tenant);
         await SeedMarksAsync(tenant, course);
         await SetStatusAsync(tenant, BatchReviewStatus.Final);
-        using var lead = Client(tenant, "lead-1", Issuing);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Issuing);
         using var officer = Client(tenant, "officer-1", Everything);
 
         var choices = await SendAsync<ReportChoicesResponse>(officer, HttpMethod.Get, "/reports/choices", null);
@@ -388,13 +388,14 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
 
     private async Task<SeededCourse> SeedCourseAsync(Guid tenant)
     {
+        await factory.CreateStaffAsync(tenant, "lead-1", "moderator-1");
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         var id = (await AcademicRegistryApiTests.CreateOfferingAsync(registry)).Offering.Id;
 
         foreach (var (user, role) in new[] { ("lead-1", "Lead"), ("moderator-1", "Moderator") })
         {
             await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-                new AssignLecturerRequest { UserId = user, Role = role });
+                new AssignLecturerRequest { UserId = TestStaff.Id(tenant, user), Role = role });
         }
 
         var students = new List<Guid>();
@@ -412,8 +413,8 @@ public sealed class ReportingApiTests(LlanEdWebApplicationFactory factory)
 
     private async Task<Guid> PublishExamAsync(Guid tenant, Guid offeringId, string title, string kind)
     {
-        using var lead = Client(tenant, "lead-1", Authoring);
-        using var moderator = Client(tenant, "moderator-1", AssessmentAccess.View + "," + AssessmentAccess.Moderate);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Authoring);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), AssessmentAccess.View + "," + AssessmentAccess.Moderate);
         var exam = await SendToAsync<ExamDetailResponse>(lead, HttpMethod.Post, Exams,
             new ExamRequest { CourseOfferingId = offeringId, Title = title, Kind = kind, DurationMinutes = 60 });
 

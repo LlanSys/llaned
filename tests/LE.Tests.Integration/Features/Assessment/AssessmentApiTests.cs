@@ -30,9 +30,9 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var offeringId = await SeedOfferingAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var moderator = Client(tenant, "moderator-1", Moderator);
-        using var hod = Client(tenant, "hod-1", Moderator);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), Moderator);
+        using var hod = Client(tenant, TestStaff.Id(tenant, "hod-1"), Moderator);
 
         var exam = await NewExamAsync(lead, offeringId);
         Assert.Equal("Draft", exam.Summary.Status);
@@ -74,7 +74,7 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var offeringId = await SeedOfferingAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         using var officer = Client(tenant, "exams-officer", Everything);
         var exam = await NewExamAsync(lead, offeringId);
 
@@ -101,8 +101,8 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var offeringId = await SeedOfferingAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var moderator = Client(tenant, "moderator-1", Moderator + "," + AssessmentAccess.Author);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), Moderator + "," + AssessmentAccess.Author);
         var exam = await NewExamAsync(lead, offeringId);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await lead.GetAsync($"{Root}/{Id(exam)}/booklets")).StatusCode);
@@ -123,7 +123,7 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
     {
         var tenant = await RegisterAsync();
         var offeringId = await SeedOfferingAsync(tenant);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         using var stranger = Client(tenant, "stranger", Lecturer + "," + AssessmentAccess.Moderate);
         var exam = await NewExamAsync(lead, offeringId);
 
@@ -131,17 +131,17 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{Root}/{Id(exam)}")).StatusCode);
         Assert.Empty(await SendAsync<IReadOnlyList<ExamSummaryResponse>>(stranger, HttpMethod.Get, string.Empty, null));
 
-        using var viewer = Client(tenant, "lead-1", AssessmentAccess.View);
+        using var viewer = Client(tenant, TestStaff.Id(tenant, "lead-1"), AssessmentAccess.View);
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PostAsJsonAsync(Root, NewExam(offeringId))).StatusCode);
 
         var other = await RegisterAsync();
-        using var outsider = Client(other, "lead-1", Everything);
+        using var outsider = Client(other, TestStaff.Id(tenant, "lead-1"), Everything);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{Root}/{Id(exam)}")).StatusCode);
         Assert.Empty(await SendAsync<IReadOnlyList<ExamSummaryResponse>>(outsider, HttpMethod.Get, string.Empty, null));
 
         var withoutModule = Guid.CreateVersion7();
         await factory.RegisterTenantAsync(withoutModule, AcademicRegistryAccess.ModuleKey);
-        using var unentitled = Client(withoutModule, "lead-1", Everything);
+        using var unentitled = Client(withoutModule, TestStaff.Id(tenant, "lead-1"), Everything);
         Assert.Equal(HttpStatusCode.Forbidden, (await unentitled.GetAsync(Root)).StatusCode);
     }
 
@@ -152,7 +152,12 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
         var sectionId = exam.Sections.Single().Id;
         await SendAsync<ExamDetailResponse>(lead, HttpMethod.Post, $"/{Id(exam)}/sections/{sectionId}/questions", new QuestionRequest
         {
-            Number = "1", Order = 1, Type = "Mcq", Stem = "Which structure is LIFO?", MaxMarks = 2, Options = ["Stack", "Queue", "Heap"]
+            Number = "1",
+            Order = 1,
+            Type = "Mcq",
+            Stem = "Which structure is LIFO?",
+            MaxMarks = 2,
+            Options = ["Stack", "Queue", "Heap"]
         });
 
         exam = await SendAsync<ExamDetailResponse>(lead, HttpMethod.Post, $"/{Id(exam)}/sections/{sectionId}/questions", Essay("2"));
@@ -217,20 +222,24 @@ public sealed class AssessmentApiTests(LlanEdWebApplicationFactory factory)
 
     private async Task<Guid> SeedOfferingAsync(Guid tenant)
     {
+        await factory.CreateStaffAsync(tenant, "lead-1", "moderator-1", "hod-1");
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         var offering = await AcademicRegistryApiTests.CreateOfferingAsync(registry);
         var id = offering.Offering.Id;
         var department = (await AcademicRegistryApiTests.GetAsync<AcademicPage<DepartmentResponse>>(registry, "/departments")).Items.Single();
         (await registry.PutAsJsonAsync("/api/v1/academic-registry/departments/" + department.Id, new DepartmentRequest
         {
-            FacultyId = department.FacultyId, Code = department.Code, Name = department.Name, HeadOfDepartmentUserId = "hod-1"
+            FacultyId = department.FacultyId,
+            Code = department.Code,
+            Name = department.Name,
+            HeadOfDepartmentUserId = TestStaff.Id(tenant, "hod-1")
         })).EnsureSuccessStatusCode();
 
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "lead-1", Role = "Lead" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "lead-1"), Role = "Lead" });
 
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "moderator-1", Role = "Moderator" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "moderator-1"), Role = "Moderator" });
 
         await AcademicRegistryApiTests.PostAsync<RosterEntryResponse>(registry, $"/offerings/{id}/roster/students",
             new EnrollStudentRequest { RegistrationNumber = "CSC/2026/001", FullName = "Jane Wanjiru" });

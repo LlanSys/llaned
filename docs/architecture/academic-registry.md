@@ -46,8 +46,10 @@ normalised value. Unique indexes cover active rows only, so archiving a record r
 offerings cannot be archived.
 
 **Lecturers and IAM.** Lecturers and heads of department are IAM users referenced by their stable user identifier.
-AcademicRegistry never reads IAM entities, persistence or units of work (`ContextDependencyTests` enforces this). The
-identifier is not verified against IAM by this context. The UI picks users through IAM's staff directory API
+AcademicRegistry never reads IAM entities, persistence or units of work (`ContextDependencyTests` enforces this). Assigning
+a lecturer, or choosing a new head of department, checks the identifier through IAM's `ResolveStaffDirectoryQuery`
+(`AcademicStaff`): unknown identifiers, deactivated accounts, students and people in other workspaces are refused. A
+head who has since left doesn't block other edits to the department. The UI picks users through IAM's staff directory API
 (`GET api/v1/iam/directory/users?search=&take=` and `POST api/v1/iam/directory/users/resolve`, both requiring
 `staff-directory.search`). It returns only the identifier, display name and email of active users in the caller's
 workspace; search returns at most 20 results and resolve accepts at most 100 identifiers. Without the permission

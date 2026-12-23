@@ -9,7 +9,7 @@ using MediatR;
 
 namespace LE.Application.Features.AcademicRegistry.Departments;
 
-internal sealed class DepartmentHandler(IAcademicRegistryUnitOfWork unit)
+internal sealed class DepartmentHandler(IAcademicRegistryUnitOfWork unit, ISender sender)
     : IRequestHandler<CreateDepartmentCommand, AppResponse<DepartmentResponse>>,
         IRequestHandler<UpdateDepartmentCommand, AppResponse<DepartmentResponse>>,
         IRequestHandler<ArchiveDepartmentCommand, AppResponse<bool>>,
@@ -28,6 +28,7 @@ internal sealed class DepartmentHandler(IAcademicRegistryUnitOfWork unit)
                 return problem;
             }
 
+            await EnsureHeadAsync(department.HeadOfDepartmentUserId, null, cancellationToken).ConfigureAwait(false);
             await unit.Departments.CreateAsync(department, cancellationToken).ConfigureAwait(false);
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
             return AppResponses.Success("Department created.", department.ToResponse());
@@ -53,6 +54,9 @@ internal sealed class DepartmentHandler(IAcademicRegistryUnitOfWork unit)
             {
                 return problem;
             }
+
+            await EnsureHeadAsync(AcademicReference.OptionalUserId(body.HeadOfDepartmentUserId), department.HeadOfDepartmentUserId,
+                cancellationToken).ConfigureAwait(false);
 
             department.Update(body.FacultyId, code, body.Name, body.HeadOfDepartmentUserId);
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
@@ -101,6 +105,15 @@ internal sealed class DepartmentHandler(IAcademicRegistryUnitOfWork unit)
 
         return AppResponses.Success(new AcademicPage<DepartmentResponse>(items.Select(item => item.ToResponse()).ToList(),
             total, page, pageSize));
+    }
+
+    /// <summary>Checks a newly chosen head only, so a department whose head has since left can still be edited.</summary>
+    private async Task EnsureHeadAsync(string? userId, string? currentUserId, CancellationToken cancellationToken)
+    {
+        if (userId is not null && !string.Equals(userId, currentUserId, StringComparison.Ordinal))
+        {
+            await sender.EnsureActiveStaffAsync(userId, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<AppResponse<DepartmentResponse>?> CheckAsync(Guid facultyId, string code, Guid? exceptId, CancellationToken cancellationToken)
