@@ -43,6 +43,35 @@ public sealed class PresentationPreferencesTests
         Assert.Equal("1,234,567.89", preferences.Number(1234567.89m));
     }
 
+    [Theory]
+    [InlineData("en-GB", "dd MMM yyyy", "dd/MM/yyyy")]
+    [InlineData("en-US", "dd MMM yyyy", "M/d/yyyy")]
+    [InlineData("en-US", "yyyy-MM-dd", "yyyy-MM-dd")]
+    public void DatePickersUseTheWorkspaceFormatInNumericForm(string regionalFormat, string dateFormat, string expected)
+    {
+        var preferences = new PresentationPreferences();
+        preferences.Apply(PresentationSettingsResponse.Default with { RegionalFormat = regionalFormat, DateFormat = dateFormat });
+        Assert.Equal(expected, preferences.PickerDateFormat);
+        Assert.Equal(regionalFormat, preferences.Culture.Name);
+    }
+
+    [Fact]
+    public void WorkspaceDaysCoverTheWholeLocalDayInUtc()
+    {
+        var preferences = new PresentationPreferences();
+        preferences.Apply(PresentationSettingsResponse.Default with { TimeZone = "Africa/Nairobi" });
+        var day = new DateTime(2026, 12, 24);
+        var nextDay = new DateTimeOffset(2026, 12, 24, 21, 0, 0, TimeSpan.Zero);
+        Assert.Equal(new DateTimeOffset(2026, 12, 23, 21, 0, 0, TimeSpan.Zero), preferences.StartOfWorkspaceDay(day));
+        Assert.Equal(nextDay.AddMicroseconds(-1), preferences.EndOfWorkspaceDay(day));
+        Assert.Equal(TimeSpan.Zero, preferences.EndOfWorkspaceDay(day).Offset);
+
+        // Clocks go forward on 8 March 2026 in New York, so that day lasts 23 hours.
+        preferences.Apply(PresentationSettingsResponse.Default with { TimeZone = "America/New_York" });
+        var shortDay = new DateTime(2026, 3, 8);
+        Assert.Equal(TimeSpan.FromHours(23), preferences.EndOfWorkspaceDay(shortDay).AddMicroseconds(1) - preferences.StartOfWorkspaceDay(shortDay));
+    }
+
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow()
