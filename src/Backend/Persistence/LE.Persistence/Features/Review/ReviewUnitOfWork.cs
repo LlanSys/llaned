@@ -3,6 +3,7 @@ using LE.Domain.Features.Review.Common;
 using LE.Domain.Features.Review.Contracts;
 using LE.Domain.Features.Review.Offline.Contracts.Repositories;
 using LE.Domain.Features.Review.Scripts.Contracts.Repositories;
+using LE.Domain.Features.Review.SecondMarkings.Contracts.Repositories;
 using LE.Persistence.Common;
 using LE.Persistence.Features.Review.DataContext;
 using LE.Persistence.Logging;
@@ -17,6 +18,7 @@ public sealed class ReviewUnitOfWork(
     ReviewDBContext context,
     IBatchReviewRepository batches,
     IScriptReviewRepository scripts,
+    ISecondMarkingRepository secondMarkings,
     IOfflineDeviceRepository offlineDevices,
     IOfflineCheckoutRepository offlineCheckouts,
     IOfflineAuditRepository offlineAudit,
@@ -32,6 +34,8 @@ public sealed class ReviewUnitOfWork(
     public IBatchReviewRepository Batches { get; } = batches;
 
     public IScriptReviewRepository Scripts { get; } = scripts;
+
+    public ISecondMarkingRepository SecondMarkings { get; } = secondMarkings;
 
     public IOfflineDeviceRepository OfflineDevices { get; } = offlineDevices;
 

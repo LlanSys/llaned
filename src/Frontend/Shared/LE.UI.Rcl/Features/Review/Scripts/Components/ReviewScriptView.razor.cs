@@ -71,6 +71,7 @@ public partial class ReviewScriptView
 
     private string LockedText => _script?.BatchStatus switch
     {
+        "InSecondMarking" => "This batch is in second marking, so its marks are locked.",
         "InModeration" => "This batch is in moderation, so its marks are locked.",
         "Released" => "These marks are released.",
         _ => "These marks are final."

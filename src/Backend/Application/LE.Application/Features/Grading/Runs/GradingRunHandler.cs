@@ -16,6 +16,7 @@ namespace LE.Application.Features.Grading.Runs;
 internal sealed class GradingRunHandler(
     IGradingUnitOfWork unit,
     ISender sender,
+    IGradeBlinding blinding,
     IGradingModel model,
     IGradingConfiguration configuration,
     TimeProvider clock)
@@ -38,7 +39,12 @@ internal sealed class GradingRunHandler(
         var offerings = await GradingViews.OfferingsAsync(sender, runs.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
             cancellationToken).ConfigureAwait(false);
 
-        var visible = runs.Where(run => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(run.CourseOfferingId))).ToList();
+        var hidden = await blinding.HiddenBatchesAsync(request.Actor.UserId, runs.Select(run => new GradedBatchKey(run.BatchId, run.ExamId)).Distinct().ToList(),
+            cancellationToken).ConfigureAwait(false);
+
+        var visible = runs.Where(run => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(run.CourseOfferingId))
+            && !hidden.Contains(run.BatchId)).ToList();
+
         var titles = await GradingViews.ExamTitlesAsync(sender, visible.Select(run => run.ExamId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<GradingRunSummaryResponse> result = visible
@@ -50,7 +56,7 @@ internal sealed class GradingRunHandler(
 
     public async Task<AppResponse<GradingRunDetailResponse>> Handle(GetGradingRunQuery request, CancellationToken cancellationToken)
     {
-        var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, request.Actor, request.RunId, cancellationToken).ConfigureAwait(false);
+        var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, blinding, request.Actor, request.RunId, cancellationToken).ConfigureAwait(false);
 
         if (problem is not null)
         {
@@ -67,7 +73,12 @@ internal sealed class GradingRunHandler(
         var offerings = await GradingViews.OfferingsAsync(sender, batches.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
             cancellationToken).ConfigureAwait(false);
 
-        var visible = batches.Where(batch => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId))).ToList();
+        var hidden = await blinding.HiddenBatchesAsync(request.Actor.UserId, batches.Select(batch => new GradedBatchKey(batch.BatchId, batch.ExamId)).ToList(),
+            cancellationToken).ConfigureAwait(false);
+
+        var visible = batches.Where(batch => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId))
+            && !hidden.Contains(batch.BatchId)).ToList();
+
         var batchIds = visible.Select(batch => batch.BatchId).ToList();
         var graded = (await unit.Runs.ListAsync(query => query.Where(run => batchIds.Contains(run.BatchId) && run.Status != GradingRunStatus.Cancelled)
             .Select(run => run.BatchId), cancellationToken).ConfigureAwait(false)).ToHashSet();
@@ -104,6 +115,11 @@ internal sealed class GradingRunHandler(
                 return AppResponses.NotFound<GradingRunDetailResponse>("Batch not found.");
             }
 
+            if (await GradingViews.IsHiddenAsync(blinding, request.Actor, batch.BatchId, batch.ExamId, cancellationToken).ConfigureAwait(false))
+            {
+                return AppResponses.Failure<GradingRunDetailResponse>(AppError.Forbidden(GradingViews.Hidden));
+            }
+
             if (await GradingRunFactory.HasOpenRunAsync(unit, batch.BatchId, cancellationToken).ConfigureAwait(false))
             {
                 return AppResponses.Failure<GradingRunDetailResponse>("This batch is already being graded. Cancel that run first.");
@@ -129,7 +145,7 @@ internal sealed class GradingRunHandler(
     {
         return GradingOutcome.RunAsync(async () =>
         {
-            var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, request.Actor, request.RunId, cancellationToken)
+            var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, blinding, request.Actor, request.RunId, cancellationToken)
                 .ConfigureAwait(false);
 
             if (problem is not null)
@@ -150,7 +166,7 @@ internal sealed class GradingRunHandler(
     {
         return GradingOutcome.RunAsync(async () =>
         {
-            var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, request.Actor, request.RunId, cancellationToken)
+            var (run, offering, problem) = await GradingViews.LoadRunAsync(unit, sender, blinding, request.Actor, request.RunId, cancellationToken)
                 .ConfigureAwait(false);
 
             if (problem is not null)

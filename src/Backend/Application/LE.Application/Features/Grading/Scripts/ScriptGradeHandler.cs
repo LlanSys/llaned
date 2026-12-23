@@ -12,7 +12,7 @@ using MediatR;
 namespace LE.Application.Features.Grading.Scripts;
 
 /// <summary>Script grade reads, history, page images and re-grading, each behind the offering's row-level rule.</summary>
-internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender, IGradingPageSource pageSource, TimeProvider clock)
+internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender, IGradeBlinding blinding, IGradingPageSource pageSource, TimeProvider clock)
     : IRequestHandler<GetScriptGradeQuery, AppResponse<ScriptGradeDetailResponse>>,
         IRequestHandler<GetScriptGradeHistoryQuery, AppResponse<IReadOnlyList<ScriptGradeSummaryResponse>>>,
         IRequestHandler<GetScriptGradePageQuery, AppResponse<GradingImageFile>>,
@@ -20,7 +20,7 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
 {
     public async Task<AppResponse<ScriptGradeDetailResponse>> Handle(GetScriptGradeQuery request, CancellationToken cancellationToken)
     {
-        var (grade, _, problem) = await GradingViews.LoadGradeAsync(unit, sender, request.Actor, request.ScriptGradeId, cancellationToken)
+        var (grade, _, problem) = await GradingViews.LoadGradeAsync(unit, sender, blinding, request.Actor, request.ScriptGradeId, cancellationToken)
             .ConfigureAwait(false);
 
         if (problem is not null)
@@ -47,14 +47,20 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
             return AppResponses.NotFound<IReadOnlyList<ScriptGradeSummaryResponse>>(GradingViews.GradeNotFound);
         }
 
-        var offeringId = (await unit.ScriptGrades.FirstOrDefaultAsync(query => query.Where(grade => grade.ScriptId == request.ScriptId)
-            .Select(grade => grade.CourseOfferingId), cancellationToken).ConfigureAwait(false));
+        var source = await unit.ScriptGrades.FirstOrDefaultAsync(query => query.Where(grade => grade.ScriptId == request.ScriptId)
+            .Select(grade => new { grade.CourseOfferingId, grade.BatchId, grade.ExamId }), cancellationToken).ConfigureAwait(false);
 
+        var offeringId = source!.CourseOfferingId;
         var offering = await GradingViews.OfferingAsync(sender, offeringId, request.Actor.UserId, cancellationToken).ConfigureAwait(false);
 
         if (!GradingAccessRules.Allows(request.Actor, offering))
         {
             return AppResponses.NotFound<IReadOnlyList<ScriptGradeSummaryResponse>>(GradingViews.GradeNotFound);
+        }
+
+        if (await GradingViews.IsHiddenAsync(blinding, request.Actor, source.BatchId, source.ExamId, cancellationToken).ConfigureAwait(false))
+        {
+            return AppResponses.Failure<IReadOnlyList<ScriptGradeSummaryResponse>>(AppError.Forbidden(GradingViews.Hidden));
         }
 
         var names = await GradingViews.StudentNamesAsync(sender, offeringId, cancellationToken).ConfigureAwait(false);
@@ -66,7 +72,7 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
 
     public async Task<AppResponse<GradingImageFile>> Handle(GetScriptGradePageQuery request, CancellationToken cancellationToken)
     {
-        var (grade, _, problem) = await GradingViews.LoadGradeAsync(unit, sender, request.Actor, request.ScriptGradeId, cancellationToken)
+        var (grade, _, problem) = await GradingViews.LoadGradeAsync(unit, sender, blinding, request.Actor, request.ScriptGradeId, cancellationToken)
             .ConfigureAwait(false);
 
         if (problem is not null)
@@ -87,7 +93,7 @@ internal sealed class ScriptGradeHandler(IGradingUnitOfWork unit, ISender sender
     {
         return GradingOutcome.RunAsync(async () =>
         {
-            var (grade, _, problem) = await GradingViews.LoadGradeAsync(unit, sender, request.Actor, request.ScriptGradeId, cancellationToken)
+            var (grade, _, problem) = await GradingViews.LoadGradeAsync(unit, sender, blinding, request.Actor, request.ScriptGradeId, cancellationToken)
                 .ConfigureAwait(false);
 
             if (problem is not null)

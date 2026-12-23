@@ -1,3 +1,5 @@
+using LE.SharedKernel.Features.Review.SecondMarkings.Dtos;
+
 namespace LE.SharedKernel.Features.Review.Batches.Dtos;
 
 /// <summary>
@@ -14,6 +16,12 @@ public sealed record ReviewBatchDetailResponse(
     IReadOnlyList<ModerationSampleResponse> Sample,
     ReviewPermissionsResponse Permissions)
 {
+    /// <summary>Null only in a copy an older offline app saved.</summary>
+    public SecondMarkingPlanResponse? SecondMarking
+    {
+        get; init;
+    }
+
     public int OfflineCopies
     {
         get; init;

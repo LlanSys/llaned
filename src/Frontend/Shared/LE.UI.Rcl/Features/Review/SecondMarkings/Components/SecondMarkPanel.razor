@@ -1,0 +1,46 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 mb-3">
+    <MudText Typo="Typo.subtitle2">@Answer.Label</MudText>
+    @if (!string.IsNullOrWhiteSpace(Answer.ModelAnswer))
+    {
+        <MudText Typo="Typo.body2">
+            <strong>Expected:</strong> <span style="white-space: pre-wrap;">@Answer.ModelAnswer</span>
+        </MudText>
+    }
+    @foreach (var criterion in Answer.Criteria)
+    {
+        <MudText Typo="Typo.body2">@criterion.Description (@ReviewUi.Marks(criterion.MaxMarks))</MudText>
+    }
+    <div class="mt-2"
+         @onkeydown="OnKeyDownAsync">
+        <MudNumericField @ref="_mark"
+                         T="decimal?"
+                         @bind-Value="Edit.Mark"
+                         Label="@($"Mark (out of {ReviewUi.Marks(Answer.MaxMarks)})")"
+                         Variant="Variant.Outlined"
+                         Margin="Margin.Dense"
+                         Min="0m"
+                         Max="Answer.MaxMarks"
+                         Step="0.5m"
+                         Immediate="true"
+                         Class="mb-2" />
+        <MudTextField @bind-Value="Edit.Comment"
+                      Label="Comment (Staff Only)"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      MaxLength="500"
+                      Immediate="true"
+                      Class="mb-2" />
+        <div class="d-flex align-center gap-2">
+            <MudButton Variant="Variant.Filled"
+                       Size="Size.Small"
+                       Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="Busy"
+                       title="Ctrl+Enter"
+                       OnClick="@(() => SaveAndNext.InvokeAsync(Answer.AnswerId))">Save And Next</MudButton>
+            <MudText Typo="Typo.caption">@(Edit.IsChanged ? "Not saved" : Answer.Mark is null ? "Not marked" : "Saved")</MudText>
+        </div>
+    </div>
+</MudPaper>

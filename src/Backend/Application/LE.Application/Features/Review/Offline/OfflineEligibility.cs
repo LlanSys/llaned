@@ -22,6 +22,7 @@ internal sealed class OfflineEligibility(IReviewUnitOfWork unit, ISender sender,
     public const string NoPermission = "You no longer have permission to mark reviews.";
     public const string NotOnOffering = "You are no longer the lead or assistant lecturer on this course.";
     public const string Locked = "This batch was submitted or is final, so its marks can no longer change.";
+    public const string SecondMarker = "You are a second or third marker for this exam. Second marking is online only.";
     public const string Gone = "This batch is no longer available.";
 
     private readonly Dictionary<Guid, OfferingAccessResponse?> _offerings = [];
@@ -77,6 +78,12 @@ internal sealed class OfflineEligibility(IReviewUnitOfWork unit, ISender sender,
         if (offering?.LecturerRole is not ("Lead" or "Assistant"))
         {
             return NotOnOffering;
+        }
+
+        // Second marking is online only, and a copy would hold the first marks.
+        if (review.IsSecondMarker(actor.UserId) || review.IsThirdMarker(actor.UserId))
+        {
+            return SecondMarker;
         }
 
         return review.CanEditMarks ? null : Locked;

@@ -1,11 +1,14 @@
 using LE.Application.Features.Grading.Review;
 using LE.Application.Features.Review.Common;
+using LE.Application.Features.Review.SecondMarkings;
 using LE.Domain.Features.Review.Batches.Entities;
 using LE.Domain.Features.Review.Batches.Enums;
 using LE.Domain.Features.Review.Contracts;
 using LE.Domain.Features.Review.Scripts.Entities;
 using LE.Domain.Features.Review.Scripts.Enums;
+using LE.Domain.Features.Review.SecondMarkings.Enums;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.Review.Batches.Dtos;
 using MediatR;
 
@@ -52,12 +55,15 @@ internal sealed class ReviewBatchHandler(IReviewUnitOfWork unit, ISender sender,
         var contributors = (await unit.Batches.ListAsync(query => query.Where(review => ids.Contains(review.Id)).SelectMany(review => review.Contributors),
             cancellationToken).ConfigureAwait(false)).ToLookup(item => item.BatchReviewId, item => item.UserId);
 
+        var waiting = await WaitingInSecondMarkingAsync(visible, offerings, request.Actor, cancellationToken).ConfigureAwait(false);
+
         IReadOnlyList<ReviewBatchSummaryResponse> result = visible.Select(review =>
         {
             var count = counts.GetValueOrDefault(review.Id);
             var contributed = contributors[review.Id].Contains(request.Actor.UserId, StringComparer.OrdinalIgnoreCase);
             return ReviewViews.Summary(review, offerings.GetValueOrDefault(review.CourseOfferingId), titles.GetValueOrDefault(review.ExamId),
-                sittings.GetValueOrDefault(review.BatchId), request.Actor, contributed, count?.Total ?? 0, count?.Approved ?? 0, count?.Flagged ?? 0);
+                sittings.GetValueOrDefault(review.BatchId), request.Actor, contributed, waiting.Contains(review.Id),
+                count?.Total ?? 0, count?.Approved ?? 0, count?.Flagged ?? 0);
         }).ToList();
 
         return AppResponses.Success(result);
@@ -108,8 +114,10 @@ internal sealed class ReviewBatchHandler(IReviewUnitOfWork unit, ISender sender,
             .OrderByDescending(action => action.OccurredAt).ThenByDescending(action => action.Id)
             .Skip((page - 1) * pageSize).Take(pageSize), cancellationToken).ConfigureAwait(false);
 
-        var items = actions.Select(action => new ReviewActionResponse(action.Kind.ToString(), action.UserId, action.Subject, action.Comment,
-            action.OccurredAt)).ToList();
+        // Comments can say what a mark was, so the second marker reads only their own until moderation.
+        var hidden = review!.HidesMarksFrom(request.Actor.UserId);
+        var items = actions.Select(action => new ReviewActionResponse(action.Kind.ToString(), action.UserId, action.Subject,
+            hidden && !string.Equals(action.UserId, request.Actor.UserId, StringComparison.OrdinalIgnoreCase) ? null : action.Comment, action.OccurredAt)).ToList();
 
         return AppResponses.Success(new ReviewHistoryResponse(items, page, pageSize, total));
     }
@@ -154,6 +162,37 @@ internal sealed class ReviewBatchHandler(IReviewUnitOfWork unit, ISender sender,
             var detail = await ReviewViews.BatchDetailAsync(unit, sender, review, offering, request.Actor, cancellationToken).ConfigureAwait(false);
             return AppResponses.Success(new BulkApproveResponse(approved, skipped, detail));
         });
+    }
+
+    /// <summary>The batches whose second marking waits for the actor.</summary>
+    private async Task<IReadOnlySet<Guid>> WaitingInSecondMarkingAsync(
+        IReadOnlyList<BatchReview> visible,
+        IReadOnlyDictionary<Guid, OfferingAccessResponse> offerings,
+        ReviewActor actor,
+        CancellationToken cancellationToken)
+    {
+        var ids = visible.Where(review => review.Status == BatchReviewStatus.InSecondMarking).Select(review => review.Id).ToList();
+        var waiting = new HashSet<Guid>();
+
+        if (ids.Count == 0)
+        {
+            return waiting;
+        }
+
+        var markings = (await unit.SecondMarkings.ListAsync(query => query.Where(marking => ids.Contains(marking.BatchReviewId) && !marking.IsSuperseded
+            && marking.Status != SecondMarkingStatus.Settled), cancellationToken).ConfigureAwait(false)).ToLookup(marking => marking.BatchReviewId);
+
+        foreach (var id in ids)
+        {
+            // Loaded with its contributors, which decide who speaks for which side.
+            if (await unit.Batches.LoadAsync(id, cancellationToken).ConfigureAwait(false) is { } review
+                && markings[id].Any(marking => SecondMarkingViews.WaitsFor(review, offerings.GetValueOrDefault(review.CourseOfferingId), actor, marking)))
+            {
+                waiting.Add(id);
+            }
+        }
+
+        return waiting;
     }
 
     private static string? SkipReason(ScriptReview script, GradesForReview? grades)

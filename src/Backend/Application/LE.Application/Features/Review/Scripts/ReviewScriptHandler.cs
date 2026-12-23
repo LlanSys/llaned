@@ -27,6 +27,11 @@ internal sealed class ReviewScriptHandler(IReviewUnitOfWork unit, ISender sender
         var (script, review, offering, problem) = await ReviewViews.LoadScriptAsync(unit, sender, request.Actor, request.ScriptReviewId,
             ReviewCapability.View, cancellationToken).ConfigureAwait(false);
 
+        if (problem is null && review!.HidesMarksFrom(request.Actor.UserId))
+        {
+            problem = AppError.Forbidden("You are this exam's second marker, so the first marks stay hidden until moderation.");
+        }
+
         return problem is not null
             ? AppResponses.Failure<ReviewScriptDetailResponse>(problem)
             : AppResponses.Success(await ReviewViews.ScriptDetailAsync(unit, sender, script!, review!, offering, request.Actor, cancellationToken)

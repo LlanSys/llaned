@@ -103,6 +103,15 @@ internal static class ReviewSync
         if (review is null)
         {
             review = BatchReview.Create(batch.BatchId, batch.ExamId, batch.CourseOfferingId, schemeVersion);
+            var planned = await unit.Batches.FirstOrDefaultAsync(query => query
+                .Where(item => item.ExamId == batch.ExamId && item.CourseOfferingId == batch.CourseOfferingId && item.SecondMarkingPlannedAt != null)
+                .OrderByDescending(item => item.SecondMarkingPlannedAt), cancellationToken).ConfigureAwait(false);
+
+            if (planned is not null)
+            {
+                review.CopySecondMarkingFrom(planned);
+            }
+
             await unit.Batches.CreateAsync(review, cancellationToken).ConfigureAwait(false);
         }
 

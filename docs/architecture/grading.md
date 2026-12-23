@@ -70,6 +70,7 @@ tokens and spend add up every grade the run paid for.
 | Intake | `GetLateScriptsForGradingQuery` | Scripts students uploaded in a window's grace period, shown with a Late chip (Phase 4b). |
 | Intake | `IGradingPageSource` (Infrastructure, Intake folder) | Page images for the model and the script grade page. |
 | AcademicRegistry | `GetOfferingAccessQuery`, `GetOfferingRosterQuery` | Row-level access and student names. |
+| Review | `IGradeBlinding`, owned by Grading and implemented by Review | Hides runs and grades from an exam's second marker until moderation. |
 
 ## Model providers
 

@@ -1,0 +1,13 @@
+@page "/review/scripts/{ScriptId:guid}/second-marking"
+@attribute [Authorize(Policy = "Page:/review")]
+
+<PageTitle>Second Marking</PageTitle>
+<SecondMarkingView ScriptId="ScriptId" />
+
+@code {
+    [Parameter]
+    public Guid ScriptId
+    {
+        get; set;
+    }
+}

@@ -3,6 +3,7 @@ using LE.Application.Features.Assessment.Intake;
 using LE.Application.Features.Grading.Review;
 using LE.Application.Features.Intake.Grading;
 using LE.Application.Features.Intake.Review;
+using LE.Application.Features.Review.SecondMarkings;
 using LE.Domain.Features.Review.Batches.Entities;
 using LE.Domain.Features.Review.Batches.Enums;
 using LE.Domain.Features.Review.Contracts;
@@ -39,7 +40,7 @@ internal static class ReviewViews
         }
 
         var offering = await OfferingAsync(sender, review.CourseOfferingId, actor, cancellationToken).ConfigureAwait(false);
-        var problem = Check(actor, offering, capability, BatchNotFound);
+        var problem = Check(actor, offering, capability, BatchNotFound) ?? CheckFirstMarker(review, actor, capability);
         return problem is null ? (review, offering, null) : (null, null, problem);
     }
 
@@ -66,7 +67,7 @@ internal static class ReviewViews
         }
 
         var offering = await OfferingAsync(sender, review.CourseOfferingId, actor, cancellationToken).ConfigureAwait(false);
-        var problem = Check(actor, offering, capability, ScriptNotFound);
+        var problem = Check(actor, offering, capability, ScriptNotFound) ?? CheckFirstMarker(review, actor, capability);
         return problem is null ? (script, review, offering, null) : (null, null, null, problem);
     }
 
@@ -120,18 +121,20 @@ internal static class ReviewViews
         BatchSitting? sitting,
         ReviewActor actor,
         bool isContributor,
+        bool waitsInSecondMarking,
         int scripts,
         int approved,
         int flagged)
     {
         ArgumentNullException.ThrowIfNull(review);
 
-        var waiting = review.Status == BatchReviewStatus.InModeration && !isContributor
-            && ReviewAccessRules.Allows(actor, offering, ReviewCapability.Moderate);
+        var waiting = waitsInSecondMarking || (review.Status == BatchReviewStatus.InModeration && !isContributor
+            && !review.IsBarredFromModerating(actor.UserId) && ReviewAccessRules.Allows(actor, offering, ReviewCapability.Moderate));
 
         return new ReviewBatchSummaryResponse(review.Id, review.BatchId, examTitle ?? "Exam", offering?.CourseCode ?? string.Empty,
             offering?.CourseTitle ?? string.Empty, offering?.TermName ?? string.Empty, offering?.GroupCode ?? string.Empty, sitting?.Source,
-            sitting?.SittingDate, sitting?.Venue, sitting?.DueAt, review.Status.ToString(), scripts, approved, flagged, waiting, review.SubmittedAt, review.ReleasedAt);
+            sitting?.SittingDate, sitting?.Venue, sitting?.DueAt, review.Status.ToString(), scripts, approved,
+            review.HidesMarksFrom(actor.UserId) ? 0 : flagged, waiting, review.SubmittedAt, review.ReleasedAt);
     }
 
     public static ReviewPermissionsResponse Permissions(BatchReview review, OfferingAccessResponse? offering, ReviewActor actor)
@@ -140,8 +143,9 @@ internal static class ReviewViews
         ArgumentNullException.ThrowIfNull(actor);
 
         var moderates = ReviewAccessRules.Allows(actor, offering, ReviewCapability.Moderate);
-        var helpedMark = review.IsContributor(actor.UserId);
-        return new ReviewPermissionsResponse(ReviewAccessRules.Allows(actor, offering, ReviewCapability.Mark), moderates && !helpedMark,
+        var helpedMark = review.IsBarredFromModerating(actor.UserId);
+        var marksFirst = !review.IsSecondMarker(actor.UserId) && !review.IsThirdMarker(actor.UserId);
+        return new ReviewPermissionsResponse(marksFirst && ReviewAccessRules.Allows(actor, offering, ReviewCapability.Mark), moderates && !helpedMark,
             ReviewAccessRules.Allows(actor, offering, ReviewCapability.Release), ReviewAccessRules.Allows(actor, offering, ReviewCapability.Reopen),
             moderates && helpedMark);
     }
@@ -176,14 +180,17 @@ internal static class ReviewViews
         var grades = (await sender.Send(new GetGradesForReviewQuery(review.BatchId), cancellationToken).ConfigureAwait(false)).Data?.Grades
             .ToDictionary(grade => grade.ScriptId) ?? [];
 
-        var sample = review.CurrentSample.ToDictionary(item => item.ScriptReviewId);
+        // The second marker marks blind, so nothing that shows or hints at a mark leaves the server for them.
+        var hidden = review.HidesMarksFrom(actor.UserId);
+        var sample = hidden ? [] : review.CurrentSample.ToDictionary(item => item.ScriptReviewId);
         var byId = scripts.ToDictionary(script => script.Id);
 
         var rows = scripts.Select(script => new ReviewScriptSummaryResponse(script.Id, script.RegistrationNumber, names.GetValueOrDefault(script.StudentId),
-            script.Status.ToString(), script.TotalMarks, script.MaxMarks, script.UnsettledFlagCount, script.MissingCount, late.Contains(script.ScriptId),
-            HasNewGrade(script, grades.GetValueOrDefault(script.ScriptId)), sample.ContainsKey(script.Id))).ToList();
+            script.Status.ToString(), hidden ? 0m : script.TotalMarks, script.MaxMarks, hidden ? 0 : script.UnsettledFlagCount,
+            hidden ? 0 : script.MissingCount, late.Contains(script.ScriptId), !hidden && HasNewGrade(script, grades.GetValueOrDefault(script.ScriptId)),
+            sample.ContainsKey(script.Id))).ToList();
 
-        var flagged = flags
+        var flagged = hidden ? [] : flags
             .OrderBy(flag => scripts.FindIndex(script => script.Id == flag.ScriptReviewId)).ThenBy(flag => flag.AnswerOrder)
             .Select(flag =>
             {
@@ -203,17 +210,22 @@ internal static class ReviewViews
                 script.MaxMarks, item.Verdict.ToString(), item.Comment, item.IsAdded);
         }).ToList();
 
+        var markings = await unit.SecondMarkings.ListAsync(query => query.Where(marking => marking.BatchReviewId == review.Id && !marking.IsSuperseded),
+            cancellationToken).ConfigureAwait(false);
+
+        var plan = SecondMarkingViews.Plan(review, offering, actor, scripts, markings, names);
         var summary = Summary(review, offering, titles.GetValueOrDefault(review.ExamId), sittings.GetValueOrDefault(review.BatchId), actor,
-            review.IsContributor(actor.UserId), scripts.Count, scripts.Count(script => script.IsApproved), scripts.Count(script => script.UnsettledFlagCount > 0));
+            review.IsContributor(actor.UserId), plan.Scripts.Any(item => item.WaitsForYou), scripts.Count, scripts.Count(script => script.IsApproved), scripts.Count(script => script.UnsettledFlagCount > 0));
 
         // Copies held on devices: collected, and either active or expired with changes still to sync.
         var copies = await unit.OfflineCheckouts.ListAsync(query => query.Where(checkout => checkout.BatchReviewId == review.Id && checkout.DeviceId != null
             && (checkout.Status == OfflineCheckoutStatus.Active || checkout.Status == OfflineCheckoutStatus.Expired)).Select(checkout => checkout.UserId),
             cancellationToken).ConfigureAwait(false);
 
-        return new ReviewBatchDetailResponse(summary, ReviewOutcome.VersionOf(review), review.ReturnComment, rows, flagged, moderation,
+        return new ReviewBatchDetailResponse(summary, ReviewOutcome.VersionOf(review), hidden ? null : review.ReturnComment, rows, flagged, moderation,
             Permissions(review, offering, actor))
         {
+            SecondMarking = plan,
             OfflineCopies = copies.Count,
             MyOfflineCopies = copies.Count(userId => string.Equals(userId, actor.UserId, StringComparison.OrdinalIgnoreCase))
         };
@@ -316,7 +328,18 @@ internal static class ReviewViews
         return ReviewAccessRules.Allows(actor, offering, capability) ? null : AppError.Forbidden("You cannot do this on this course.");
     }
 
-    private static async Task<IReadOnlyDictionary<Guid, string>> StudentNamesAsync(ISender sender, Guid offeringId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Refuses first marking to a second or third marker before anything else is checked, so no message about the marks
+    /// or suggestions can reach them.
+    /// </summary>
+    private static AppError? CheckFirstMarker(BatchReview review, ReviewActor actor, ReviewCapability capability)
+    {
+        return capability == ReviewCapability.Mark && (review.IsSecondMarker(actor.UserId) || review.IsThirdMarker(actor.UserId))
+            ? AppError.Forbidden(BatchReview.NotFirstMarker)
+            : null;
+    }
+
+    public static async Task<IReadOnlyDictionary<Guid, string>> StudentNamesAsync(ISender sender, Guid offeringId, CancellationToken cancellationToken)
     {
         var response = await sender.Send(new GetOfferingRosterQuery(offeringId), cancellationToken).ConfigureAwait(false);
         return (response.Data ?? []).GroupBy(item => item.StudentId).ToDictionary(group => group.Key, group => group.First().FullName);

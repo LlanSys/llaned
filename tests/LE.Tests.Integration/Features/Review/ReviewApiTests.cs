@@ -443,6 +443,12 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
     private async Task<(Guid OfferingId, Guid ExamId, Guid BatchId)> ReadyBatchAsync(Guid tenant, string title, string essayStem, int scripts)
     {
         var (offeringId, examId) = await SeedPublishedExamAsync(tenant, title, essayStem);
+        return (offeringId, examId, await UploadBatchAsync(tenant, examId, skip: 0, scripts));
+    }
+
+    /// <summary>Takes in the booklets of some of the exam's students, ready for grading.</summary>
+    private async Task<Guid> UploadBatchAsync(Guid tenant, Guid examId, int skip, int scripts)
+    {
         using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var booklets = await lead.GetByteArrayAsync($"{Exams}/{examId}/booklets");
         var batch = await SendToAsync<BatchDetailResponse>(lead, HttpMethod.Post, $"{IntakeRoot}/batches", new CreateBatchRequest
@@ -454,7 +460,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
             ExpectedScriptCount = scripts
         });
 
-        foreach (var pdf in SplitByStudent(booklets).Take(scripts))
+        foreach (var pdf in SplitByStudent(booklets).Skip(skip).Take(scripts))
         {
             using var form = new MultipartFormDataContent();
             using var file = new ByteArrayContent(pdf);
@@ -467,7 +473,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         await ProcessIntakeAsync(tenant);
         var submitted = await SendToAsync<BatchDetailResponse>(lead, HttpMethod.Post, $"{IntakeRoot}/batches/{batch.Summary.Id}/submit", null);
         Assert.Equal("ReadyForGrading", submitted.Summary.Status);
-        return (offeringId, examId, batch.Summary.Id);
+        return batch.Summary.Id;
     }
 
     private List<byte[]> SplitByStudent(byte[] booklets)

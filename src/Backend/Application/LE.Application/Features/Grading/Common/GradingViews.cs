@@ -1,6 +1,7 @@
 using System.Globalization;
 using LE.Application.Features.AcademicRegistry.Offerings;
 using LE.Application.Features.Assessment.Intake;
+using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Grading;
 using LE.Domain.Features.Grading.Contracts;
 using LE.Domain.Features.Grading.Runs.Entities;
@@ -20,10 +21,12 @@ internal static class GradingViews
 {
     public const string RunNotFound = "Grading run not found.";
     public const string GradeNotFound = "Script grade not found.";
+    public const string Hidden = "You are this exam's second marker, so its suggested marks stay hidden until moderation.";
 
     public static async Task<(GradingRun? Run, OfferingAccessResponse? Offering, AppError? Problem)> LoadRunAsync(
         IGradingUnitOfWork unit,
         ISender sender,
+        IGradeBlinding blinding,
         GradingActor actor,
         Guid runId,
         CancellationToken cancellationToken)
@@ -38,12 +41,20 @@ internal static class GradingViews
         var offering = await OfferingAsync(sender, run.CourseOfferingId, actor.UserId, cancellationToken).ConfigureAwait(false);
 
         // Runs on offerings the actor cannot grade are hidden, matching Assessment's 404 rule.
-        return GradingAccessRules.Allows(actor, offering) ? (run, offering, null) : (null, null, AppError.NotFound(RunNotFound));
+        if (!GradingAccessRules.Allows(actor, offering))
+        {
+            return (null, null, AppError.NotFound(RunNotFound));
+        }
+
+        return await IsHiddenAsync(blinding, actor, run.BatchId, run.ExamId, cancellationToken).ConfigureAwait(false)
+            ? (null, null, AppError.Forbidden(Hidden))
+            : (run, offering, null);
     }
 
     public static async Task<(ScriptGrade? Grade, OfferingAccessResponse? Offering, AppError? Problem)> LoadGradeAsync(
         IGradingUnitOfWork unit,
         ISender sender,
+        IGradeBlinding blinding,
         GradingActor actor,
         Guid scriptGradeId,
         CancellationToken cancellationToken)
@@ -56,7 +67,22 @@ internal static class GradingViews
         }
 
         var offering = await OfferingAsync(sender, grade.CourseOfferingId, actor.UserId, cancellationToken).ConfigureAwait(false);
-        return GradingAccessRules.Allows(actor, offering) ? (grade, offering, null) : (null, null, AppError.NotFound(GradeNotFound));
+
+        if (!GradingAccessRules.Allows(actor, offering))
+        {
+            return (null, null, AppError.NotFound(GradeNotFound));
+        }
+
+        return await IsHiddenAsync(blinding, actor, grade.BatchId, grade.ExamId, cancellationToken).ConfigureAwait(false)
+            ? (null, null, AppError.Forbidden(Hidden))
+            : (grade, offering, null);
+    }
+
+    /// <summary>Whether the actor is about to mark this batch independently, so its suggestions must stay hidden.</summary>
+    public static async Task<bool> IsHiddenAsync(IGradeBlinding blinding, GradingActor actor, Guid batchId, Guid examId, CancellationToken cancellationToken)
+    {
+        var hidden = await blinding.HiddenBatchesAsync(actor.UserId, [new GradedBatchKey(batchId, examId)], cancellationToken).ConfigureAwait(false);
+        return hidden.Contains(batchId);
     }
 
     public static async Task<IReadOnlyDictionary<Guid, OfferingAccessResponse>> OfferingsAsync(

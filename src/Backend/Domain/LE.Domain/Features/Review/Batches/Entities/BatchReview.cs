@@ -4,6 +4,8 @@ using LE.Domain.Features.Review.Batches.Events;
 using LE.Domain.Features.Review.Batches.Services;
 using LE.Domain.Features.Review.Common;
 using LE.Domain.Features.Review.Scripts.Entities;
+using LE.Domain.Features.Review.SecondMarkings.Entities;
+using LE.Domain.Features.Review.SecondMarkings.Enums;
 using LE.Domain.Shared.Contracts.Common;
 
 namespace LE.Domain.Features.Review.Batches.Entities;
@@ -12,7 +14,7 @@ namespace LE.Domain.Features.Review.Batches.Entities;
 /// Aggregate root of one graded batch's review: lecturers approve every script, a moderator who took no part checks a
 /// sample, and the marks become final and are released. Contributors and history rows are only added, never removed.
 /// </summary>
-public class BatchReview : ReviewEntity, IHasDomainEvents
+public partial class BatchReview : ReviewEntity, IHasDomainEvents
 {
     private readonly List<IDomainEvent> _domainEvents = [];
     private readonly List<ModerationSampleItem> _sample = [];
@@ -117,15 +119,26 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
     public void RecordMarking(string userId, ReviewActionKind kind, string? subject, string? comment, DateTimeOffset now)
     {
         EnsureCanEditMarks();
+        EnsureFirstMarker(userId);
         AddContributor(userId);
         Log(kind, userId, subject, comment, now);
     }
 
-    /// <summary>Locks every script and draws the moderation sample. <paramref name="pick"/> returns a random index below its argument.</summary>
-    public void Submit(string userId, IReadOnlyCollection<ScriptReview> scripts, decimal passMarkPercent, Func<int, int> pick, DateTimeOffset now)
+    /// <summary>
+    /// Locks every script and sends the batch to its second marker when some scripts need one, or to moderation.
+    /// Returns the second markings to add. <paramref name="pick"/> returns a random index below its argument.
+    /// </summary>
+    public IReadOnlyList<SecondMarking> Submit(
+        string userId,
+        IReadOnlyCollection<ScriptReview> scripts,
+        decimal passMarkPercent,
+        Func<int, int> pick,
+        DateTimeOffset now,
+        IReadOnlyCollection<SecondMarking>? markings = null)
     {
         ArgumentNullException.ThrowIfNull(scripts);
         EnsureCanEditMarks();
+        EnsureFirstMarker(userId);
         EnsureOwn(scripts);
 
         var active = scripts.Where(script => !script.IsExcluded).ToList();
@@ -140,21 +153,27 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
             throw new ReviewRuleException("Approve every script before submitting.");
         }
 
-        var queried = CurrentSample.Where(item => item.Verdict == ModerationVerdict.Query).Select(item => item.ScriptReviewId).ToList();
-        var drawn = ModerationSampler.Draw(active, queried, passMarkPercent, pick);
+        var added = NeededSecondMarkings(active, markings ?? [], passMarkPercent, pick);
 
         foreach (var script in scripts)
         {
             script.Lock();
         }
 
-        Round++;
-        _sample.AddRange(drawn.Select(scriptId => new ModerationSampleItem(Id, scriptId, Round, isAdded: false)));
-        SubmittedAt = now;
         ReturnComment = null;
         AddContributor(userId);
-        MoveTo(BatchReviewStatus.InModeration);
-        Log(ReviewActionKind.Submitted, userId, null, null, now);
+
+        if (added.Count == 0)
+        {
+            SendToModeration(userId, active, passMarkPercent, pick, now);
+        }
+        else
+        {
+            MoveTo(BatchReviewStatus.InSecondMarking);
+            Log(ReviewActionKind.SecondMarkingStarted, userId, added.Count == 1 ? "1 script" : $"{added.Count} scripts", null, now);
+        }
+
+        return added;
     }
 
     public void AddToSample(string userId, ScriptReview script, DateTimeOffset now)
@@ -240,7 +259,12 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
     }
 
     /// <summary>Puts a locked batch back to reviewing. Released marks are hidden from students at once.</summary>
-    public void Reopen(string userId, string? reason, IReadOnlyCollection<ScriptReview> scripts, DateTimeOffset now)
+    public void Reopen(
+        string userId,
+        string? reason,
+        IReadOnlyCollection<ScriptReview> scripts,
+        DateTimeOffset now,
+        IReadOnlyCollection<SecondMarking>? markings = null)
     {
         ArgumentNullException.ThrowIfNull(scripts);
 
@@ -252,6 +276,13 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
         EnsureOwn(scripts);
         var cleanReason = ReviewText.Required(reason, ReviewAction.CommentMaxLength, "The reason", "Say why you are reopening the batch.");
         Unlock(scripts);
+
+        // Unfinished second marking starts again; settled scripts keep their marks and are only marked again if those change.
+        foreach (var marking in (markings ?? []).Where(marking => !marking.IsSettled))
+        {
+            marking.Supersede();
+        }
+
         FinalAt = null;
         ReleasedAt = null;
         MoveTo(BatchReviewStatus.Reviewing);
@@ -268,6 +299,22 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
         _domainEvents.Clear();
     }
 
+    private void SendToModeration(
+        string userId,
+        IReadOnlyCollection<ScriptReview> active,
+        decimal passMarkPercent,
+        Func<int, int> pick,
+        DateTimeOffset now)
+    {
+        var queried = CurrentSample.Where(item => item.Verdict == ModerationVerdict.Query).Select(item => item.ScriptReviewId).ToList();
+        var drawn = ModerationSampler.Draw(active, queried, passMarkPercent, pick);
+        Round++;
+        _sample.AddRange(drawn.Select(scriptId => new ModerationSampleItem(Id, scriptId, Round, isAdded: false)));
+        SubmittedAt = now;
+        MoveTo(BatchReviewStatus.InModeration);
+        Log(ReviewActionKind.Submitted, userId, null, null, now);
+    }
+
     private static void Unlock(IReadOnlyCollection<ScriptReview> scripts)
     {
         foreach (var script in scripts)
@@ -282,11 +329,17 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
         Revision++;
     }
 
-    private void AddContributor(string userId)
+    private void AddContributor(string userId, bool isSecondMarkingOnly = false)
     {
-        if (!IsContributor(userId))
+        var known = _contributors.FirstOrDefault(item => string.Equals(item.UserId, userId, StringComparison.OrdinalIgnoreCase));
+
+        if (known is null)
         {
-            _contributors.Add(new ReviewContributor(Id, userId));
+            _contributors.Add(new ReviewContributor(Id, userId, isSecondMarkingOnly));
+        }
+        else if (!isSecondMarkingOnly)
+        {
+            known.MarkedFirst();
         }
     }
 
@@ -310,7 +363,7 @@ public class BatchReview : ReviewEntity, IHasDomainEvents
             throw new ReviewRuleException("This batch is not waiting for moderation.");
         }
 
-        if (IsContributor(userId))
+        if (IsBarredFromModerating(userId))
         {
             throw new ReviewSeparationException();
         }

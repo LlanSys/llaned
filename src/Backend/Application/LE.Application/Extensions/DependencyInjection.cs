@@ -2,6 +2,8 @@ using LE.Application.Behaviours;
 using LE.Application.Configuration;
 using LE.Application.Contracts.Implementations.Common;
 using LE.Application.Contracts.Interfaces.Common;
+using LE.Application.Features.Grading.Contracts;
+using LE.Application.Features.Review.SecondMarkings;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +31,7 @@ public static class DependencyInjection
 
         var mediatrSettings = configuration.GetSection(MediatRSettings.SectionName).Get<MediatRSettings>() ?? new MediatRSettings();
         var licenseKey = mediatrSettings.LicenseKey;
+
         if (string.IsNullOrWhiteSpace(licenseKey))
         {
             licenseKey = "your-community-license-key-here";
@@ -49,6 +52,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         services.AddScoped<IServiceManager, ServiceManager>();
+        services.AddScoped<IGradeBlinding, ReviewGradeBlinding>();
 
     }
 }
