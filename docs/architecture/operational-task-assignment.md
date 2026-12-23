@@ -44,7 +44,7 @@ A task key includes category, subject, occurrence ID and occurrence timestamp. K
 
 A unique source-key index fences concurrent first claims. A GUID concurrency token and client ExpectedRevision fence stale changes. Assignment and its history event are saved in one Unit of Work commit; a concurrent loser receives HTTP 409 and must reload. An unavailable target receives HTTP 422, insufficient authority HTTP 403, and an unavailable/cross-workspace source HTTP 404.
 
-The source query is applied before counting, sorting and materializing a page. Names and eligibility for the bounded page are batched. Search returns at most 50 eligible accounts; history returns the latest 100 changes. Persisted history is not truncated by that display limit.
+The source query is applied before counting, sorting and materializing a page. Names and eligibility for the bounded page are batched. Search returns at most 50 eligible accounts; history is paged, most recent first, with the total record count.
 
 The hosted completion reconciler runs every 15 seconds using TimeProvider, scans up to 100 open assignment records per category per pass, and advances a keyset cursor. It records Resolved only after the source no longer meets the task condition. A later pass retries concurrency or database failures; multi-instance writes use the same revision fencing. Workflow completion hides a task immediately on refresh even if its resolution event is still waiting for reconciliation. This worker does not provision workspaces, approve KYC, release holds or grant IAM access.
 
