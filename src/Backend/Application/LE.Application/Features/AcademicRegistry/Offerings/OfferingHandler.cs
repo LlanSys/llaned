@@ -12,9 +12,10 @@ namespace LE.Application.Features.AcademicRegistry.Offerings;
 
 /// <summary>
 /// Course offerings and lecturer assignment. Lecturers are IAM users referenced by their stable user
-/// identifier only; this context never reads IAM entities or persistence.
+/// identifier only; this context never reads IAM entities or persistence, and checks a new assignment through IAM's
+/// staff directory.
 /// </summary>
-internal sealed class OfferingHandler(IAcademicRegistryUnitOfWork unit, TimeProvider clock)
+internal sealed class OfferingHandler(IAcademicRegistryUnitOfWork unit, ISender sender, TimeProvider clock)
     : IRequestHandler<CreateOfferingCommand, AppResponse<OfferingDetailResponse>>,
         IRequestHandler<AssignLecturerCommand, AppResponse<OfferingDetailResponse>>,
         IRequestHandler<UnassignLecturerCommand, AppResponse<OfferingDetailResponse>>,
@@ -61,6 +62,7 @@ internal sealed class OfferingHandler(IAcademicRegistryUnitOfWork unit, TimeProv
         {
             var role = AcademicOutcome.ParseEnum<LecturerRole>(request.Request.Role, "Choose a supported lecturer role.");
             await EnsureTermOpenAsync(offering.TermId, cancellationToken).ConfigureAwait(false);
+            await sender.EnsureActiveStaffAsync(request.Request.UserId, cancellationToken).ConfigureAwait(false);
             offering.AssignLecturer(request.Request.UserId, role, clock.GetUtcNow());
             return "Lecturer assigned.";
         }, cancellationToken);

@@ -77,7 +77,10 @@ public sealed class AcademicRegistryApiTests(LlanEdWebApplicationFactory factory
 
         var edit = await client.PutAsJsonAsync($"{Root}/terms/{first.Id}", new TermRequest
         {
-            Name = "Renamed", Kind = "Semester", StartsOn = new DateOnly(2026, 9, 1), EndsOn = new DateOnly(2026, 12, 20)
+            Name = "Renamed",
+            Kind = "Semester",
+            StartsOn = new DateOnly(2026, 9, 1),
+            EndsOn = new DateOnly(2026, 12, 20)
         });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, edit.StatusCode);
@@ -86,30 +89,85 @@ public sealed class AcademicRegistryApiTests(LlanEdWebApplicationFactory factory
     }
 
     [Fact]
+    public async Task OnlyActiveStaffOfTheWorkspaceCanBeLecturersOrHeadsOfDepartment()
+    {
+        var tenant = await RegisterAsync();
+        var other = await RegisterAsync();
+        await factory.CreateStaffAsync(tenant, "active", "inactive");
+        await factory.DeactivateStaffAsync(tenant, "inactive");
+        await factory.CreateStaffAsync(other, "active");
+        using var client = Client(tenant, AllPermissions);
+        var offering = await CreateOfferingAsync(client);
+        var id = offering.Offering.Id;
+        var department = (await GetAsync<AcademicPage<DepartmentResponse>>(client, "/departments")).Items.Single();
+
+        foreach (var refused in new[]
+        {
+            "nobody", TestStaff.Id(tenant, "inactive"), TestStaff.Id(other, "active"), await factory.CreateStudentAsync(tenant)
+        })
+        {
+            await AssertRefusedAsync(await client.PostAsJsonAsync($"{Root}/offerings/{id}/lecturers",
+                new AssignLecturerRequest { UserId = refused, Role = "Lead" }));
+
+            await AssertRefusedAsync(await client.PutAsJsonAsync($"{Root}/departments/{department.Id}", Edit(department.Name, refused)));
+            await AssertRefusedAsync(await client.PostAsJsonAsync($"{Root}/departments",
+                new DepartmentRequest { FacultyId = department.FacultyId, Code = "MAT", Name = "Mathematics", HeadOfDepartmentUserId = refused }));
+        }
+
+        Assert.Empty((await GetAsync<OfferingDetailResponse>(client, $"/offerings/{id}")).Lecturers);
+        Assert.Null((await GetAsync<AcademicPage<DepartmentResponse>>(client, "/departments")).Items.Single().HeadOfDepartmentUserId);
+
+        var head = TestStaff.Id(tenant, "active");
+        await PostAsync<OfferingDetailResponse>(client, $"/offerings/{id}/lecturers", new AssignLecturerRequest { UserId = head, Role = "Lead" });
+        (await client.PutAsJsonAsync($"{Root}/departments/{department.Id}", Edit(department.Name, head))).EnsureSuccessStatusCode();
+
+        // A department keeps working after its head leaves: only a newly chosen head is checked.
+        await factory.DeactivateStaffAsync(tenant, "active");
+        (await client.PutAsJsonAsync($"{Root}/departments/{department.Id}", Edit("Computing", head))).EnsureSuccessStatusCode();
+        var renamed = (await GetAsync<AcademicPage<DepartmentResponse>>(client, "/departments")).Items.Single();
+        Assert.Equal(("Computing", head), (renamed.Name, renamed.HeadOfDepartmentUserId));
+
+        DepartmentRequest Edit(string name, string userId)
+        {
+            return new DepartmentRequest { FacultyId = department.FacultyId, Code = department.Code, Name = name, HeadOfDepartmentUserId = userId };
+        }
+
+        static async Task AssertRefusedAsync(HttpResponseMessage response)
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+            Assert.Contains("Choose an active staff member", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task OfferingsNeedALeadLecturerToActivateAndRostersEnrollAndWithdraw()
     {
         var tenant = await RegisterAsync();
         using var client = Client(tenant, AllPermissions);
+        await factory.CreateStaffAsync(tenant, "lecturer-1");
+        var lecturer = TestStaff.Id(tenant, "lecturer-1");
         var offering = await CreateOfferingAsync(client);
         Assert.Equal("Draft", offering.Offering.Status);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(Root + "/offerings", new CreateOfferingRequest
         {
-            CourseId = offering.Offering.CourseId, TermId = offering.Offering.TermId, GroupCode = "a"
+            CourseId = offering.Offering.CourseId,
+            TermId = offering.Offering.TermId,
+            GroupCode = "a"
         })).StatusCode);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsync($"{Root}/offerings/{offering.Offering.Id}/activate", null)).StatusCode);
         var assigned = await PostAsync<OfferingDetailResponse>(client, $"/offerings/{offering.Offering.Id}/lecturers",
-            new AssignLecturerRequest { UserId = "lecturer-1", Role = "Assistant" });
+            new AssignLecturerRequest { UserId = lecturer, Role = "Assistant" });
 
         Assert.Single(assigned.Lecturers);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsync($"{Root}/offerings/{offering.Offering.Id}/activate", null)).StatusCode);
         await PostAsync<OfferingDetailResponse>(client, $"/offerings/{offering.Offering.Id}/lecturers",
-            new AssignLecturerRequest { UserId = "lecturer-1", Role = "Lead" });
+            new AssignLecturerRequest { UserId = lecturer, Role = "Lead" });
 
         var active = await PostAsync<OfferingDetailResponse>(client, $"/offerings/{offering.Offering.Id}/activate", null);
         Assert.Equal("Active", active.Offering.Status);
         Assert.Equal(HttpStatusCode.UnprocessableEntity,
-            (await client.DeleteAsync($"{Root}/offerings/{offering.Offering.Id}/lecturers/lecturer-1")).StatusCode);
+            (await client.DeleteAsync($"{Root}/offerings/{offering.Offering.Id}/lecturers/{lecturer}")).StatusCode);
 
         var list = await GetAsync<AcademicPage<OfferingResponse>>(client, "/offerings?search=csc");
         var row = Assert.Single(list.Items);

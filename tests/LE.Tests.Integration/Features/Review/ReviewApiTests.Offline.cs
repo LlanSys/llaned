@@ -16,6 +16,7 @@ using LE.SharedKernel.Features.Review.Offline.Dtos;
 using LE.SharedKernel.Features.Review.Scripts.Dtos;
 using LE.SharedKernel.Features.Shared.OrgSettings.Dtos;
 using LE.Tests.Integration.Features.AcademicRegistry;
+using LE.Tests.Integration.TestFixtures;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,7 @@ public sealed partial class ReviewApiTests
         var (offeringId, _, batchId) = await ReadyBatchAsync(tenant, "CAT 1", "Compare stacks and queues.", scripts: 2);
         await GradeAllAsync(tenant);
         var marker = await AssistantAsync(tenant, offeringId);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         using var offline = Client(tenant, marker, Lecturer);
         var batch = await BatchAsync(lead, batchId);
         var reviewId = batch.Summary.Id;
@@ -169,7 +170,7 @@ public sealed partial class ReviewApiTests
         var marker = await AssistantAsync(tenant, offeringId);
         var leaver = await AssistantAsync(tenant, offeringId);
         await SetOfflineMarkingAsync(tenant, OfflineMarking.SettingOn);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         using var markerClient = Client(tenant, marker, Lecturer);
         using var assistant = Client(tenant, leaver, Lecturer);
         using var admin = Client(tenant, "review-admin", Everything);

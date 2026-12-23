@@ -69,7 +69,10 @@ public abstract class AcademicRegistrySearchTests<TFixture> : IClassFixture<TFix
         await context.SaveChangesAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public Task DisposeAsync()
+    {
+        return Task.CompletedTask;
+    }
 
     [Theory]
     [InlineData("science", "Faculty of Science")]
@@ -109,7 +112,7 @@ public abstract class AcademicRegistrySearchTests<TFixture> : IClassFixture<TFix
         var unit = Unit(context);
 
         var courses = await new CourseHandler(unit).Handle(new GetCoursesQuery(1, 20, search, null), CancellationToken.None);
-        var offerings = await new OfferingHandler(unit, TimeProvider.System).Handle(new GetOfferingsQuery(1, 20, search, null), CancellationToken.None);
+        var offerings = await new OfferingHandler(unit, Substitute.For<ISender>(), TimeProvider.System).Handle(new GetOfferingsQuery(1, 20, search, null), CancellationToken.None);
 
         Assert.True(courses.IsSuccess, courses.Message);
         Assert.Equal(["STA 101"], courses.Data!.Items.Select(item => item.Code));
@@ -123,7 +126,7 @@ public abstract class AcademicRegistrySearchTests<TFixture> : IClassFixture<TFix
         await using var context = NewContext();
         var unit = Unit(context);
 
-        var departments = await new DepartmentHandler(unit).Handle(new GetDepartmentsQuery(1, 20, "mathematics", null), CancellationToken.None);
+        var departments = await new DepartmentHandler(unit, Substitute.For<ISender>()).Handle(new GetDepartmentsQuery(1, 20, "mathematics", null), CancellationToken.None);
         var programmes = await new ProgrammeHandler(unit).Handle(new GetProgrammesQuery(1, 20, "bachelor OF science", null), CancellationToken.None);
         var terms = await new TermHandler(unit).Handle(new GetTermsQuery(1, 20, "semester one", null), CancellationToken.None);
 
@@ -132,14 +135,20 @@ public abstract class AcademicRegistrySearchTests<TFixture> : IClassFixture<TFix
         Assert.Equal(["Semester One 2027"], terms.Data!.Items.Select(item => item.Name));
     }
 
-    private AcademicRegistryDBContext NewContext() => new(_options, TimeProvider.System, _tenant, new TestActorProvider());
+    private AcademicRegistryDBContext NewContext()
+    {
+        return new(_options, TimeProvider.System, _tenant, new TestActorProvider());
+    }
 
-    private static AcademicRegistryUnitOfWork Unit(AcademicRegistryDBContext context) => new(
+    private static AcademicRegistryUnitOfWork Unit(AcademicRegistryDBContext context)
+    {
+        return new(
         context,
         new CourseOfferingRepository(context),
         new RosterRepository(context),
         Substitute.For<IPublisher>(),
         NullLogger<AcademicRegistryUnitOfWork>.Instance);
+    }
 
     private sealed class TestTenantProvider : ICurrentTenantProvider
     {

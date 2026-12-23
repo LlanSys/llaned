@@ -162,7 +162,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         var (_, examId, students) = await SeedPublishedExamAsync(tenant, "Window CAT",
             [("WIN/001", "Jane Wanjiru", janeEmail), ("WIN/002", "Peter Otieno", null), ("WIN/003", "Late Lucy", null)]);
 
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var window = await OpenWindowAsync(lead, examId, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1), grace: 30);
         Assert.Equal("StudentSubmission", window.Summary.Source);
         Assert.Equal(3, window.Summary.ExpectedScriptCount);
@@ -257,8 +257,8 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
     {
         var tenant = await RegisterAsync();
         var (_, examId, _) = await SeedPublishedExamAsync(tenant, "Empty CAT", [("EMP/001", "Only Student", null)]);
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var uploader = Client(tenant, "lead-1", IntakeAccess.View + "," + IntakeAccess.Upload);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var uploader = Client(tenant, TestStaff.Id(tenant, "lead-1"), IntakeAccess.View + "," + IntakeAccess.Upload);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await uploader.PostAsJsonAsync($"{IntakeRoot}/batches",
             WindowRequest(examId, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 0))).StatusCode);
@@ -293,7 +293,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
     {
         var tenant = await RegisterAsync();
         var (_, examId, students) = await SeedPublishedExamAsync(tenant, "Revert CAT", [("REV/001", "Changed Mind", null)]);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var window = await OpenWindowAsync(lead, examId, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1), grace: 0);
         using var student = Student(tenant, students["REV/001"]);
         var original = PlainPdf("First answers");
@@ -318,7 +318,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
     {
         var tenant = await RegisterAsync();
         var (_, examId, students) = await SeedPublishedExamAsync(tenant, "Race CAT", [("RACE/001", "Double Clicker", null)]);
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var window = await OpenWindowAsync(lead, examId, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1), grace: 0);
         var studentId = students["RACE/001"];
         var now = DateTimeOffset.UtcNow;
@@ -352,7 +352,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         (await registry.DeleteAsync($"/api/v1/academic-registry/offerings/{offeringId}/roster/students/{students["ISO/002"]}")).EnsureSuccessStatusCode();
 
-        using var lead = Client(tenant, "lead-1", Lecturer);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
         var window = await OpenWindowAsync(lead, examId, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1), grace: 0);
         var path = $"{StudentRoot}/{window.Summary.Id}";
 
@@ -367,7 +367,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.NotFound, (await PostFileAsync(withdrawn, window.Summary.Id, PlainPdf("Sneaky"), "sneaky.pdf")).StatusCode);
 
         // A staff account holding the permission but no student claim is refused; students cannot reach staff routes.
-        using var staff = Client(tenant, "lead-1", SubmissionsAccess.Submit + "," + Lecturer);
+        using var staff = Client(tenant, TestStaff.Id(tenant, "lead-1"), SubmissionsAccess.Submit + "," + Lecturer);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync(StudentRoot)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await enrolled.GetAsync($"{IntakeRoot}/batches/{window.Summary.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await enrolled.GetAsync($"{Exams}/{examId}/booklets")).StatusCode);
@@ -461,14 +461,15 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         string title,
         IReadOnlyList<(string RegistrationNumber, string FullName, string? Email)> roster)
     {
+        await factory.CreateStaffAsync(tenant, "lead-1", "moderator-1");
         using var registry = Client(tenant, "registry-admin", string.Join(',', AcademicRegistryAccess.Permissions));
         var offering = await AcademicRegistryApiTests.CreateOfferingAsync(registry);
         var id = offering.Offering.Id;
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "lead-1", Role = "Lead" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "lead-1"), Role = "Lead" });
 
         await AcademicRegistryApiTests.PostAsync<OfferingDetailResponse>(registry, $"/offerings/{id}/lecturers",
-            new AssignLecturerRequest { UserId = "moderator-1", Role = "Moderator" });
+            new AssignLecturerRequest { UserId = TestStaff.Id(tenant, "moderator-1"), Role = "Moderator" });
 
         var students = new Dictionary<string, Guid>();
 
@@ -480,8 +481,8 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
             students[number] = entry.StudentId;
         }
 
-        using var lead = Client(tenant, "lead-1", Lecturer);
-        using var moderator = Client(tenant, "moderator-1", AssessmentAccess.View + "," + AssessmentAccess.Moderate);
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        using var moderator = Client(tenant, TestStaff.Id(tenant, "moderator-1"), AssessmentAccess.View + "," + AssessmentAccess.Moderate);
         var exam = await SendToAsync<ExamDetailResponse>(lead, HttpMethod.Post, Exams,
             new ExamRequest { CourseOfferingId = id, Title = title, Kind = "Cat", DurationMinutes = 60 });
 
