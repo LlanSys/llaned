@@ -228,7 +228,7 @@ public sealed class WorkspaceOnboardingSupportTests(LlanEdWebApplicationFactory 
         var secondEntry = await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{second.Id}/enter", null); using var expired = Bearer(secondEntry.Session!.Token);
         using (var scope = factory.Services.CreateScope()) { var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>(); var g = await db.SupportGrants.SingleAsync(x => x.Id == second.Id); g.ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-1); await db.SaveChangesAsync(); Assert.True(await db.SupportAudit.AnyAsync(x => x.GrantId == grant.Id && x.ActorId == vendorIdentity.UserId && x.Action.StartsWith("GET"))); }
         using (var denied = await expired.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-        var audit = await tenant.GetFromJsonAsync<AppResponse<IReadOnlyList<SupportAuditResponse>>>($"/api/v1/iam/support/{grant.Id}/audit"); Assert.True(audit!.IsSuccess); Assert.NotEmpty(audit.Data!);
+        var audit = await tenant.GetFromJsonAsync<AppResponse<SupportAuditPageResponse>>($"/api/v1/iam/support/{grant.Id}/audit"); Assert.True(audit!.IsSuccess); Assert.NotEmpty(audit.Data!.Items);
         using (var foreignAudit = await tenantB.GetAsync($"/api/v1/iam/support/{grant.Id}/audit")) Assert.Equal(HttpStatusCode.NotFound, foreignAudit.StatusCode);
         var writeRequest = supportRequest with { ReadOnly = false, PermissionKeys = ["menus.view", "menus.edit"] };
         var writable = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", writeRequest)).Grant;

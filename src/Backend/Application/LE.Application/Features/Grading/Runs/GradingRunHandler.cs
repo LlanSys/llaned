@@ -4,6 +4,7 @@ using LE.Application.Features.Intake.Grading;
 using LE.Domain.Features.Grading.Contracts;
 using LE.Domain.Features.Grading.Runs.Enums;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Grading.Runs.Dtos;
 using MediatR;
 
@@ -20,38 +21,45 @@ internal sealed class GradingRunHandler(
     IGradingModel model,
     IGradingConfiguration configuration,
     TimeProvider clock)
-    : IRequestHandler<GetMyGradingRunsQuery, AppResponse<IReadOnlyList<GradingRunSummaryResponse>>>,
+    : IRequestHandler<GetMyGradingRunsQuery, AppResponse<AcademicPage<GradingRunSummaryResponse>>>,
         IRequestHandler<GetGradingRunQuery, AppResponse<GradingRunDetailResponse>>,
         IRequestHandler<GetGradableBatchesQuery, AppResponse<IReadOnlyList<GradableBatchResponse>>>,
         IRequestHandler<StartGradingRunCommand, AppResponse<GradingRunDetailResponse>>,
         IRequestHandler<CancelGradingRunCommand, AppResponse<GradingRunDetailResponse>>,
         IRequestHandler<ResumeGradingRunCommand, AppResponse<GradingRunDetailResponse>>
 {
-    public async Task<AppResponse<IReadOnlyList<GradingRunSummaryResponse>>> Handle(GetMyGradingRunsQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<GradingRunSummaryResponse>>> Handle(GetMyGradingRunsQuery request, CancellationToken cancellationToken)
     {
         GradingRunStatus? status = Enum.TryParse<GradingRunStatus>(request.Status, true, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
-        var runs = await unit.Runs.ListAsync(query =>
+        var candidates = await unit.Runs.ListAsync(query =>
         {
             var filtered = status is { } wanted ? query.Where(item => item.Status == wanted) : query;
-            return filtered.OrderByDescending(item => item.QueuedAt).ThenByDescending(item => item.Id).Take(500);
+            return filtered.OrderByDescending(item => item.QueuedAt).ThenByDescending(item => item.Id)
+                .Select(item => new { item.Id, item.CourseOfferingId, item.BatchId, item.ExamId });
         }, cancellationToken).ConfigureAwait(false);
 
-        var offerings = await GradingViews.OfferingsAsync(sender, runs.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
+        var offerings = await GradingViews.OfferingsAsync(sender, candidates.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
             cancellationToken).ConfigureAwait(false);
 
-        var hidden = await blinding.HiddenBatchesAsync(request.Actor.UserId, runs.Select(run => new GradedBatchKey(run.BatchId, run.ExamId)).Distinct().ToList(),
-            cancellationToken).ConfigureAwait(false);
+        var hidden = await blinding.HiddenBatchesAsync(request.Actor.UserId,
+            candidates.Select(run => new GradedBatchKey(run.BatchId, run.ExamId)).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
 
-        var visible = runs.Where(run => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(run.CourseOfferingId))
-            && !hidden.Contains(run.BatchId)).ToList();
+        // Offering roles and blinding live outside Grading, so both apply before the page is cut. Only the page's runs load in full.
+        var visible = candidates.Where(run => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(run.CourseOfferingId))
+            && !hidden.Contains(run.BatchId)).Select(run => run.Id).ToList();
 
-        var titles = await GradingViews.ExamTitlesAsync(sender, visible.Select(run => run.ExamId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
+        var position = ListPaging.Resolve(request.Page, request.PageSize, visible.Count);
+        var ids = visible.Skip(position.Skip).Take(position.PageSize).ToList();
+        var runs = await unit.Runs.ListAsync(query => query.Where(item => ids.Contains(item.Id))
+            .OrderByDescending(item => item.QueuedAt).ThenByDescending(item => item.Id), cancellationToken).ConfigureAwait(false);
 
-        IReadOnlyList<GradingRunSummaryResponse> result = visible
+        var titles = await GradingViews.ExamTitlesAsync(sender, runs.Select(run => run.ExamId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
+
+        var items = runs
             .Select(run => GradingViews.ToSummary(run, offerings.GetValueOrDefault(run.CourseOfferingId), titles.GetValueOrDefault(run.ExamId)))
             .ToList();
 
-        return AppResponses.Success(result);
+        return AppResponses.Success(new AcademicPage<GradingRunSummaryResponse>(items, visible.Count, position.Page, position.PageSize));
     }
 
     public async Task<AppResponse<GradingRunDetailResponse>> Handle(GetGradingRunQuery request, CancellationToken cancellationToken)

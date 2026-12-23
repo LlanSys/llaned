@@ -8,10 +8,13 @@ public interface IPlatformStaffService
     Task<AppResponse<PlatformStaffPageResponse>> ListAsync(
         string? search,
         int page,
+        int pageSize,
         CancellationToken cancellationToken
     );
-    Task<AppResponse<IReadOnlyList<PlatformStaffAuditResponse>>> HistoryAsync(
+    Task<AppResponse<PlatformStaffAuditPageResponse>> HistoryAsync(
         string userId,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken
     );
     Task<AppResponse<PlatformStaffResponse>> CreateAsync(

@@ -1,4 +1,5 @@
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Grading.Runs.Dtos;
 using LE.SharedKernel.Features.Grading.Scripts.Dtos;
 using LE.UI.Blazor.Configuration;
@@ -14,10 +15,10 @@ internal sealed class GradingClient(IBackendApiClient api, IOptions<BackendApiSe
     private const string Unavailable = "The grading service is unavailable. Please try again.";
     private readonly string _root = EndpointFormatter.Format(settings.Value.Endpoints.Grading.Root, settings.Value.Version).TrimEnd('/');
 
-    public Task<AppResponse<IReadOnlyList<GradingRunSummaryResponse>>> GetRunsAsync(string? status, CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<GradingRunSummaryResponse>>> GetRunsAsync(string? status, int page, int pageSize, CancellationToken ct = default)
     {
-        var query = string.IsNullOrWhiteSpace(status) ? string.Empty : "?status=" + Uri.EscapeDataString(status);
-        return api.SendAsync<IReadOnlyList<GradingRunSummaryResponse>>(HttpMethod.Get, Path("runs") + query, cancellationToken: ct);
+        var query = PagedQuery.For(page, pageSize, ("status", status));
+        return api.SendAsync<AcademicPage<GradingRunSummaryResponse>>(HttpMethod.Get, Path("runs") + query, cancellationToken: ct);
     }
 
     public Task<AppResponse<GradingRunDetailResponse>> GetRunAsync(Guid id, CancellationToken ct = default)

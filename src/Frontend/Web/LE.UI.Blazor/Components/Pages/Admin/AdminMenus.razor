@@ -186,18 +186,31 @@
         _message = null;
         StateHasChanged();
 
-        var response = await IamAdminService.SearchMenusAsync(new MenuSearchRequest(PageSize: 100));
-        if (!response.IsSuccess || response.Data is null)
+        // The menu search serves at most one page a call. The parent-menu picker and the retired-menu filter need every menu.
+        var menus = new List<MenuResponse>();
+        Guid? cursor = null;
+
+        do
         {
-            _message = response.Message ?? "We could not load menus.";
-            Snackbar.Add(_message, Severity.Error);
-            _isLoading = false;
-            StateHasChanged();
-            return;
+            var response = await IamAdminService.SearchMenusAsync(new MenuSearchRequest(Cursor: cursor, PageSize: LE.SharedKernel.Dtos.Common.ListPaging.MaxPageSize));
+
+            if (!response.IsSuccess || response.Data is null)
+            {
+                _message = response.Message ?? "We could not load menus.";
+                Snackbar.Add(_message, Severity.Error);
+                _isLoading = false;
+                StateHasChanged();
+                return;
+            }
+
+            menus.AddRange(response.Data.Items);
+            Guid? next = response.Data.HasNextPage ? response.Data.NextCursor : null;
+            cursor = next == cursor ? null : next;
         }
+        while (cursor is not null);
 
         _menus.Clear();
-        _menus.AddRange(response.Data.Items);
+        _menus.AddRange(menus);
         _isLoading = false;
         StateHasChanged();
     }

@@ -1,6 +1,7 @@
 @page "/admin/support"
 @attribute [Authorize(Policy = "Page:/admin/support")]
 @using LE.SharedKernel.Features.ControlPlane.Support
+@using LE.UI.Blazor.Features.Shared.BackendApi
 @using LE.UI.Blazor.Features.Shared.BackendApi.Contracts.Interfaces
 @using LE.UI.Blazor.Features.ControlPlane.Support.Components
 @inject IBackendApiClient Api
@@ -58,6 +59,7 @@
         <div class="st-table-scroll">
             <MudTable Style="--st-table-min-width: 64rem;"
                       Items="_grants"
+                      RowsPerPage="Presentation.PageSize"
                       Dense="true"
                       Hover="true"
                       Elevation="0"
@@ -110,7 +112,10 @@
                 </RowTemplate>
                 <NoRecordsContent>No support requests.</NoRecordsContent>
                 <PagerContent>
-                    <MudTablePager />
+                    <GlobalTablePager CurrentPage="_page"
+                                      TotalRecords="_total"
+                                      PageSize="Presentation.PageSize"
+                                      PageChanged="PageAsync" />
                 </PagerContent>
             </MudTable>
         </div>
@@ -123,9 +128,28 @@
 </section>
 @code {
  private Guid? _auditFor;
+ private int _page=1,_total;
  private IReadOnlyList<SupportGrantResponse> _grants=[];private SupportGrantResponse? _selected;private IReadOnlyList<string> _permissions=[];private int _minutes;private bool _readOnly=true,_busy;private string? _message;
  protected override async Task OnAfterRenderAsync(bool first) { if(first) {await LoadAsync();StateHasChanged();} }
- private async Task LoadAsync() {var result=await Api.SendAsync<IReadOnlyList<SupportGrantResponse>>(HttpMethod.Get,"api/v1/iam/support");_grants=result.Data ?? [];if(!result.IsSuccess)_message=UserMessageSanitizer.Normalize(result.Message,"Could not load support requests.");}
+    private async Task LoadAsync()
+    {
+        var result = await Api.SendAsync<SupportGrantPageResponse>(HttpMethod.Get, "api/v1/iam/support" + PagedQuery.For(_page, Presentation.PageSize));
+        _grants = result.Data?.Items ?? [];
+        _total = result.Data?.TotalRecords ?? 0;
+        _page = result.Data?.Page ?? 1;
+
+        if (!result.IsSuccess)
+        {
+            _message = UserMessageSanitizer.Normalize(result.Message, "Could not load support requests.");
+        }
+    }
+
+    private Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
  private void Review(SupportGrantResponse grant) {_selected=grant;_permissions=grant.PermissionKeys;_minutes=grant.DurationMinutes;_readOnly=grant.ReadOnly;}
  private async Task ApproveAsync() {
  if(_selected is null)return;_busy=true;try {

@@ -3,6 +3,7 @@ using LE.Domain.Features.Review.Contracts;
 using LE.Domain.Features.Review.Offline.Entities;
 using LE.Domain.Features.Review.Offline.Enums;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Review.Offline;
 using LE.SharedKernel.Features.Review.Offline.Dtos;
 using LE.SharedKernel.Features.Shared.Common.Enums;
@@ -13,7 +14,7 @@ namespace LE.Application.Features.Review.Offline;
 /// <summary>Taking batches offline, listing the copies and revoking them, from the online Review pages.</summary>
 internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sender, TimeProvider clock)
     : IRequestHandler<TakeBatchOfflineCommand, AppResponse<TakeOfflineResponse>>,
-        IRequestHandler<GetOfflineCheckoutsQuery, AppResponse<IReadOnlyList<OfflineCheckoutResponse>>>,
+        IRequestHandler<GetOfflineCheckoutsQuery, AppResponse<AcademicPage<OfflineCheckoutResponse>>>,
         IRequestHandler<RevokeOfflineCheckoutCommand, AppResponse<OfflineCheckoutResponse>>
 {
     private const string NoticeNeeded = "Read and accept the offline marking notice before your first download.";
@@ -98,7 +99,7 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
         });
     }
 
-    public async Task<AppResponse<IReadOnlyList<OfflineCheckoutResponse>>> Handle(GetOfflineCheckoutsQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<OfflineCheckoutResponse>>> Handle(GetOfflineCheckoutsQuery request, CancellationToken cancellationToken)
     {
         var actor = request.Actor;
         Guid? reviewId = null;
@@ -109,9 +110,9 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
                 cancellationToken).ConfigureAwait(false) ?? Guid.Empty;
         }
 
-        var checkouts = await unit.OfflineCheckouts.ListAsync(query =>
+        IQueryable<OfflineCheckout> Scoped(IQueryable<OfflineCheckout> query)
         {
-            var scoped = actor.ManageAll ? query : query.Where(checkout => checkout.UserId == actor.UserId);
+            var scoped = actor.ManageAll && !request.Mine ? query : query.Where(checkout => checkout.UserId == actor.UserId);
 
             if (reviewId is { } id)
             {
@@ -123,10 +124,17 @@ internal sealed class OfflineCheckoutHandler(IReviewUnitOfWork unit, ISender sen
                 scoped = scoped.Where(checkout => checkout.Status == OfflineCheckoutStatus.Active || checkout.Status == OfflineCheckoutStatus.Expired);
             }
 
-            return scoped.OrderByDescending(checkout => checkout.IssuedAt).ThenByDescending(checkout => checkout.Id).Take(500);
-        }, cancellationToken).ConfigureAwait(false);
+            return scoped;
+        }
 
-        return AppResponses.Success(await DescribeAsync(checkouts, cancellationToken).ConfigureAwait(false));
+        var total = await unit.OfflineCheckouts.CountAsync(Scoped, cancellationToken).ConfigureAwait(false);
+        var position = ListPaging.Resolve(request.Page, request.PageSize, total);
+        var checkouts = await unit.OfflineCheckouts.ListAsync(query => Scoped(query)
+            .OrderByDescending(checkout => checkout.IssuedAt).ThenByDescending(checkout => checkout.Id)
+            .Skip(position.Skip).Take(position.PageSize), cancellationToken).ConfigureAwait(false);
+
+        return AppResponses.Success(new AcademicPage<OfflineCheckoutResponse>(await DescribeAsync(checkouts, cancellationToken).ConfigureAwait(false),
+            total, position.Page, position.PageSize));
     }
 
     public Task<AppResponse<OfflineCheckoutResponse>> Handle(RevokeOfflineCheckoutCommand request, CancellationToken cancellationToken)

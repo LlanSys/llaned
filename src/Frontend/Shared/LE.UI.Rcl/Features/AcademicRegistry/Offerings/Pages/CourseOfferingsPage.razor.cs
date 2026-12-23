@@ -28,6 +28,9 @@ public partial class CourseOfferingsPage
     private int _total;
 
     [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
+
+    [Inject]
     private ICourseOfferingsClient Client { get; set; } = default!;
 
     [Inject]
@@ -56,6 +59,7 @@ public partial class CourseOfferingsPage
     private async Task LoadAsync()
     {
         _loading = true;
+        _query.PageSize = Presentation.PageSize;
         var response = await Client.GetOfferingsAsync(_query);
         _loading = false;
 

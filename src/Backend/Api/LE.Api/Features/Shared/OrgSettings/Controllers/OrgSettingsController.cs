@@ -46,9 +46,9 @@ public sealed class OrgSettingsController(ISender sender) : BaseController
 
     [HttpGet("history")]
     [RequirePermission("tenant-settings.view")]
-    public async Task<IActionResult> GetHistory(CancellationToken ct)
+    public async Task<IActionResult> GetHistory(CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetOrgSettingChangesQuery(), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetOrgSettingChangesQuery(page, pageSize), ct).ConfigureAwait(false));
     }
 
     [HttpPut("catalogue/{key}")]

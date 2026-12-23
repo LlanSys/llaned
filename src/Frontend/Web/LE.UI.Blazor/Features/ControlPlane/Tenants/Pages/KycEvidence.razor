@@ -121,7 +121,9 @@
                     </MudSelect>
                     <div class="st-table-scroll">
                         <MudTable T="KycDocumentResponse"
+                                  @ref="_table"
                                   Items="FilteredDocuments"
+                                  RowsPerPage="Presentation.PageSize"
                                   Dense="true"
                                   Elevation="0"
                                   Hover="true"
@@ -170,7 +172,10 @@
                                 <MudText Class="pa-3">No documents have been uploaded.</MudText>
                             </NoRecordsContent>
                             <PagerContent>
-                                <MudTablePager PageSizeOptions="@(new[] {  10,  25,  50 }  )" />
+                                <GlobalTablePager CurrentPage="(_table?.CurrentPage ?? 0) + 1"
+                                                  TotalRecords="_table?.GetFilteredItemsCount() ?? 0"
+                                                  PageSize="_table?.RowsPerPage ?? Presentation.PageSize"
+                                                  PageChanged="@(page => _table?.NavigateTo(page - 1))" />
                             </PagerContent>
                         </MudTable>
                     </div>

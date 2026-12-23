@@ -65,6 +65,7 @@
         <div class="st-table-scroll" style="--st-table-min-width: 0">
             <MudTable T="DashboardTaskResponse"
                       Items="_items"
+                      RowsPerPage="Presentation.PageSize"
                       Dense="true"
                       Hover="true"
                       Bordered="true"
@@ -133,17 +134,14 @@
                     </MudTd>
                 </RowTemplate>
                 <NoRecordsContent>No tasks in this queue.</NoRecordsContent>
+                <PagerContent>
+                    <GlobalTablePager CurrentPage="_page"
+                                      TotalRecords="_total"
+                                      PageSize="Presentation.PageSize"
+                                      IsLoading="@(_busy || _loading)"
+                                      PageChanged="ChangePageAsync" />
+                </PagerContent>
             </MudTable>
-        </div>
-        <div class="task-pager">
-            <MudText Typo="Typo.caption">@(_total == 0 ? "0 tasks" : $"Showing {(_page - 1) * PageSize + 1}–{Math.Min(_page * PageSize, _total)} of {_total} tasks")</MudText>
-            <MudPagination Count="@Math.Max(1, (int)Math.Ceiling((double)_total / PageSize))"
-                           Selected="_page"
-                           SelectedChanged="ChangePageAsync"
-                           ShowFirstButton="true"
-                           ShowLastButton="true"
-                           Size="Size.Small"
-                           Disabled="_busy || _loading" />
         </div>
         <MudText Typo="Typo.caption"
                  Class="mt-3">Complete the task in its workflow. Assignment never grants access. Accounts that lose required access must be reassigned or returned to the team queue.</MudText>

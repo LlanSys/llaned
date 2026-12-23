@@ -1,4 +1,5 @@
 using LE.SharedKernel.Features.Review.Batches.Dtos;
+using LE.UI.Rcl.Features.AcademicRegistry.Common.Services;
 using LE.UI.Rcl.Features.Review.Common;
 using Microsoft.AspNetCore.Components;
 
@@ -45,12 +46,15 @@ public partial class ReviewScriptTable
         get; set;
     }
 
+    [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
+
     private ReviewLinks Routes => Links ?? ReviewLinks.Online;
 
-    private IEnumerable<ReviewScriptSummaryResponse> PageItems => Items.Skip((_page - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
+    private IEnumerable<ReviewScriptSummaryResponse> PageItems => Items.Skip((_page - 1) * Presentation.PageSize).Take(Presentation.PageSize);
 
     protected override void OnParametersSet()
     {
-        _page = Math.Clamp(_page, 1, Math.Max(1, (int)Math.Ceiling(Items.Count / (double)ReviewUi.PageSize)));
+        _page = Math.Clamp(_page, 1, Math.Max(1, (int)Math.Ceiling(Items.Count / (double)Presentation.PageSize)));
     }
 }

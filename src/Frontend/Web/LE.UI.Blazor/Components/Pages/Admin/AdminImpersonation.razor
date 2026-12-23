@@ -54,7 +54,8 @@
         }
 
         <div class="st-table-scroll">
-            <MudTable Items="_records"
+            <MudTable @ref="_table"
+                      Items="_records"
                       Dense="true"
                       Hover="true"
                       Elevation="0"
@@ -102,7 +103,10 @@
                              Class="pa-3">No records found.</MudText>
                 </NoRecordsContent>
                 <PagerContent>
-                    <MudTablePager />
+                    <GlobalTablePager CurrentPage="(_table?.CurrentPage ?? 0) + 1"
+                                      TotalRecords="_table?.GetFilteredItemsCount() ?? 0"
+                                      PageSize="_table?.RowsPerPage ?? Presentation.PageSize"
+                                      PageChanged="@(page => _table?.NavigateTo(page - 1))" />
                 </PagerContent>
             </MudTable>
         </div>
@@ -111,6 +115,7 @@
 
 @code {
     private readonly List<ImpersonationRecordDto> _records = [];
+    private MudTable<ImpersonationRecordDto>? _table;
     private bool _isLoading = true;
     private string? _message;
     private bool _activeOnly = false;

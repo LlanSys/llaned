@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using LE.SharedKernel.Dtos.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using LE.Api.Common.Authorization;
@@ -17,8 +18,9 @@ namespace LE.Api.Features.ControlPlane.Kyc.Controllers;
 public sealed class KycCasesController(IKycEvidenceService evidence) : BaseController
 {
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken cancellationToken, [FromQuery] string? search = null, [FromQuery] int page = 0)
+    public async Task<IActionResult> List(CancellationToken cancellationToken, [FromQuery] string? search = null, [FromQuery] int page = 0,
+        [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await evidence.CasesAsync(search, page, cancellationToken).ConfigureAwait(false));
+        return HandleResponse(await evidence.CasesAsync(search, page, pageSize, cancellationToken).ConfigureAwait(false));
     }
 }

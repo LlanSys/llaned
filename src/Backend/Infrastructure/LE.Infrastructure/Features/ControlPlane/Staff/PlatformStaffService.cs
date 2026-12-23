@@ -36,7 +36,7 @@ internal sealed partial class PlatformStaffService(
 {
     private IQueryable<AppUser> Accounts => db.Users.IgnoreQueryFilters().Where(u => u.TenantId == Tenant.PlatformTenantId && !u.IsDeleted && u.Kind == AccountKind.Human);
 
-    public async Task<AppResponse<PlatformStaffPageResponse>> ListAsync(string? search, int page, CancellationToken ct)
+    public async Task<AppResponse<PlatformStaffPageResponse>> ListAsync(string? search, int page, int pageSize, CancellationToken ct)
     {
         if (!await AuthorizedAsync(PlatformPermissions.ViewPlatformStaff, ct).ConfigureAwait(false))
         {
@@ -56,30 +56,38 @@ internal sealed partial class PlatformStaffService(
         }
 
         var count = await query.CountAsync(ct).ConfigureAwait(false);
-        var accounts = await query.OrderBy(u => u.UserName).Skip((page - 1) * 25).Take(25).ToArrayAsync(ct).ConfigureAwait(false);
+        var position = ListPaging.Resolve(page, pageSize, count);
+        var accounts = await query.OrderBy(u => u.UserName).ThenBy(u => u.Id).Skip(position.Skip).Take(position.PageSize).ToArrayAsync(ct).ConfigureAwait(false);
         var ids = accounts.Select(u => u.Id).ToArray();
         var claims = await db.UserClaims.AsNoTracking().Where(c => ids.Contains(c.UserId)).ToArrayAsync(ct).ConfigureAwait(false);
         var items = accounts.Select(u => Describe(u, claims.Where(c => c.UserId == u.Id))).ToArray();
-        return AppResponses.Success(new PlatformStaffPageResponse(items, count, page, 25));
+        return AppResponses.Success(new PlatformStaffPageResponse(items, count, position.Page, position.PageSize));
     }
 
-    public async Task<AppResponse<IReadOnlyList<PlatformStaffAuditResponse>>> HistoryAsync(
+    public async Task<AppResponse<PlatformStaffAuditPageResponse>> HistoryAsync(
         string userId,
+        int page,
+        int pageSize,
         CancellationToken ct
     )
     {
         if (!await AuthorizedAsync(PlatformPermissions.ViewPlatformStaff, ct).ConfigureAwait(false))
         {
-            return Denied<IReadOnlyList<PlatformStaffAuditResponse>>();
+            return Denied<PlatformStaffAuditPageResponse>();
         }
 
         if (!await Accounts.AnyAsync(u => u.Id == userId, ct).ConfigureAwait(false))
         {
-            return AppResponses.NotFound<IReadOnlyList<PlatformStaffAuditResponse>>("Account not found.");
+            return AppResponses.NotFound<PlatformStaffAuditPageResponse>("Account not found.");
         }
 
-        var records = await db.PlatformStaffChanges.AsNoTracking().Where(e => e.UserId == userId).OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id).Take(100).ToArrayAsync(ct).ConfigureAwait(false);
-        return AppResponses.Success<IReadOnlyList<PlatformStaffAuditResponse>>(records.Select(e => new PlatformStaffAuditResponse(
+        var changes = db.PlatformStaffChanges.AsNoTracking().Where(e => e.UserId == userId);
+        var count = await changes.CountAsync(ct).ConfigureAwait(false);
+        var position = ListPaging.Resolve(page, pageSize, count);
+        var records = await changes.OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id)
+            .Skip(position.Skip).Take(position.PageSize).ToArrayAsync(ct).ConfigureAwait(false);
+
+        return AppResponses.Success(new PlatformStaffAuditPageResponse(records.Select(e => new PlatformStaffAuditResponse(
             e.Id,
             e.UserId,
             e.ActorId,
@@ -92,7 +100,7 @@ internal sealed partial class PlatformStaffService(
             JsonSerializer.Deserialize<string[]>(e.PreviousPermissionsJson)!,
             JsonSerializer.Deserialize<string[]>(e.CurrentPermissionsJson)!,
             e.OccurredAt
-        )).ToArray());
+        )).ToArray(), count, position.Page, position.PageSize));
     }
 
     public Task<AppResponse<PlatformStaffResponse>> CreateAsync(

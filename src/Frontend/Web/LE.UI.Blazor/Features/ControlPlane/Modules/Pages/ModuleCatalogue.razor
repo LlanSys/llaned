@@ -173,7 +173,8 @@
                       AdornmentIcon="@Icons.Material.Filled.Search"
                       Class="mb-3" />
         <div class="st-table-scroll">
-            <MudTable Items="Entries"
+            <MudTable @ref="_table"
+                      Items="Entries"
                       Dense="true"
                       Elevation="0"
                       Breakpoint="Breakpoint.None"
@@ -208,7 +209,10 @@
                     <MudText>No entries.</MudText>
                 </NoRecordsContent>
                 <PagerContent>
-                    <MudTablePager />
+                    <GlobalTablePager CurrentPage="(_table?.CurrentPage ?? 0) + 1"
+                                      TotalRecords="_table?.GetFilteredItemsCount() ?? 0"
+                                      PageSize="_table?.RowsPerPage ?? Presentation.PageSize"
+                                      PageChanged="@(page => _table?.NavigateTo(page - 1))" />
                 </PagerContent>
             </MudTable>
         </div>
@@ -263,7 +267,9 @@
                        StartIcon="@Icons.Material.Filled.Save">@(_busy ? "Saving..." : "Save")</MudButton>
         </div>
         <div class="st-table-scroll">
-            <MudTable Items="_flags"
+            <MudTable @ref="_flagTable"
+                      Items="_flags"
+                      RowsPerPage="Presentation.PageSize"
                       Dense="true"
                       Elevation="0"
                       Breakpoint="Breakpoint.None">
@@ -285,6 +291,12 @@
                                          OnEdit="@(() => EditFlag(context))" />
                     </MudTd>
                 </RowTemplate>
+                <PagerContent>
+                    <GlobalTablePager CurrentPage="(_flagTable?.CurrentPage ?? 0) + 1"
+                                      TotalRecords="_flagTable?.GetFilteredItemsCount() ?? 0"
+                                      PageSize="_flagTable?.RowsPerPage ?? Presentation.PageSize"
+                                      PageChanged="@(page => _flagTable?.NavigateTo(page - 1))" />
+                </PagerContent>
             </MudTable>
         </div>
     }
@@ -305,6 +317,8 @@
 @code {
     private bool CanManage => AuthSession.HasPermission(PlatformPermissions.ManageModules);
     [Parameter] public string ModuleKey { get; set; } = "";
+    private MudTable<CatalogueEntryResponse>? _table;
+    private MudTable<ModuleFlagResponse>? _flagTable;
     private ModuleResponse? _module;
     private IReadOnlyList<ModuleResponse> _modules = [];
     private IReadOnlyList<CatalogueEntryResponse> _entries = [], _available = [];

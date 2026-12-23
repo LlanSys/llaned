@@ -170,12 +170,12 @@ public sealed partial class PlatformIamSignInTests(LlanEdWebApplicationFactory f
             await scope.ServiceProvider.GetRequiredService<IWorkTaskService>().ReconcileAsync("kyc-review", null, CancellationToken.None);
         }
         Assert.Empty((await TaskPageAsync(worker, "kyc-review", "mine")).Items);
-        var history = await worker.GetFromJsonAsync<AppResponse<IReadOnlyList<DashboardTaskHistoryResponse>>>(TaskUrl(task.Task, "history"));
+        var history = await worker.GetFromJsonAsync<AppResponse<DashboardTaskHistoryPageResponse>>(TaskUrl(task.Task, "history"));
         Assert.True(history!.IsSuccess, history.Message);
-        Assert.Contains(history.Data!, item => item.Action == "Assigned");
-        Assert.Contains(history.Data!, item => item.Action == "Unassigned");
-        Assert.Contains(history.Data!, item => item.Action == "Claimed");
-        Assert.Contains(history.Data!, item => item.Action == "Resolved" && item.ActorName == "System");
+        Assert.Contains(history.Data!.Items, item => item.Action == "Assigned");
+        Assert.Contains(history.Data!.Items, item => item.Action == "Unassigned");
+        Assert.Contains(history.Data!.Items, item => item.Action == "Claimed");
+        Assert.Contains(history.Data!.Items, item => item.Action == "Resolved" && item.ActorName == "System");
         using var stale = await lead.PostAsJsonAsync("/api/v1/dashboard/tasks/kyc-review/assignment", new AssignDashboardTaskRequest(task.Task, manager.UserId, task.Revision));
         Assert.Equal(HttpStatusCode.NotFound, stale.StatusCode);
     }

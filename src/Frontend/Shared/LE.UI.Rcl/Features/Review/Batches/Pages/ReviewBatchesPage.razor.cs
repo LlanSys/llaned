@@ -32,7 +32,7 @@ public partial class ReviewBatchesPage
     /// <summary>Review managers see every offline copy and the block list.</summary>
     private bool CanManageOffline => Access.Can(ReviewAccess.ManageAll);
 
-    private IEnumerable<ReviewBatchSummaryResponse> PageItems => _filtered.Skip((_page - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
+    private IEnumerable<ReviewBatchSummaryResponse> PageItems => _filtered.Skip((_page - 1) * Presentation.PageSize).Take(Presentation.PageSize);
 
     protected override Task OnInitializedAsync()
     {

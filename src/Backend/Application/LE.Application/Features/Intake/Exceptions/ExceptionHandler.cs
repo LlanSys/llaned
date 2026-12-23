@@ -2,6 +2,7 @@ using LE.Application.Features.Intake.Common;
 using LE.Domain.Features.Intake.Contracts;
 using LE.Domain.Features.Intake.Scripts.Enums;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Intake.Exceptions.Dtos;
 using LE.SharedKernel.Features.Intake.Scripts.Dtos;
 using MediatR;
@@ -14,7 +15,7 @@ namespace LE.Application.Features.Intake.Exceptions;
 /// </summary>
 internal sealed class ExceptionHandler(IIntakeUnitOfWork unit, ISender sender, TimeProvider clock)
     : IRequestHandler<ResolveExceptionCommand, AppResponse<ScriptDetailResponse>>,
-        IRequestHandler<GetExceptionQueueQuery, AppResponse<IReadOnlyList<ExceptionQueueItemResponse>>>
+        IRequestHandler<GetExceptionQueueQuery, AppResponse<AcademicPage<ExceptionQueueItemResponse>>>
 {
     private const string NotFound = "Exception not found.";
 
@@ -89,7 +90,7 @@ internal sealed class ExceptionHandler(IIntakeUnitOfWork unit, ISender sender, T
         });
     }
 
-    public async Task<AppResponse<IReadOnlyList<ExceptionQueueItemResponse>>> Handle(GetExceptionQueueQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<ExceptionQueueItemResponse>>> Handle(GetExceptionQueueQuery request, CancellationToken cancellationToken)
     {
         IntakeExceptionStatus? status = string.IsNullOrWhiteSpace(request.Status) ? IntakeExceptionStatus.Open
             : Enum.TryParse<IntakeExceptionStatus>(request.Status, true, out var parsed) ? parsed : null;
@@ -97,7 +98,7 @@ internal sealed class ExceptionHandler(IIntakeUnitOfWork unit, ISender sender, T
         var batches = await unit.Batches.ListAsync(query =>
         {
             var filtered = request.BatchId is { } batchId ? query.Where(item => item.Id == batchId) : query;
-            return filtered.OrderByDescending(item => item.CreatedAt).Take(500);
+            return filtered.Select(item => new { item.Id, item.CourseOfferingId, item.ExamId });
         }, cancellationToken).ConfigureAwait(false);
 
         var offerings = await IntakeOfferingReader.ReadAsync(sender, batches.Select(item => item.CourseOfferingId).Distinct().ToList(),
@@ -108,25 +109,31 @@ internal sealed class ExceptionHandler(IIntakeUnitOfWork unit, ISender sender, T
 
         if (request.BatchId is not null && visible.Count == 0)
         {
-            return AppResponses.NotFound<IReadOnlyList<ExceptionQueueItemResponse>>(IntakeViews.NotFoundMessage);
+            return AppResponses.NotFound<AcademicPage<ExceptionQueueItemResponse>>(IntakeViews.NotFoundMessage);
         }
 
         var ids = visible.Keys.ToList();
+        var total = (await unit.Scripts.ListAsync(query => query.Where(script => ids.Contains(script.BatchId))
+            .SelectMany(script => script.Exceptions.Where(item => status == null || item.Status == status))
+            .GroupBy(_ => 1).Select(group => group.Count()), cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+
+        var position = ListPaging.Resolve(request.Page, request.PageSize, total);
         var rows = await unit.Scripts.ListAsync(query => query.Where(script => ids.Contains(script.BatchId))
             .SelectMany(script => script.Exceptions.Where(item => status == null || item.Status == status),
                 (script, item) => new { Exception = item, script.FileName, script.RegistrationNumber })
-            .OrderBy(row => row.Exception.RaisedAt).Take(500), cancellationToken).ConfigureAwait(false);
+            .OrderBy(row => row.Exception.RaisedAt).ThenBy(row => row.Exception.Id)
+            .Skip(position.Skip).Take(position.PageSize), cancellationToken).ConfigureAwait(false);
 
-        var titles = await IntakeViews.ExamTitlesAsync(sender, visible.Values.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
+        var titles = await IntakeViews.ExamTitlesAsync(sender, rows.Select(row => visible[row.Exception.BatchId].ExamId).Distinct().ToList(), cancellationToken)
             .ConfigureAwait(false);
 
-        IReadOnlyList<ExceptionQueueItemResponse> result = rows.Select(row =>
+        var items = rows.Select(row =>
         {
             var batch = visible[row.Exception.BatchId];
             return new ExceptionQueueItemResponse(IntakeViews.ToResponse(row.Exception), row.FileName, row.RegistrationNumber,
                 offerings.GetValueOrDefault(batch.CourseOfferingId)?.CourseCode ?? string.Empty, titles.GetValueOrDefault(batch.ExamId) ?? "Exam");
         }).ToList();
 
-        return AppResponses.Success(result);
+        return AppResponses.Success(new AcademicPage<ExceptionQueueItemResponse>(items, total, position.Page, position.PageSize));
     }
 }

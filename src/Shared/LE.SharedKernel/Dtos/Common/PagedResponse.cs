@@ -30,10 +30,11 @@ public class PagedResponse<T, TCursor>
         TotalRecords = totalRecords;
         CurrentPage = pageNumber;
         PageSize = pageSize;
-        TotalPages = (int)Math.Ceiling(items.Count / (double)pageSize);
+        TotalPages = (int)Math.Ceiling(totalRecords / (double)pageSize);
         IsFirstPage = isFirstPage;
         NextCursor = nextCursor;
-        HasNextPage = nextCursor is not null;
 
+        // A value-type cursor cannot be null, so its default (Guid.Empty) also means there is no next page.
+        HasNextPage = nextCursor is not null && !EqualityComparer<TCursor>.Default.Equals(nextCursor, default);
     }
 }

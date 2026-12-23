@@ -9,6 +9,6 @@ public interface IWorkTaskService
     Task<AppResponse<DashboardTaskPageResponse>> ListAsync(string kind, string queue, int page, int pageSize, bool canAssignOthers, CancellationToken cancellationToken);
     Task<AppResponse<bool>> AssignAsync(AssignDashboardTaskRequest request, bool canAssignOthers, CancellationToken cancellationToken);
     Task<AppResponse<IReadOnlyList<DashboardTaskAssigneeResponse>>> AssigneesAsync(DashboardTaskKey key, string? search, CancellationToken cancellationToken);
-    Task<AppResponse<IReadOnlyList<DashboardTaskHistoryResponse>>> HistoryAsync(DashboardTaskKey key, CancellationToken cancellationToken);
+    Task<AppResponse<DashboardTaskHistoryPageResponse>> HistoryAsync(DashboardTaskKey key, int page, int pageSize, CancellationToken cancellationToken);
     Task<Guid?> ReconcileAsync(string kind, Guid? after, CancellationToken cancellationToken);
 }

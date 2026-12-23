@@ -7,6 +7,7 @@ using LE.Application.Features.Intake.Contracts;
 using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry.Rosters.Dtos;
@@ -93,10 +94,10 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
         var uploaded = await UploadAsync(lead, batch.Summary.Id, PlainPdf("A handwritten script with no booklet codes."), "scan.pdf");
 
         await ProcessAsync(tenant);
-        var queue = await SendAsync<IReadOnlyList<ExceptionQueueItemResponse>>(lead, HttpMethod.Get, $"/batches/{batch.Summary.Id}/exceptions", null);
+        var queue = (await SendAsync<AcademicPage<ExceptionQueueItemResponse>>(lead, HttpMethod.Get, $"/batches/{batch.Summary.Id}/exceptions", null)).Items;
         var item = Assert.Single(queue);
         Assert.Equal("UnreadableQr", item.Exception.Kind);
-        Assert.Contains(await SendAsync<IReadOnlyList<ExceptionQueueItemResponse>>(lead, HttpMethod.Get, "/exceptions", null),
+        Assert.Contains((await SendAsync<AcademicPage<ExceptionQueueItemResponse>>(lead, HttpMethod.Get, "/exceptions", null)).Items,
             entry => entry.Exception.Id == item.Exception.Id);
 
         var submitted = await SendAsync<BatchDetailResponse>(lead, HttpMethod.Post, $"/batches/{batch.Summary.Id}/submit", null);
@@ -165,7 +166,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostAsJsonAsync($"{Root}/batches", Manifest(examId, 1))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{Root}/batches/{batch.Summary.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await UploadRawAsync(stranger, batch.Summary.Id, PlainPdf("x"), "x.pdf")).StatusCode);
-        Assert.Empty(await SendAsync<IReadOnlyList<BatchSummaryResponse>>(stranger, HttpMethod.Get, "/batches", null));
+        Assert.Empty((await SendAsync<AcademicPage<BatchSummaryResponse>>(stranger, HttpMethod.Get, "/batches", null)).Items);
 
         using var clerk = Client(tenant, "clerk-1", string.Join(',', IntakeAccess.Permissions));
         Assert.Equal(batch.Summary.Id, (await SendAsync<BatchDetailResponse>(clerk, HttpMethod.Get, $"/batches/{batch.Summary.Id}", null)).Summary.Id);
@@ -176,7 +177,7 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
         var other = await RegisterAsync();
         using var outsider = Client(other, TestStaff.Id(tenant, "lead-1"), string.Join(',', IntakeAccess.Permissions));
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{Root}/batches/{batch.Summary.Id}")).StatusCode);
-        Assert.Empty(await SendAsync<IReadOnlyList<BatchSummaryResponse>>(outsider, HttpMethod.Get, "/batches", null));
+        Assert.Empty((await SendAsync<AcademicPage<BatchSummaryResponse>>(outsider, HttpMethod.Get, "/batches", null)).Items);
 
         var withoutModule = Guid.CreateVersion7();
         await factory.RegisterTenantAsync(withoutModule, AcademicRegistryAccess.ModuleKey, AssessmentAccess.ModuleKey);

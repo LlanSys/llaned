@@ -1,4 +1,5 @@
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Grading.Runs.Dtos;
 using LE.SharedKernel.Features.Grading.Scripts.Dtos;
 
@@ -6,7 +7,7 @@ namespace LE.UI.Rcl.Features.Grading.Runs.Services;
 
 public interface IGradingClient
 {
-    Task<AppResponse<IReadOnlyList<GradingRunSummaryResponse>>> GetRunsAsync(string? status, CancellationToken ct = default);
+    Task<AppResponse<AcademicPage<GradingRunSummaryResponse>>> GetRunsAsync(string? status, int page, int pageSize, CancellationToken ct = default);
 
     Task<AppResponse<GradingRunDetailResponse>> GetRunAsync(Guid id, CancellationToken ct = default);
 

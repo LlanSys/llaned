@@ -8,7 +8,6 @@ namespace LE.UI.Rcl.Features.Reporting.Common;
 /// <summary>Display helpers shared by reporting screens.</summary>
 public static class ReportingUi
 {
-    public const int PageSize = 25;
 
     public static string Label(string? value)
     {

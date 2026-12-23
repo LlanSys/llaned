@@ -13,6 +13,7 @@ using LE.Infrastructure.Features.Intake.Reading;
 using LE.Persistence.Features.IAM.DataContext;
 using LE.Persistence.Features.Intake.DataContext;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry.Rosters.Dtos;
@@ -235,14 +236,14 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.True(Assert.Single(closed.Scripts, script => script.Id == late.ScriptId).IsLate);
 
         // The lecturer excludes the borrowed booklet; the batch becomes ready and grading starts on its own.
-        var mismatch = Assert.Single(await SendToAsync<IReadOnlyList<ExceptionQueueItemResponse>>(lead, HttpMethod.Get,
-            $"{IntakeRoot}/batches/{window.Summary.Id}/exceptions?status=Open", null));
+        var mismatch = Assert.Single((await SendToAsync<AcademicPage<ExceptionQueueItemResponse>>(lead, HttpMethod.Get,
+            $"{IntakeRoot}/batches/{window.Summary.Id}/exceptions?status=Open", null)).Items);
 
         Assert.Equal("QrMismatch", mismatch.Exception.Kind);
         await SendToAsync<object>(lead, HttpMethod.Post, $"{IntakeRoot}/exceptions/{mismatch.Exception.Id}/resolve",
             new ResolveExceptionRequest { Action = "Dismiss", Note = "Not this student's booklet." });
 
-        var run = Assert.Single(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null));
+        var run = Assert.Single((await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null)).Items);
         Assert.Equal("BatchReady", run.Trigger);
         Assert.Equal(2, run.TotalScripts);
         await GradeAsync(tenant);
@@ -284,7 +285,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         await MoveWindowAsync(tenant, second.Summary.Id, DateTimeOffset.UtcNow.AddMinutes(-6));
         Assert.Equal(1, await closer.CloseTenantAsync(tenant, CancellationToken.None));
         Assert.Equal("Closed", (await SendToAsync<BatchDetailResponse>(lead, HttpMethod.Get, $"{IntakeRoot}/batches/{second.Summary.Id}", null)).Summary.Status);
-        Assert.Empty(await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null));
+        Assert.Empty((await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null)).Items);
     }
 
     /// <summary>A student can go back to a file they replaced; only their current upload counts as a duplicate.</summary>

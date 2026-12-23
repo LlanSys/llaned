@@ -32,7 +32,7 @@ public partial class CourseMarksheetsPanel
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
 
-    private IEnumerable<MarksheetSummaryResponse> PageItems => _filtered.Skip((_page - 1) * ReportingUi.PageSize).Take(ReportingUi.PageSize);
+    private IEnumerable<MarksheetSummaryResponse> PageItems => _filtered.Skip((_page - 1) * Presentation.PageSize).Take(Presentation.PageSize);
 
     protected override Task OnInitializedAsync()
     {

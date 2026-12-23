@@ -3,6 +3,7 @@ using LE.Api.Common.Authorization;
 using LE.Api.Common.Controllers;
 using LE.Api.Features.Review.Common;
 using LE.Application.Features.Review.Offline;
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Review;
 using LE.SharedKernel.Features.Review.Offline.Dtos;
 using MediatR;
@@ -33,9 +34,11 @@ public sealed class OfflineCheckoutsController(ISender sender) : BaseController
 
     [HttpGet("checkouts")]
     [RequirePermission(ReviewAccess.View)]
-    public async Task<IActionResult> List([FromQuery] Guid? batchId, [FromQuery] bool current, CancellationToken ct)
+    public async Task<IActionResult> List([FromQuery] Guid? batchId, [FromQuery] bool current, CancellationToken ct,
+        [FromQuery] bool mine = false, [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetOfflineCheckoutsQuery(ReviewClaims.Actor(User), batchId, current), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetOfflineCheckoutsQuery(ReviewClaims.Actor(User), batchId, current, mine, page, pageSize), ct)
+            .ConfigureAwait(false));
     }
 
     [HttpPost("checkouts/{id:guid}/revoke")]

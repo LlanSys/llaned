@@ -86,7 +86,8 @@
                   Margin="Margin.Dense"
                   Class="mb-3" />
     <div class="st-table-scroll">
-        <MudTable Items="Filtered"
+        <MudTable @ref="_table"
+                  Items="Filtered"
                   Dense="true"
                   Hover="true"
                   Elevation="0"
@@ -126,13 +127,17 @@
                 <MudText>@(_busy ? "Loading modules…" : "No modules registered.")</MudText>
             </NoRecordsContent>
             <PagerContent>
-                <MudTablePager PageSizeOptions="[25, 50, 100]" />
+                <GlobalTablePager CurrentPage="(_table?.CurrentPage ?? 0) + 1"
+                                  TotalRecords="_table?.GetFilteredItemsCount() ?? 0"
+                                  PageSize="_table?.RowsPerPage ?? Presentation.PageSize"
+                                  PageChanged="@(page => _table?.NavigateTo(page - 1))" />
             </PagerContent>
         </MudTable>
     </div>
 </MudPaper>
 @code {
     [Parameter] public bool Embedded { get; set; }
+    private MudTable<ModuleResponse>? _table;
 
     public void Create()
     {

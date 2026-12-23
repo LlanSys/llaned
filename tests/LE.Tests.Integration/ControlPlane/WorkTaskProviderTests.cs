@@ -148,9 +148,9 @@ public abstract class WorkTaskProviderTests<TFixture>(TFixture fixture) : IClass
         await plane.SaveChangesAsync();
         await service.ReconcileAsync("kyc-review", null, CancellationToken.None);
         Assert.Null(await service.ReconcileAsync("kyc-review", record.Id, CancellationToken.None));
-        var history = await service.HistoryAsync(task.Task, CancellationToken.None);
-        Assert.Contains(history.Data!, item => item.Action == "Reopened");
-        Assert.Contains(history.Data!, item => item.Action == "Resolved");
+        var history = await service.HistoryAsync(task.Task, 1, 25, CancellationToken.None);
+        Assert.Contains(history.Data!.Items, item => item.Action == "Reopened");
+        Assert.Contains(history.Data!.Items, item => item.Action == "Resolved");
         Assert.Equal(0, (await service.CountsAsync("kyc-review", CancellationToken.None)).Mine);
         Assert.False(plane.Database.HasPendingModelChanges());
         Assert.False(iam.Database.HasPendingModelChanges());

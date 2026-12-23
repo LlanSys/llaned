@@ -17,7 +17,7 @@ public interface IPaymentCheckoutService
     Task<AppResponse<IReadOnlyCollection<PaymentProviderCapabilityResponse>>> GetCapabilitiesAsync(
         CancellationToken cancellationToken = default);
 
-    Task<AppResponse<PaymentHistoryResponse>> GetHistoryAsync(
+    Task<AppResponse<PagedResponse<PaymentHistoryItemResponse, Guid>>> GetHistoryAsync(
         PaymentHistoryFilterRequest request,
         CancellationToken cancellationToken = default);
 

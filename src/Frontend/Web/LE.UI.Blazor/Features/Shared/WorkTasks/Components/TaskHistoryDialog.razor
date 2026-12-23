@@ -3,7 +3,7 @@
 <MudDialog>
     <DialogContent>
         <MudText Typo="Typo.body2"
-                 Class="mb-3">Latest 100 changes. Task resolution follows the underlying workflow.</MudText>
+                 Class="mb-3">Most recent changes first. Task resolution follows the underlying workflow.</MudText>
         @if (_message is not null)
         {
             <MudAlert Severity="Severity.Warning"
@@ -11,6 +11,7 @@
         }
         <div class="st-table-scroll" style="--st-table-min-width: 0">
             <MudTable Items="_history"
+                      RowsPerPage="Presentation.PageSize"
                       T="DashboardTaskHistoryResponse"
                       Dense="true"
                       Elevation="0"
@@ -29,6 +30,13 @@
                     <MudTd DataLabel="When">@Presentation.Format(context.CreatedAt)</MudTd>
                 </RowTemplate>
                 <NoRecordsContent>No assignment changes recorded.</NoRecordsContent>
+                <PagerContent>
+                    <GlobalTablePager CurrentPage="_page"
+                                      TotalRecords="_total"
+                                      PageSize="Presentation.PageSize"
+                                      IsLoading="_loading"
+                                      PageChanged="PageAsync" />
+                </PagerContent>
             </MudTable>
         </div>
     </DialogContent>

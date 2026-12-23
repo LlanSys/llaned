@@ -63,6 +63,7 @@ public partial class RosterPage
     private async Task LoadAsync()
     {
         _loading = true;
+        _query.PageSize = Presentation.PageSize;
         var response = await Client.GetRosterAsync(OfferingId, _query);
         var imports = await Client.GetImportsAsync(OfferingId);
         _loading = false;

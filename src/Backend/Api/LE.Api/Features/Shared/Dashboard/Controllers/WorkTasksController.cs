@@ -47,10 +47,10 @@ public sealed class WorkTasksController(ISender sender, IAuthorizationService au
 
     [HttpGet("history")]
     public async Task<IActionResult> History(string kind, Guid subjectId, CancellationToken cancellationToken,
-        Guid cycleId = default, DateTimeOffset cycleAt = default)
+        Guid cycleId = default, DateTimeOffset cycleAt = default, int page = 1, int pageSize = ListPaging.DefaultPageSize)
     {
         return HandleResponse(await sender.Send(new GetTaskHistoryQuery(
-            new DashboardTaskKey(kind, subjectId, cycleId, cycleAt)), cancellationToken).ConfigureAwait(false));
+            new DashboardTaskKey(kind, subjectId, cycleId, cycleAt), page, pageSize), cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<bool> CanAssignOthersAsync(string kind)

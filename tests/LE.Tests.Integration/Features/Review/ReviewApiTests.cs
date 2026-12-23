@@ -9,6 +9,7 @@ using LE.Infrastructure.Features.Documents;
 using LE.Infrastructure.Features.Intake.Reading;
 using LE.Persistence.Features.Review.DataContext;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry.Rosters.Dtos;
@@ -619,7 +620,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
         for (var pass = 0; pass < 5; pass++)
         {
             await GradeAsync(tenant);
-            var runs = await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null);
+            var runs = (await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null)).Items;
 
             foreach (var run in runs.Where(run => run.Status == "Paused"))
             {
@@ -637,7 +638,7 @@ public sealed partial class ReviewApiTests(LlanEdWebApplicationFactory factory)
 
     private static async Task RegradeAsync(HttpClient lead, Guid batchId, string registrationNumber)
     {
-        var runs = await SendToAsync<IReadOnlyList<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null);
+        var runs = (await SendToAsync<AcademicPage<GradingRunSummaryResponse>>(lead, HttpMethod.Get, "/api/v1/grading/runs", null)).Items;
         var run = await SendToAsync<GradingRunDetailResponse>(lead, HttpMethod.Get, $"/api/v1/grading/runs/{runs.Single(item => item.BatchId == batchId).Id}", null);
         var grade = run.Scripts.Single(script => script.RegistrationNumber == registrationNumber);
         await SendToAsync<ScriptGradeSummaryResponse>(lead, HttpMethod.Post, $"/api/v1/grading/scripts/{grade.Id}/regrade", null);

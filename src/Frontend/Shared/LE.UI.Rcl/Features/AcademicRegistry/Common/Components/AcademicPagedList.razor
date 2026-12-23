@@ -1,0 +1,6 @@
+@typeparam TItem
+@ChildContent(PageItems)
+<AcademicPager Page="_page"
+               PageSize="Presentation.PageSize"
+               TotalRecords="Items.Count"
+               PageChanged="@(page => _page = page)" />

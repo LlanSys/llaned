@@ -1,4 +1,5 @@
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Review.Offline.Dtos;
 using LE.UI.Blazor.Configuration;
 using LE.UI.Blazor.Features.IAM.Users.Contracts.Interfaces;
@@ -20,10 +21,11 @@ internal sealed class OfflineCheckoutsClient(IBackendApiClient api, IAuthSession
         return api.SendAsync<TakeOfflineResponse>(HttpMethod.Post, _root + "/checkouts", request, cancellationToken: ct);
     }
 
-    public Task<AppResponse<IReadOnlyList<OfflineCheckoutResponse>>> GetCheckoutsAsync(Guid? batchId, bool current, CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<OfflineCheckoutResponse>>> GetCheckoutsAsync(Guid? batchId, bool current, bool mine, int page, int pageSize, CancellationToken ct = default)
     {
-        var query = batchId is { } id ? $"?batchId={id:D}&current={(current ? "true" : "false")}" : $"?current={(current ? "true" : "false")}";
-        return api.SendAsync<IReadOnlyList<OfflineCheckoutResponse>>(HttpMethod.Get, _root + "/checkouts" + query, cancellationToken: ct);
+        var query = PagedQuery.For(page, pageSize, ("batchId", batchId?.ToString("D")), ("current", current ? "true" : "false"),
+            ("mine", mine ? "true" : null));
+        return api.SendAsync<AcademicPage<OfflineCheckoutResponse>>(HttpMethod.Get, _root + "/checkouts" + query, cancellationToken: ct);
     }
 
     public Task<AppResponse<OfflineCheckoutResponse>> RevokeAsync(Guid checkoutId, string? reason, CancellationToken ct = default)

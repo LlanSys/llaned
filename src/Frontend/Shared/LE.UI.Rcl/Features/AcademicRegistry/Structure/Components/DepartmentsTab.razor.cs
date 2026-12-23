@@ -25,6 +25,9 @@ public partial class DepartmentsTab
     private int _total;
 
     [Inject]
+    private IAcademicPresentation Presentation { get; set; } = default!;
+
+    [Inject]
     private IAcademicStructureClient Client { get; set; } = default!;
 
     [Inject]
@@ -62,6 +65,7 @@ public partial class DepartmentsTab
     private async Task LoadAsync()
     {
         _loading = true;
+        _query.PageSize = Presentation.PageSize;
         var response = await Client.GetDepartmentsAsync(_query);
         _loading = false;
 

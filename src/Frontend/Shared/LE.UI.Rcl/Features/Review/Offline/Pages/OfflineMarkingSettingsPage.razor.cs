@@ -19,6 +19,7 @@ public partial class OfflineMarkingSettingsPage
     private IReadOnlyDictionary<string, AcademicUser> _users = new Dictionary<string, AcademicUser>();
     private int _tab;
     private int _copyPage = 1;
+    private int _copyTotal;
     private bool _showEnded;
     private bool _busy;
     private bool _blocking;
@@ -45,8 +46,6 @@ public partial class OfflineMarkingSettingsPage
 
     private bool CanManage => Access.Can(ReviewAccess.ManageAll);
 
-    private IEnumerable<OfflineCheckoutResponse> CopyPage => _copies.Skip((_copyPage - 1) * ReviewUi.PageSize).Take(ReviewUi.PageSize);
-
     protected override Task OnInitializedAsync()
     {
         return CanManage ? LoadAsync() : Task.CompletedTask;
@@ -55,7 +54,7 @@ public partial class OfflineMarkingSettingsPage
     private async Task LoadAsync()
     {
         _busy = true;
-        var copies = await Client.GetCheckoutsAsync(null, current: !_showEnded);
+        var copies = await Client.GetCheckoutsAsync(null, current: !_showEnded, mine: false, _copyPage, Presentation.PageSize);
         var blocks = await Client.GetBlocksAsync();
         _busy = false;
 
@@ -64,9 +63,14 @@ public partial class OfflineMarkingSettingsPage
             Snackbar.Add(copies.Message ?? blocks.Message ?? "Could not load offline marking.", Severity.Warning);
         }
 
-        _copies = copies.Data ?? _copies;
+        if (copies is { IsSuccess: true, Data: { } page })
+        {
+            _copies = page.Items;
+            _copyTotal = page.TotalRecords;
+            _copyPage = page.Page;
+        }
+
         _blocks = blocks.Data ?? _blocks;
-        _copyPage = 1;
 
         var ids = _copies.Select(copy => copy.UserId).Concat(_blocks.Select(block => block.UserId)).Concat(_blocks.Select(block => block.BlockedBy))
             .Distinct(StringComparer.Ordinal).ToList();
@@ -82,6 +86,13 @@ public partial class OfflineMarkingSettingsPage
     private Task ShowEndedAsync(bool value)
     {
         _showEnded = value;
+        _copyPage = 1;
+        return LoadAsync();
+    }
+
+    private Task CopyPageAsync(int page)
+    {
+        _copyPage = page;
         return LoadAsync();
     }
 

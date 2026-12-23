@@ -143,93 +143,99 @@
                         <ScriptUploadPanel BatchId="summary.Id"
                                            Uploaded="LoadAsync" />
                     }
-                    <div class="st-table-scroll">
-                        <MudTable Items="_batch.Scripts"
-                                  Dense="true"
-                                  Elevation="0"
-                                  Breakpoint="Breakpoint.None">
-                            <HeaderContent>
-                                <MudTh>File</MudTh>
-                                <MudTh>Student</MudTh>
-                                <MudTh>Matched By</MudTh>
-                                <MudTh>Pages</MudTh>
-                                <MudTh>Status</MudTh>
-                                <MudTh Class="st-actions-column">Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd>
-                                    @context.FileName
-                                    @if (!string.IsNullOrWhiteSpace(context.StatusDetail))
-                                    {
-                                        <MudText Typo="Typo.caption"
-                                                 Class="d-block">@context.StatusDetail</MudText>
-                                    }
-                                </MudTd>
-                                <MudTd>
-                                    @context.RegistrationNumber
-                                    @if (!string.IsNullOrWhiteSpace(context.StudentName))
-                                    {
-                                        <MudText Typo="Typo.caption"
-                                                 Class="d-block">@context.StudentName</MudText>
-                                    }
-                                </MudTd>
-                                <MudTd>@IntakeOptions.Label(context.MatchMethod)</MudTd>
-                                <MudTd>@context.PageCount</MudTd>
-                                <MudTd>
-                                    <MudChip T="string"
-                                             Size="Size.Small"
-                                             Variant="Variant.Text"
-                                             Color="@IntakeUi.StatusColor(context.Status)">@IntakeOptions.Label(context.Status)</MudChip>
-                                    @if (context.IsLate)
-                                    {
+                    <AcademicPagedList Items="_batch.Scripts"
+                                       Context="rows">
+                        <div class="st-table-scroll">
+                            <MudTable Items="rows"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>File</MudTh>
+                                    <MudTh>Student</MudTh>
+                                    <MudTh>Matched By</MudTh>
+                                    <MudTh>Pages</MudTh>
+                                    <MudTh>Status</MudTh>
+                                    <MudTh Class="st-actions-column">Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd>
+                                        @context.FileName
+                                        @if (!string.IsNullOrWhiteSpace(context.StatusDetail))
+                                        {
+                                            <MudText Typo="Typo.caption"
+                                                     Class="d-block">@context.StatusDetail</MudText>
+                                        }
+                                    </MudTd>
+                                    <MudTd>
+                                        @context.RegistrationNumber
+                                        @if (!string.IsNullOrWhiteSpace(context.StudentName))
+                                        {
+                                            <MudText Typo="Typo.caption"
+                                                     Class="d-block">@context.StudentName</MudText>
+                                        }
+                                    </MudTd>
+                                    <MudTd>@IntakeOptions.Label(context.MatchMethod)</MudTd>
+                                    <MudTd>@context.PageCount</MudTd>
+                                    <MudTd>
                                         <MudChip T="string"
                                                  Size="Size.Small"
                                                  Variant="Variant.Text"
-                                                 Color="Color.Warning">Late</MudChip>
-                                    }
-                                </MudTd>
-                                <MudTd Class="st-actions-column">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                                                   Size="Size.Small"
-                                                   title="Open"
-                                                   Href="@($"/intake/scripts/{context.Id}")" />
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                   Size="Size.Small"
-                                                   Color="Color.Error"
-                                                   title="Remove"
-                                                   Disabled="@(!_batch.Can.Upload || _busy)"
-                                                   OnClick="@(() => DeleteAsync(context))" />
-                                </MudTd>
-                            </RowTemplate>
-                            <NoRecordsContent>
-                                <MudText Class="pa-3">No scripts uploaded yet.</MudText>
-                            </NoRecordsContent>
-                        </MudTable>
-                    </div>
+                                                 Color="@IntakeUi.StatusColor(context.Status)">@IntakeOptions.Label(context.Status)</MudChip>
+                                        @if (context.IsLate)
+                                        {
+                                            <MudChip T="string"
+                                                     Size="Size.Small"
+                                                     Variant="Variant.Text"
+                                                     Color="Color.Warning">Late</MudChip>
+                                        }
+                                    </MudTd>
+                                    <MudTd Class="st-actions-column">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                                       Size="Size.Small"
+                                                       title="Open"
+                                                       Href="@($"/intake/scripts/{context.Id}")" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Size="Size.Small"
+                                                       Color="Color.Error"
+                                                       title="Remove"
+                                                       Disabled="@(!_batch.Can.Upload || _busy)"
+                                                       OnClick="@(() => DeleteAsync(context))" />
+                                    </MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Class="pa-3">No scripts uploaded yet.</MudText>
+                                </NoRecordsContent>
+                            </MudTable>
+                        </div>
+                    </AcademicPagedList>
                 </MudTabPanel>
                 @if (IsWindow)
                 {
                     <MudTabPanel Text="@($"Missing ({_batch.Checks.MissingStudents.Count})")">
                         <MudText Typo="Typo.body2"
                                  Class="mb-2">Enrolled students who have not uploaded a script to this window.</MudText>
-                        <div class="st-table-scroll">
-                            <MudTable Items="_batch.Checks.MissingStudents"
-                                      Dense="true"
-                                      Elevation="0"
-                                      Breakpoint="Breakpoint.None">
-                                <HeaderContent>
-                                    <MudTh>Registration Number</MudTh>
-                                    <MudTh>Name</MudTh>
-                                </HeaderContent>
-                                <RowTemplate>
-                                    <MudTd>@context.RegistrationNumber</MudTd>
-                                    <MudTd>@context.FullName</MudTd>
-                                </RowTemplate>
-                                <NoRecordsContent>
-                                    <MudText Class="pa-3">Every enrolled student has submitted.</MudText>
-                                </NoRecordsContent>
-                            </MudTable>
-                        </div>
+                        <AcademicPagedList Items="_batch.Checks.MissingStudents"
+                                           Context="rows">
+                            <div class="st-table-scroll">
+                                <MudTable Items="rows"
+                                          Dense="true"
+                                          Elevation="0"
+                                          Breakpoint="Breakpoint.None">
+                                    <HeaderContent>
+                                        <MudTh>Registration Number</MudTh>
+                                        <MudTh>Name</MudTh>
+                                    </HeaderContent>
+                                    <RowTemplate>
+                                        <MudTd>@context.RegistrationNumber</MudTd>
+                                        <MudTd>@context.FullName</MudTd>
+                                    </RowTemplate>
+                                    <NoRecordsContent>
+                                        <MudText Class="pa-3">Every enrolled student has submitted.</MudText>
+                                    </NoRecordsContent>
+                                </MudTable>
+                            </div>
+                        </AcademicPagedList>
                     </MudTabPanel>
                 }
                 <MudTabPanel Text="Checks">
@@ -269,46 +275,52 @@
                     }
                     <MudText Typo="Typo.subtitle2"
                              Class="mb-1">Roster Students Without A Script (@_batch.Checks.MissingStudents.Count)</MudText>
-                    <div class="st-table-scroll mb-3">
-                        <MudTable Items="_batch.Checks.MissingStudents"
-                                  Dense="true"
-                                  Elevation="0"
-                                  Breakpoint="Breakpoint.None">
-                            <HeaderContent>
-                                <MudTh>Registration Number</MudTh>
-                                <MudTh>Name</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd>@context.RegistrationNumber</MudTd>
-                                <MudTd>@context.FullName</MudTd>
-                            </RowTemplate>
-                            <NoRecordsContent>
-                                <MudText Class="pa-3">Every roster student has a script.</MudText>
-                            </NoRecordsContent>
-                        </MudTable>
-                    </div>
+                    <AcademicPagedList Items="_batch.Checks.MissingStudents"
+                                       Context="rows">
+                        <div class="st-table-scroll mb-3">
+                            <MudTable Items="rows"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Registration Number</MudTh>
+                                    <MudTh>Name</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd>@context.RegistrationNumber</MudTd>
+                                    <MudTd>@context.FullName</MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Class="pa-3">Every roster student has a script.</MudText>
+                                </NoRecordsContent>
+                            </MudTable>
+                        </div>
+                    </AcademicPagedList>
                     <MudText Typo="Typo.subtitle2"
                              Class="mb-1">Duplicate Students (@_batch.Checks.Duplicates.Count)</MudText>
-                    <div class="st-table-scroll">
-                        <MudTable Items="_batch.Checks.Duplicates"
-                                  Dense="true"
-                                  Elevation="0"
-                                  Breakpoint="Breakpoint.None">
-                            <HeaderContent>
-                                <MudTh>Registration Number</MudTh>
-                                <MudTh>Name</MudTh>
-                                <MudTh>Scripts</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd>@context.RegistrationNumber</MudTd>
-                                <MudTd>@context.FullName</MudTd>
-                                <MudTd>@context.ScriptIds.Count</MudTd>
-                            </RowTemplate>
-                            <NoRecordsContent>
-                                <MudText Class="pa-3">No student has more than one script.</MudText>
-                            </NoRecordsContent>
-                        </MudTable>
-                    </div>
+                    <AcademicPagedList Items="_batch.Checks.Duplicates"
+                                       Context="rows">
+                        <div class="st-table-scroll">
+                            <MudTable Items="rows"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Registration Number</MudTh>
+                                    <MudTh>Name</MudTh>
+                                    <MudTh>Scripts</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd>@context.RegistrationNumber</MudTd>
+                                    <MudTd>@context.FullName</MudTd>
+                                    <MudTd>@context.ScriptIds.Count</MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Class="pa-3">No student has more than one script.</MudText>
+                                </NoRecordsContent>
+                            </MudTable>
+                        </div>
+                    </AcademicPagedList>
                 </MudTabPanel>
                 <MudTabPanel Text="Exceptions">
                     <ExceptionList BatchId="summary.Id"

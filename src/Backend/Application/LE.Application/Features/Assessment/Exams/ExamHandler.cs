@@ -4,6 +4,7 @@ using LE.Domain.Features.Assessment.Contracts;
 using LE.Domain.Features.Assessment.Exams.Entities;
 using LE.Domain.Features.Assessment.Exams.Enums;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.Assessment.Exams.Dtos;
 using LE.SharedKernel.Features.Assessment.Schemes.Dtos;
@@ -20,7 +21,7 @@ internal sealed class ExamHandler(IAssessmentUnitOfWork unit, ISender sender, Ti
         IRequestHandler<ChangeExamCommand, AppResponse<ExamDetailResponse>>,
         IRequestHandler<ExamWorkflowCommand, AppResponse<ExamDetailResponse>>,
         IRequestHandler<ReviseSchemeCommand, AppResponse<ExamDetailResponse>>,
-        IRequestHandler<GetMyExamsQuery, AppResponse<IReadOnlyList<ExamSummaryResponse>>>,
+        IRequestHandler<GetMyExamsQuery, AppResponse<AcademicPage<ExamSummaryResponse>>>,
         IRequestHandler<GetExamQuery, AppResponse<ExamDetailResponse>>,
         IRequestHandler<GetSchemeHistoryQuery, AppResponse<IReadOnlyList<SchemeResponse>>>
 {
@@ -134,10 +135,10 @@ internal sealed class ExamHandler(IAssessmentUnitOfWork unit, ISender sender, Ti
         }, cancellationToken);
     }
 
-    public async Task<AppResponse<IReadOnlyList<ExamSummaryResponse>>> Handle(GetMyExamsQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<ExamSummaryResponse>>> Handle(GetMyExamsQuery request, CancellationToken cancellationToken)
     {
         ExamStatus? status = Enum.TryParse<ExamStatus>(request.Status, true, out var parsed) ? parsed : null;
-        var exams = await unit.Exams.ListAsync(query =>
+        var candidates = await unit.Exams.ListAsync(query =>
         {
             var filtered = query;
 
@@ -151,16 +152,26 @@ internal sealed class ExamHandler(IAssessmentUnitOfWork unit, ISender sender, Ti
                 filtered = filtered.Where(item => item.CourseOfferingId == offeringId);
             }
 
-            return filtered.OrderByDescending(item => item.CreatedAt).Take(500);
+            return filtered.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
+                .Select(item => new { item.Id, item.CourseOfferingId });
         }, cancellationToken).ConfigureAwait(false);
 
-        var offerings = await OfferingAccessReader.ReadAsync(sender, exams.Select(item => item.CourseOfferingId).Distinct().ToList(),
+        var offerings = await OfferingAccessReader.ReadAsync(sender, candidates.Select(item => item.CourseOfferingId).Distinct().ToList(),
             request.Actor.UserId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<ExamSummaryResponse> visible = exams
+
+        // Offering roles live in AcademicRegistry, so access is checked before the page is cut. Only the page's exams load in full.
+        var visible = candidates
             .Where(exam => ExamAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(exam.CourseOfferingId), ExamCapability.View))
-            .Select(exam => exam.ToSummary(offerings.GetValueOrDefault(exam.CourseOfferingId)))
+            .Select(exam => exam.Id)
             .ToList();
-        return AppResponses.Success(visible);
+
+        var position = ListPaging.Resolve(request.Page, request.PageSize, visible.Count);
+        var ids = visible.Skip(position.Skip).Take(position.PageSize).ToList();
+        var exams = await unit.Exams.ListAsync(query => query.Where(item => ids.Contains(item.Id))
+            .OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id), cancellationToken).ConfigureAwait(false);
+
+        var items = exams.Select(exam => exam.ToSummary(offerings.GetValueOrDefault(exam.CourseOfferingId))).ToList();
+        return AppResponses.Success(new AcademicPage<ExamSummaryResponse>(items, visible.Count, position.Page, position.PageSize));
     }
 
     public async Task<AppResponse<ExamDetailResponse>> Handle(GetExamQuery request, CancellationToken cancellationToken)

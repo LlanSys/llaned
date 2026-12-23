@@ -19,7 +19,7 @@ internal sealed class GetAdminUsers(UserManager<AppUser> userManager, IamDBConte
     public async Task<AppResponse<PagedResponse<AdminUserListResponse, string>>> Handle(GetAdminUsersQuery request, CancellationToken cancellationToken)
     {
         var req = request.SearchRequest;
-        var pageSize = Math.Clamp(req.PageSize, 1, 50);
+        var pageSize = Math.Clamp(req.PageSize, 1, ListPaging.MaxPageSize);
 
         var query = userManager.Users
             .Where(user => user.Kind == AccountKind.Human)

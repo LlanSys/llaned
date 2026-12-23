@@ -7,6 +7,7 @@ using LE.Domain.Features.IAM.Users.Entities;
 using LE.Domain.Features.Review.Offline.Enums;
 using LE.Domain.Shared.Contracts.Common;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.Review;
@@ -189,8 +190,8 @@ public sealed partial class ReviewApiTests
         Assert.Equal("Refused", Assert.Single(foreign.Results).Outcome);
 
         // Copies are listed for their lecturer, everyone's for review.manage-all, and can be revoked from the Review page.
-        Assert.Single(await SendAsync<IReadOnlyList<OfflineCheckoutResponse>>(markerClient, HttpMethod.Get, Offline + "/checkouts?current=true", null));
-        Assert.Equal(2, (await SendAsync<IReadOnlyList<OfflineCheckoutResponse>>(admin, HttpMethod.Get, Offline + $"/checkouts?batchId={batchId}", null)).Count);
+        Assert.Single((await SendAsync<AcademicPage<OfflineCheckoutResponse>>(markerClient, HttpMethod.Get, Offline + "/checkouts?current=true", null)).Items);
+        Assert.Equal(2, (await SendAsync<AcademicPage<OfflineCheckoutResponse>>(admin, HttpMethod.Get, Offline + $"/checkouts?batchId={batchId}", null)).TotalRecords);
         await AssertStatusAsync(HttpStatusCode.NotFound, markerClient, HttpMethod.Post, Offline + $"/checkouts/{assistantCopy}/revoke", new RevokeOfflineRequest());
         await SendAsync<OfflineCheckoutResponse>(markerClient, HttpMethod.Post, Offline + $"/checkouts/{markerCopy}/revoke", new RevokeOfflineRequest());
         var revoked = await DeviceAsync<OfflineBundleResponse>(markerDevice, HttpMethod.Get, Offline + $"/checkouts/{markerCopy}/bundle", null);

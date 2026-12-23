@@ -8,7 +8,7 @@ internal sealed class WorkTaskHandler(IWorkTaskService service) :
     IRequestHandler<GetDashboardTasksQuery, AppResponse<DashboardTaskPageResponse>>,
     IRequestHandler<AssignDashboardTaskCommand, AppResponse<bool>>,
     IRequestHandler<GetTaskAssigneesQuery, AppResponse<IReadOnlyList<DashboardTaskAssigneeResponse>>>,
-    IRequestHandler<GetTaskHistoryQuery, AppResponse<IReadOnlyList<DashboardTaskHistoryResponse>>>
+    IRequestHandler<GetTaskHistoryQuery, AppResponse<DashboardTaskHistoryPageResponse>>
 {
     public Task<AppResponse<DashboardTaskPageResponse>> Handle(GetDashboardTasksQuery request, CancellationToken cancellationToken)
     {
@@ -25,8 +25,8 @@ internal sealed class WorkTaskHandler(IWorkTaskService service) :
         return service.AssigneesAsync(request.Task, request.Search, cancellationToken);
     }
 
-    public Task<AppResponse<IReadOnlyList<DashboardTaskHistoryResponse>>> Handle(GetTaskHistoryQuery request, CancellationToken cancellationToken)
+    public Task<AppResponse<DashboardTaskHistoryPageResponse>> Handle(GetTaskHistoryQuery request, CancellationToken cancellationToken)
     {
-        return service.HistoryAsync(request.Task, cancellationToken);
+        return service.HistoryAsync(request.Task, request.Page, request.PageSize, cancellationToken);
     }
 }

@@ -5,6 +5,7 @@ using LE.Domain.Features.Intake.Batches.Enums;
 using LE.Domain.Features.Intake.Common;
 using LE.Domain.Features.Intake.Contracts;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Intake.Batches.Dtos;
 using MediatR;
 using LE.Application.Features.Intake.Students;
@@ -20,7 +21,7 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
         IRequestHandler<SubmitBatchCommand, AppResponse<BatchDetailResponse>>,
         IRequestHandler<ExtendWindowCommand, AppResponse<BatchDetailResponse>>,
         IRequestHandler<CloseWindowCommand, AppResponse<BatchDetailResponse>>,
-        IRequestHandler<GetMyBatchesQuery, AppResponse<IReadOnlyList<BatchSummaryResponse>>>,
+        IRequestHandler<GetMyBatchesQuery, AppResponse<AcademicPage<BatchSummaryResponse>>>,
         IRequestHandler<GetBatchQuery, AppResponse<BatchDetailResponse>>,
         IRequestHandler<GetIntakeExamsQuery, AppResponse<IReadOnlyList<IntakeExamOptionResponse>>>
 {
@@ -165,31 +166,40 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
         });
     }
 
-    public async Task<AppResponse<IReadOnlyList<BatchSummaryResponse>>> Handle(GetMyBatchesQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<BatchSummaryResponse>>> Handle(GetMyBatchesQuery request, CancellationToken cancellationToken)
     {
         IntakeBatchStatus? status = Enum.TryParse<IntakeBatchStatus>(request.Status, true, out var parsed) ? parsed : null;
-        var batches = await unit.Batches.ListAsync(query =>
+        var candidates = await unit.Batches.ListAsync(query =>
         {
             var filtered = status is { } wanted ? query.Where(item => item.Status == wanted) : query;
-            return filtered.OrderByDescending(item => item.CreatedAt).Take(500);
+            return filtered.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
+                .Select(item => new { item.Id, item.CourseOfferingId });
         }, cancellationToken).ConfigureAwait(false);
 
-        var offerings = await IntakeOfferingReader.ReadAsync(sender, batches.Select(item => item.CourseOfferingId).Distinct().ToList(),
+        var offerings = await IntakeOfferingReader.ReadAsync(sender, candidates.Select(item => item.CourseOfferingId).Distinct().ToList(),
             request.Actor.UserId, cancellationToken).ConfigureAwait(false);
 
-        var visible = batches.Where(batch => IntakeAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId))).ToList();
-        var scripts = (await IntakeViews.ScriptRowsAsync(unit, visible.Select(batch => batch.Id).ToList(), cancellationToken).ConfigureAwait(false))
+        // Offering roles live in AcademicRegistry, so access is checked before the page is cut. Only the page's batches load in full.
+        var visible = candidates.Where(batch => IntakeAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId)))
+            .Select(batch => batch.Id).ToList();
+
+        var position = ListPaging.Resolve(request.Page, request.PageSize, visible.Count);
+        var ids = visible.Skip(position.Skip).Take(position.PageSize).ToList();
+        var batches = await unit.Batches.ListAsync(query => query.Where(item => ids.Contains(item.Id))
+            .OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id), cancellationToken).ConfigureAwait(false);
+
+        var scripts = (await IntakeViews.ScriptRowsAsync(unit, ids, cancellationToken).ConfigureAwait(false))
             .ToLookup(script => script.BatchId);
 
-        var titles = await IntakeViews.ExamTitlesAsync(sender, visible.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
+        var titles = await IntakeViews.ExamTitlesAsync(sender, batches.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
             .ConfigureAwait(false);
 
-        IReadOnlyList<BatchSummaryResponse> result = visible
+        var items = batches
             .Select(batch => IntakeViews.ToSummary(batch, offerings.GetValueOrDefault(batch.CourseOfferingId), titles.GetValueOrDefault(batch.ExamId),
                 scripts[batch.Id].ToList()))
             .ToList();
 
-        return AppResponses.Success(result);
+        return AppResponses.Success(new AcademicPage<BatchSummaryResponse>(items, visible.Count, position.Page, position.PageSize));
     }
 
     public async Task<AppResponse<BatchDetailResponse>> Handle(GetBatchQuery request, CancellationToken cancellationToken)

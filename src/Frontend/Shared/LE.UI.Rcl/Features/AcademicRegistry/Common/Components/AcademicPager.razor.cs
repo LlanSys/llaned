@@ -8,7 +8,8 @@ public partial class AcademicPager
     public int Page { get; set; } = 1;
 
     [Parameter]
-    public int PageSize { get; set; } = 25;
+    [EditorRequired]
+    public int PageSize { get; set; }
 
     [Parameter]
     public int TotalRecords { get; set; }

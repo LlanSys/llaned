@@ -17,7 +17,6 @@ public partial class WorkTasks : IDisposable
     [Inject] private NavigationManager Navigation { get; set; } = null!;
     [Parameter, SupplyParameterFromQuery(Name = "kind")] public string? RequestedKind { get; set; }
     [Parameter, SupplyParameterFromQuery(Name = "queue")] public string? RequestedQueue { get; set; }
-    private const int PageSize = 25;
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _activeLoad;
     private IDialogReference? _openDialog;
@@ -112,7 +111,7 @@ public partial class WorkTasks : IDisposable
                 return;
             }
             var response = await Api.SendAsync<DashboardTaskPageResponse>(HttpMethod.Get,
-                $"api/v1/dashboard/tasks/{Uri.EscapeDataString(_kind)}?queue={Queue}&page={_page}&pageSize={PageSize}", cancellationToken: cancellation.Token);
+                $"api/v1/dashboard/tasks/{Uri.EscapeDataString(_kind)}?queue={Queue}&page={_page}&pageSize={Presentation.PageSize}", cancellationToken: cancellation.Token);
 
             if (_disposed || version != _version) return;
             _items = response.IsSuccess ? response.Data?.Items ?? [] : [];

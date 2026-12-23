@@ -8,7 +8,6 @@ namespace LE.UI.Rcl.Features.Review.Common;
 /// <summary>Display helpers shared by review screens.</summary>
 public static class ReviewUi
 {
-    public const int PageSize = 25;
     public const string Changed = "Someone else changed this. The latest version is shown.";
 
     public static IReadOnlyList<string> BatchStatuses { get; } = ["Reviewing", "InSecondMarking", "InModeration", "Returned", "Final", "Released"];
