@@ -12,7 +12,7 @@ public interface IIntakeClient
 
     Task<AppResponse<BatchDetailResponse>> GetBatchAsync(Guid id, CancellationToken ct = default);
 
-    Task<AppResponse<IReadOnlyList<IntakeExamOptionResponse>>> GetExamsAsync(CancellationToken ct = default);
+    Task<AppResponse<AcademicPage<IntakeExamOptionResponse>>> GetExamsAsync(string? search, int page, int pageSize, CancellationToken ct = default);
 
     Task<AppResponse<BatchDetailResponse>> CreateBatchAsync(CreateBatchRequest request, CancellationToken ct = default);
 

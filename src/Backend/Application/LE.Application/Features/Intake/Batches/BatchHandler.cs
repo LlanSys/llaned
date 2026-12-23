@@ -1,5 +1,6 @@
 using LE.Application.Features.Assessment.Intake;
 using LE.Application.Features.Intake.Common;
+using LE.Application.Utilities;
 using LE.Domain.Features.Intake.Batches.Entities;
 using LE.Domain.Features.Intake.Batches.Enums;
 using LE.Domain.Features.Intake.Common;
@@ -23,7 +24,7 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
         IRequestHandler<CloseWindowCommand, AppResponse<BatchDetailResponse>>,
         IRequestHandler<GetMyBatchesQuery, AppResponse<AcademicPage<BatchSummaryResponse>>>,
         IRequestHandler<GetBatchQuery, AppResponse<BatchDetailResponse>>,
-        IRequestHandler<GetIntakeExamsQuery, AppResponse<IReadOnlyList<IntakeExamOptionResponse>>>
+        IRequestHandler<GetIntakeExamsQuery, AppResponse<AcademicPage<IntakeExamOptionResponse>>>
 {
     public Task<AppResponse<BatchDetailResponse>> Handle(CreateBatchCommand request, CancellationToken cancellationToken)
     {
@@ -215,14 +216,22 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
         return AppResponses.Success(await IntakeViews.BatchDetailAsync(unit, sender, batch!, offering, request.Actor, cancellationToken).ConfigureAwait(false));
     }
 
-    public async Task<AppResponse<IReadOnlyList<IntakeExamOptionResponse>>> Handle(GetIntakeExamsQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<IntakeExamOptionResponse>>> Handle(GetIntakeExamsQuery request, CancellationToken cancellationToken)
     {
-        var exams = (await sender.Send(new GetPublishedExamsForIntakeQuery(null), cancellationToken).ConfigureAwait(false)).Data ?? [];
-        var offerings = await IntakeOfferingReader.ReadAsync(sender, exams.Select(item => item.CourseOfferingId).Distinct().ToList(),
-            request.Actor.UserId, cancellationToken).ConfigureAwait(false);
+        // Narrow to the actor's offerings first, so other lecturers' exams never crowd theirs out.
+        var offerings = await IntakeOfferingReader.AllowedAsync(sender, request.Actor, cancellationToken).ConfigureAwait(false);
+        var exams = offerings.Count == 0 ? []
+            : (await sender.Send(new GetPublishedExamsForIntakeQuery(offerings.Keys.ToList()), cancellationToken).ConfigureAwait(false)).Data ?? [];
 
-        IReadOnlyList<IntakeExamOptionResponse> result = exams
-            .Where(exam => offerings.ContainsKey(exam.CourseOfferingId) && IntakeAccessRules.Allows(request.Actor, offerings[exam.CourseOfferingId]))
+        var words = LabelSearch.Words(request.Search);
+        var matching = exams.Where(exam =>
+        {
+            var offering = offerings[exam.CourseOfferingId];
+            return LabelSearch.Matches(words, exam.Title, offering.CourseCode, offering.CourseTitle, offering.TermName, $"Group {offering.GroupCode}");
+        }).ToList();
+
+        var position = ListPaging.Resolve(request.Page, request.PageSize, matching.Count);
+        var items = matching.Skip(position.Skip).Take(position.PageSize)
             .Select(exam =>
             {
                 var offering = offerings[exam.CourseOfferingId];
@@ -231,6 +240,6 @@ internal sealed class BatchHandler(IIntakeUnitOfWork unit, ISender sender, TimeP
             })
             .ToList();
 
-        return AppResponses.Success(result);
+        return AppResponses.Success(new AcademicPage<IntakeExamOptionResponse>(items, matching.Count, position.Page, position.PageSize));
     }
 }

@@ -28,9 +28,10 @@ internal sealed class IntakeClient(IBackendApiClient api, IOptions<BackendApiSet
         return api.SendAsync<BatchDetailResponse>(HttpMethod.Get, Path($"batches/{id:D}"), cancellationToken: ct);
     }
 
-    public Task<AppResponse<IReadOnlyList<IntakeExamOptionResponse>>> GetExamsAsync(CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<IntakeExamOptionResponse>>> GetExamsAsync(string? search, int page, int pageSize, CancellationToken ct = default)
     {
-        return api.SendAsync<IReadOnlyList<IntakeExamOptionResponse>>(HttpMethod.Get, Path("batches/exams"), cancellationToken: ct);
+        var query = PagedQuery.For(page, pageSize, ("search", search));
+        return api.SendAsync<AcademicPage<IntakeExamOptionResponse>>(HttpMethod.Get, Path("batches/exams") + query, cancellationToken: ct);
     }
 
     public Task<AppResponse<BatchDetailResponse>> CreateBatchAsync(CreateBatchRequest request, CancellationToken ct = default)

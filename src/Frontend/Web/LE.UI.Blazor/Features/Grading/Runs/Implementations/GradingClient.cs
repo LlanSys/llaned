@@ -26,9 +26,10 @@ internal sealed class GradingClient(IBackendApiClient api, IOptions<BackendApiSe
         return api.SendAsync<GradingRunDetailResponse>(HttpMethod.Get, Path($"runs/{id:D}"), cancellationToken: ct);
     }
 
-    public Task<AppResponse<IReadOnlyList<GradableBatchResponse>>> GetGradableBatchesAsync(CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<GradableBatchResponse>>> GetGradableBatchesAsync(string? search, int page, int pageSize, CancellationToken ct = default)
     {
-        return api.SendAsync<IReadOnlyList<GradableBatchResponse>>(HttpMethod.Get, Path("runs/batches"), cancellationToken: ct);
+        var query = PagedQuery.For(page, pageSize, ("search", search));
+        return api.SendAsync<AcademicPage<GradableBatchResponse>>(HttpMethod.Get, Path("runs/batches") + query, cancellationToken: ct);
     }
 
     public Task<AppResponse<GradingRunDetailResponse>> StartRunAsync(StartGradingRunRequest request, CancellationToken ct = default)

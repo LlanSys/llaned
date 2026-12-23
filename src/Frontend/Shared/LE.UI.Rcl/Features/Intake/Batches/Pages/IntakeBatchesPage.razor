@@ -42,17 +42,13 @@
                 <MudGrid Spacing="2">
                     <MudItem xs="12"
                              md="6">
-                        <MudSelect T="Guid"
-                                   @bind-Value="_create.ExamId"
-                                   Label="Published Exam"
-                                   Variant="Variant.Outlined"
-                                   Margin="Margin.Dense">
-                            @foreach (var exam in _exams)
-                            {
-                                <MudSelectItem T="Guid"
-                                               Value="@exam.ExamId">@($"{exam.CourseCode} · {exam.Title} · {exam.TermName} · Group {exam.GroupCode}")</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <AcademicSearchPicker TItem="IntakeExamOptionResponse"
+                                              Value="_exam"
+                                              ValueChanged="SelectExam"
+                                              Search="Client.GetExamsAsync"
+                                              ItemText="ExamLabel"
+                                              Label="Published Exam"
+                                              Placeholder="Search by course, exam, term or group" />
                     </MudItem>
                     <MudItem xs="12"
                              sm="6"
@@ -178,7 +174,7 @@
                         each. The window closes itself after the deadline and grace period, and grading starts once every upload is ready.
                     </MudText>
                 }
-                @if (_exams.Count == 0)
+                @if (!_hasExams)
                 {
                     <MudText Typo="Typo.caption"
                              Class="d-block mt-2">No published exams are available for offerings you take scripts for.</MudText>

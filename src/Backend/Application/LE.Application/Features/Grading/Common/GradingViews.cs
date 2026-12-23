@@ -1,5 +1,6 @@
 using System.Globalization;
 using LE.Application.Features.AcademicRegistry.Offerings;
+using LE.Application.Features.AcademicRegistry.Reporting;
 using LE.Application.Features.Assessment.Intake;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Grading;
@@ -83,6 +84,16 @@ internal static class GradingViews
     {
         var hidden = await blinding.HiddenBatchesAsync(actor.UserId, [new GradedBatchKey(batchId, examId)], cancellationToken).ConfigureAwait(false);
         return hidden.Contains(batchId);
+    }
+
+    /// <summary>Every offering the actor may grade.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, OfferingAccessResponse>> AllowedOfferingsAsync(
+        ISender sender,
+        GradingActor actor,
+        CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new GetStaffOfferingsQuery(actor.UserId, actor.ManageAll), cancellationToken).ConfigureAwait(false);
+        return (response.Data ?? []).Where(offering => GradingAccessRules.Allows(actor, offering)).ToDictionary(item => item.OfferingId);
     }
 
     public static async Task<IReadOnlyDictionary<Guid, OfferingAccessResponse>> OfferingsAsync(

@@ -11,7 +11,8 @@ public partial class IntakeBatchesPage
 {
     private readonly CreateBatchRequestValidator _validator = new();
     private IReadOnlyList<BatchSummaryResponse> _items = [];
-    private IReadOnlyList<IntakeExamOptionResponse> _exams = [];
+    private IntakeExamOptionResponse? _exam;
+    private bool _hasExams;
     private CreateBatchRequest _create = new();
     private string? _status;
     private DateTime? _opensOn;
@@ -84,8 +85,10 @@ public partial class IntakeBatchesPage
 
     private async Task BeginCreateAsync()
     {
-        var exams = await Client.GetExamsAsync();
-        _exams = exams.Data ?? [];
+        var exams = await Client.GetExamsAsync(null, 1, Presentation.PageSize);
+        var options = exams.Data?.Items ?? [];
+        _hasExams = options.Count > 0 || !exams.IsSuccess;
+        _exam = options.Count == 1 ? options[0] : null;
 
         if (!exams.IsSuccess)
         {
@@ -94,8 +97,8 @@ public partial class IntakeBatchesPage
 
         _create = new CreateBatchRequest
         {
-            ExamId = _exams.Count == 1 ? _exams[0].ExamId : Guid.Empty,
-            SittingDate = _exams.Count == 1 ? _exams[0].ScheduledOn : null
+            ExamId = _exam?.ExamId ?? Guid.Empty,
+            SittingDate = _exam?.ScheduledOn
         };
 
         // A new window opens now (workspace time) and is due in a week at the same time, until changed.
@@ -105,6 +108,17 @@ public partial class IntakeBatchesPage
         _dueOn = now.Date.AddDays(7);
         _dueAt = _opensAt;
         _creating = true;
+    }
+
+    private static string ExamLabel(IntakeExamOptionResponse exam)
+    {
+        return $"{exam.CourseCode} · {exam.Title} · {exam.TermName} · Group {exam.GroupCode}";
+    }
+
+    private void SelectExam(IntakeExamOptionResponse? exam)
+    {
+        _exam = exam;
+        _create.ExamId = exam?.ExamId ?? Guid.Empty;
     }
 
     private void OnSittingDateChanged(DateTime? value)

@@ -208,6 +208,33 @@ public sealed class GradingApiTests(LlanEdWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task TheBatchPickerSearchesAndIsNeverCrowdedOutByOtherLecturersBatches()
+    {
+        var tenant = await RegisterAsync();
+        var (offeringId, _, batchId) = await ReadyBatchAsync(tenant, "CAT 6", "Compare stacks and queues.", scripts: 1);
+        await PickerCrowd.AddAsync(factory, "IntakeBatches", batchId, await PickerCrowd.OtherOfferingAsync(factory, tenant, offeringId));
+
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        var own = await SendAsync<AcademicPage<GradableBatchResponse>>(lead, HttpMethod.Get, "/runs/batches", null);
+        var batch = Assert.Single(own.Items);
+        Assert.Equal(batchId, batch.BatchId);
+        Assert.Equal(1, batch.ReadyScripts);
+        Assert.Equal(1, own.TotalRecords);
+        Assert.Empty((await SendAsync<AcademicPage<GradableBatchResponse>>(lead, HttpMethod.Get, "/runs/batches?search=group%20b", null)).Items);
+
+        // The seeded batch has a run, so it follows every batch still waiting for one.
+        using var clerk = Client(tenant, "clerk-1", string.Join(',', GradingAccess.Permissions));
+        var all = await SendAsync<AcademicPage<GradableBatchResponse>>(clerk, HttpMethod.Get, "/runs/batches", null);
+        Assert.Equal(PickerCrowd.Size + 1, all.TotalRecords);
+        Assert.Equal(ListPaging.DefaultPageSize, all.Items.Count);
+        Assert.All(all.Items, item => Assert.False(item.HasRun));
+        var last = await SendAsync<AcademicPage<GradableBatchResponse>>(clerk, HttpMethod.Get, $"/runs/batches?page={PickerCrowd.Size}", null);
+        Assert.Equal(batchId, last.Items[^1].BatchId);
+        var found = await SendAsync<AcademicPage<GradableBatchResponse>>(clerk, HttpMethod.Get, "/runs/batches?search=cat%206%20GROUP%20A", null);
+        Assert.Equal(batchId, Assert.Single(found.Items).BatchId);
+    }
+
+    [Fact]
     public async Task UnassignedLecturersOtherTenantsAndUnentitledWorkspacesCannotReachRuns()
     {
         var tenant = await RegisterAsync();
@@ -219,7 +246,7 @@ public sealed class GradingApiTests(LlanEdWebApplicationFactory factory)
 
         using var stranger = Client(tenant, "stranger", string.Join(',', GradingAccess.View, GradingAccess.Run));
         Assert.Empty((await SendAsync<AcademicPage<GradingRunSummaryResponse>>(stranger, HttpMethod.Get, "/runs", null)).Items);
-        Assert.Empty(await SendAsync<IReadOnlyList<GradableBatchResponse>>(stranger, HttpMethod.Get, "/runs/batches", null));
+        Assert.Empty((await SendAsync<AcademicPage<GradableBatchResponse>>(stranger, HttpMethod.Get, "/runs/batches", null)).Items);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{Root}/runs/{run.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{Root}/scripts/{gradeId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsJsonAsync($"{Root}/runs", new StartGradingRunRequest { BatchId = batchId })).StatusCode);
@@ -230,8 +257,8 @@ public sealed class GradingApiTests(LlanEdWebApplicationFactory factory)
 
         using var clerk = Client(tenant, "clerk-1", string.Join(',', GradingAccess.Permissions));
         Assert.Equal(run.Id, (await SendAsync<GradingRunDetailResponse>(clerk, HttpMethod.Get, $"/runs/{run.Id}", null)).Run.Id);
-        var batches = await SendAsync<IReadOnlyList<GradableBatchResponse>>(clerk, HttpMethod.Get, "/runs/batches", null);
-        Assert.True(Assert.Single(batches).HasRun);
+        var batches = await SendAsync<AcademicPage<GradableBatchResponse>>(clerk, HttpMethod.Get, "/runs/batches", null);
+        Assert.True(Assert.Single(batches.Items).HasRun);
         var manual = await SendAsync<GradingRunDetailResponse>(clerk, HttpMethod.Post, "/runs", new StartGradingRunRequest { BatchId = batchId });
         Assert.Equal("Manual", manual.Run.Trigger);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await clerk.PostAsJsonAsync($"{Root}/runs", new StartGradingRunRequest { BatchId = batchId })).StatusCode);

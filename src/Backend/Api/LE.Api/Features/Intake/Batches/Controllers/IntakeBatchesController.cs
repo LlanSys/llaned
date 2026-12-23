@@ -37,9 +37,11 @@ public sealed class IntakeBatchesController(ISender sender) : BaseController
 
     [HttpGet("exams")]
     [RequirePermission(IntakeAccess.Upload)]
-    public async Task<IActionResult> Exams(CancellationToken ct)
+    public async Task<IActionResult> Exams(CancellationToken ct, [FromQuery] string? search = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetIntakeExamsQuery(IntakeClaims.Actor(User)), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetIntakeExamsQuery(IntakeClaims.Actor(User), search, page, pageSize), ct)
+            .ConfigureAwait(false));
     }
 
     [HttpGet("{id:guid}")]

@@ -39,18 +39,14 @@
                       Class="pa-3 mb-3">
                 <MudText Typo="Typo.subtitle2"
                          Class="mb-2">Grade Batch</MudText>
-                <MudSelect T="Guid"
-                           @bind-Value="_batchId"
-                           Label="Batch Ready For Grading"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    @foreach (var batch in _batches)
-                    {
-                        <MudSelectItem T="Guid"
-                                       Value="@batch.BatchId">@BatchLabel(batch)</MudSelectItem>
-                    }
-                </MudSelect>
-                @if (_batches.Count == 0)
+                <AcademicSearchPicker TItem="GradableBatchResponse"
+                                      @bind-Value="_batch"
+                                      Search="Client.GetGradableBatchesAsync"
+                                      ItemText="BatchLabel"
+                                      ItemDetail="BatchDetail"
+                                      Label="Batch Ready For Grading"
+                                      Placeholder="Search by course, exam, term or group" />
+                @if (!_hasBatches)
                 {
                     <MudText Typo="Typo.caption"
                              Class="d-block mt-2">No batches are ready for grading on offerings you grade.</MudText>
@@ -59,7 +55,7 @@
                     <MudButton Variant="Variant.Filled"
                                Color="Color.Success"
                                StartIcon="@Icons.Material.Filled.Save"
-                               Disabled="@(_saving || _batchId == Guid.Empty)"
+                               Disabled="@(_saving || _batch is null)"
                                OnClick="StartAsync">Save</MudButton>
                     <CancelButton OnClick="@(() => _starting = false)" />
                 </div>

@@ -66,10 +66,10 @@ tokens and spend add up every grade the run paid for.
 | Assessment | `GetMarkingSchemeForGradingQuery` | Targets with marks, anchors (labels and stems) and one scheme version. System read for the worker. |
 | Assessment | `GetPublishedExamsForIntakeQuery` (existing) | Exam titles in lists. |
 | Intake | `GetScriptsForGradingQuery` | A batch with its ready, matched scripts (page image keys, original key and checksum, transcriptions). Keys stay in Application records. |
-| Intake | `GetReadyBatchesForGradingQuery` | The Grade Batch picker. |
+| Intake | `GetReadyBatchesForGradingQuery` | The Grade Batch picker: ready batches on the caller's offerings, searched and paged, those without a run first. |
 | Intake | `GetLateScriptsForGradingQuery` | Scripts students uploaded in a window's grace period, shown with a Late chip (Phase 4b). |
 | Intake | `IGradingPageSource` (Infrastructure, Intake folder) | Page images for the model and the script grade page. |
-| AcademicRegistry | `GetOfferingAccessQuery`, `GetOfferingRosterQuery` | Row-level access and student names. |
+| AcademicRegistry | `GetOfferingAccessQuery`, `GetStaffOfferingsQuery`, `GetOfferingRosterQuery` | Row-level access, the offerings a picker covers, and student names. |
 | Review | `IGradeBlinding`, owned by Grading and implemented by Review | Hides runs and grades from an exam's second marker until moderation. |
 
 ## Model providers

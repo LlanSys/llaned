@@ -43,7 +43,7 @@ internal sealed class IntakeExamReadHandler(IAssessmentUnitOfWork unit)
                 filtered = filtered.Where(item => offeringIds.Contains(item.CourseOfferingId));
             }
 
-            return filtered.OrderByDescending(item => item.CreatedAt).Take(500);
+            return filtered.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id);
         }, cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<PublishedExamResponse> result = exams.Select(exam => Map(exam, [])).ToList();
