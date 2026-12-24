@@ -1,0 +1,35 @@
+@typeparam TItem where TItem : class
+<MudAutocomplete T="TItem"
+                 Value="Value"
+                 ValueChanged="ValueChanged"
+                 SearchFunc="FindAsync"
+                 ToStringFunc="@(item => item is null ? string.Empty : ItemText(item))"
+                 Label="@Label"
+                 Placeholder="@Placeholder"
+                 MaxItems="null"
+                 Strict="false"
+                 Clearable="true"
+                 ResetValueOnEmptyText="true"
+                 DebounceInterval="300"
+                 Margin="Margin.Dense"
+                 Variant="Variant.Outlined">
+    <ItemTemplate Context="item">
+        <MudText Typo="Typo.body2">@ItemText(item)</MudText>
+        @if (ItemDetail?.Invoke(item)is { Length: > 0 } detail)
+        {
+            <MudText Typo="Typo.caption"
+                     Class="d-block">@detail</MudText>
+        }
+    </ItemTemplate>
+    <NoItemsTemplate>
+        <MudText Typo="Typo.caption"
+                 Class="d-block px-4 py-2">@(_error ?? "No matches.")</MudText>
+    </NoItemsTemplate>
+    <AfterItemsTemplate>
+        @if (_total > _shown)
+        {
+            <MudText Typo="Typo.caption"
+                     Class="d-block px-4 py-2">Showing @_shown of @_total. Type to narrow the list.</MudText>
+        }
+    </AfterItemsTemplate>
+</MudAutocomplete>

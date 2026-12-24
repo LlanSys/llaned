@@ -155,6 +155,32 @@ public sealed class IntakeApiTests(LlanEdWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task TheExamPickerSearchesAndIsNeverCrowdedOutByOtherLecturersExams()
+    {
+        var tenant = await RegisterAsync();
+        var (offeringId, examId) = await SeedPublishedExamAsync(tenant);
+        await PickerCrowd.AddAsync(factory, "Exams", examId, await PickerCrowd.OtherOfferingAsync(factory, tenant, offeringId));
+
+        using var lead = Client(tenant, TestStaff.Id(tenant, "lead-1"), Lecturer);
+        var own = await SendAsync<AcademicPage<IntakeExamOptionResponse>>(lead, HttpMethod.Get, "/batches/exams", null);
+        Assert.Equal(examId, Assert.Single(own.Items).ExamId);
+        Assert.Equal(1, own.TotalRecords);
+        Assert.Equal(1, (await SendAsync<AcademicPage<IntakeExamOptionResponse>>(lead, HttpMethod.Get, "/batches/exams?search=cat%20csc%20301", null)).TotalRecords);
+        Assert.Empty((await SendAsync<AcademicPage<IntakeExamOptionResponse>>(lead, HttpMethod.Get, "/batches/exams?search=group%20b", null)).Items);
+
+        using var clerk = Client(tenant, "clerk-1", string.Join(',', IntakeAccess.Permissions));
+        var all = await SendAsync<AcademicPage<IntakeExamOptionResponse>>(clerk, HttpMethod.Get, "/batches/exams", null);
+        Assert.Equal(PickerCrowd.Size + 1, all.TotalRecords);
+        Assert.Equal(ListPaging.DefaultPageSize, all.Items.Count);
+        Assert.DoesNotContain(all.Items, item => item.ExamId == examId);
+        var found = await SendAsync<AcademicPage<IntakeExamOptionResponse>>(clerk, HttpMethod.Get, "/batches/exams?search=algorithms%20GROUP%20A", null);
+        Assert.Equal(examId, Assert.Single(found.Items).ExamId);
+
+        using var stranger = Client(tenant, "stranger", Lecturer);
+        Assert.Empty((await SendAsync<AcademicPage<IntakeExamOptionResponse>>(stranger, HttpMethod.Get, "/batches/exams", null)).Items);
+    }
+
+    [Fact]
     public async Task UnassignedLecturersOtherTenantsAndUnentitledWorkspacesCannotReachBatches()
     {
         var tenant = await RegisterAsync();

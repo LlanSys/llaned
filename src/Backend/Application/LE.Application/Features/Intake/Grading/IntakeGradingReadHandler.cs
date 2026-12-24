@@ -55,7 +55,7 @@ internal sealed class IntakeGradingReadHandler(IIntakeUnitOfWork unit)
         {
             var ready = query.Where(batch => batch.Status == IntakeBatchStatus.ReadyForGrading);
             return (offeringIds is null ? ready : ready.Where(batch => offeringIds.Contains(batch.CourseOfferingId)))
-                .OrderByDescending(batch => batch.ReadyAt).ThenBy(batch => batch.Id).Take(500);
+                .OrderByDescending(batch => batch.ReadyAt).ThenBy(batch => batch.Id);
         }, cancellationToken).ConfigureAwait(false);
 
         var batchIds = batches.Select(batch => batch.Id).ToList();

@@ -46,7 +46,10 @@ All through named MediatR operations; no repository, unit of work or persistence
 
 - Assessment `GetPublishedExamForIntakeQuery(examId)`: offering, term, status, active scheme version and the
   printed anchors in booklet order (section titles, question numbers and part labels with their stems).
-- Assessment `GetPublishedExamsForIntakeQuery`: published exams for the batch form, or titles by exam id.
+- Assessment `GetPublishedExamsForIntakeQuery`: published exams on the caller's offerings for the batch form, or
+  titles by exam id.
+- AcademicRegistry `GetStaffOfferingsQuery`: the offerings the caller may take scripts for. The exam picker narrows to
+  them before it searches and pages, so other lecturers' exams never crowd theirs out.
 - Assessment `IBookletQrSigner.Verify`, an Application contract and a pure function.
 - AcademicRegistry `GetOfferingAccessQuery` (row-level access) and `GetOfferingRosterQuery` (roster checks,
   registration number lookups and the student picker).

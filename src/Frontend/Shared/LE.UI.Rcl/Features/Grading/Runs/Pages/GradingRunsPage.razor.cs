@@ -10,8 +10,8 @@ namespace LE.UI.Rcl.Features.Grading.Runs.Pages;
 public partial class GradingRunsPage
 {
     private IReadOnlyList<GradingRunSummaryResponse> _items = [];
-    private IReadOnlyList<GradableBatchResponse> _batches = [];
-    private Guid _batchId;
+    private GradableBatchResponse? _batch;
+    private bool _hasBatches;
     private string? _status;
     private bool _starting;
     private int _page = 1;
@@ -41,8 +41,13 @@ public partial class GradingRunsPage
 
     private static string BatchLabel(GradableBatchResponse batch)
     {
-        var graded = batch.HasRun ? " · graded before" : string.Empty;
-        return $"{batch.CourseCode} · {batch.ExamTitle} · {batch.TermName} · Group {batch.GroupCode} · {batch.ReadyScripts} scripts{graded}";
+        return $"{batch.CourseCode} · {batch.ExamTitle} · {batch.TermName} · Group {batch.GroupCode}";
+    }
+
+    private string BatchDetail(GradableBatchResponse batch)
+    {
+        var ready = batch.ReadyAt is { } at ? $" · ready {Presentation.FormatInstant(at)}" : string.Empty;
+        return $"{batch.ReadyScripts} scripts{ready}{(batch.HasRun ? " · graded before" : string.Empty)}";
     }
 
     private async Task LoadAsync()
@@ -78,22 +83,28 @@ public partial class GradingRunsPage
 
     private async Task BeginStartAsync()
     {
-        var batches = await Client.GetGradableBatchesAsync();
-        _batches = batches.Data ?? [];
+        var batches = await Client.GetGradableBatchesAsync(null, 1, Presentation.PageSize);
+        var options = batches.Data?.Items ?? [];
+        _hasBatches = options.Count > 0 || !batches.IsSuccess;
 
         if (!batches.IsSuccess)
         {
             Snackbar.Add(batches.Message ?? "Batches ready for grading could not be listed.", Severity.Warning);
         }
 
-        _batchId = _batches.FirstOrDefault(batch => !batch.HasRun)?.BatchId ?? Guid.Empty;
+        _batch = options.FirstOrDefault(batch => !batch.HasRun);
         _starting = true;
     }
 
     private async Task StartAsync()
     {
+        if (_batch is null)
+        {
+            return;
+        }
+
         _saving = true;
-        var response = await Client.StartRunAsync(new StartGradingRunRequest { BatchId = _batchId });
+        var response = await Client.StartRunAsync(new StartGradingRunRequest { BatchId = _batch.BatchId });
         _saving = false;
         Snackbar.Add(response.Message ?? (response.IsSuccess ? "Grading queued." : "Could not start grading."),
             response.IsSuccess ? Severity.Success : Severity.Error);

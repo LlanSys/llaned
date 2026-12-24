@@ -11,7 +11,7 @@ public interface IGradingClient
 
     Task<AppResponse<GradingRunDetailResponse>> GetRunAsync(Guid id, CancellationToken ct = default);
 
-    Task<AppResponse<IReadOnlyList<GradableBatchResponse>>> GetGradableBatchesAsync(CancellationToken ct = default);
+    Task<AppResponse<AcademicPage<GradableBatchResponse>>> GetGradableBatchesAsync(string? search, int page, int pageSize, CancellationToken ct = default);
 
     Task<AppResponse<GradingRunDetailResponse>> StartRunAsync(StartGradingRunRequest request, CancellationToken ct = default);
 

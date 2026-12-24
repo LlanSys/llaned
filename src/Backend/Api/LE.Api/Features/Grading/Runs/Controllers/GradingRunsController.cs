@@ -31,9 +31,11 @@ public sealed class GradingRunsController(ISender sender) : BaseController
 
     [HttpGet("batches")]
     [RequirePermission(GradingAccess.Run)]
-    public async Task<IActionResult> Batches(CancellationToken ct)
+    public async Task<IActionResult> Batches(CancellationToken ct, [FromQuery] string? search = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return HandleResponse(await sender.Send(new GetGradableBatchesQuery(GradingClaims.Actor(User)), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetGradableBatchesQuery(GradingClaims.Actor(User), search, page, pageSize), ct)
+            .ConfigureAwait(false));
     }
 
     [HttpGet("{id:guid}")]

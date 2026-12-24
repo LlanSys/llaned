@@ -1,6 +1,7 @@
 using LE.Application.Features.Grading.Common;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Grading;
+using LE.Application.Utilities;
 using LE.Domain.Features.Grading.Contracts;
 using LE.Domain.Features.Grading.Runs.Enums;
 using LE.SharedKernel.Dtos.Common;
@@ -23,7 +24,7 @@ internal sealed class GradingRunHandler(
     TimeProvider clock)
     : IRequestHandler<GetMyGradingRunsQuery, AppResponse<AcademicPage<GradingRunSummaryResponse>>>,
         IRequestHandler<GetGradingRunQuery, AppResponse<GradingRunDetailResponse>>,
-        IRequestHandler<GetGradableBatchesQuery, AppResponse<IReadOnlyList<GradableBatchResponse>>>,
+        IRequestHandler<GetGradableBatchesQuery, AppResponse<AcademicPage<GradableBatchResponse>>>,
         IRequestHandler<StartGradingRunCommand, AppResponse<GradingRunDetailResponse>>,
         IRequestHandler<CancelGradingRunCommand, AppResponse<GradingRunDetailResponse>>,
         IRequestHandler<ResumeGradingRunCommand, AppResponse<GradingRunDetailResponse>>
@@ -75,34 +76,44 @@ internal sealed class GradingRunHandler(
             cancellationToken).ConfigureAwait(false));
     }
 
-    public async Task<AppResponse<IReadOnlyList<GradableBatchResponse>>> Handle(GetGradableBatchesQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<GradableBatchResponse>>> Handle(GetGradableBatchesQuery request, CancellationToken cancellationToken)
     {
-        var batches = (await sender.Send(new GetReadyBatchesForGradingQuery(), cancellationToken).ConfigureAwait(false)).Data ?? [];
-        var offerings = await GradingViews.OfferingsAsync(sender, batches.Select(item => item.CourseOfferingId).Distinct().ToList(), request.Actor.UserId,
-            cancellationToken).ConfigureAwait(false);
+        // Narrow to the actor's offerings first, so other lecturers' batches never crowd theirs out.
+        var offerings = await GradingViews.AllowedOfferingsAsync(sender, request.Actor, cancellationToken).ConfigureAwait(false);
+        var batches = offerings.Count == 0 ? []
+            : (await sender.Send(new GetReadyBatchesForGradingQuery(offerings.Keys.ToList()), cancellationToken).ConfigureAwait(false)).Data ?? [];
 
         var hidden = await blinding.HiddenBatchesAsync(request.Actor.UserId, batches.Select(batch => new GradedBatchKey(batch.BatchId, batch.ExamId)).ToList(),
             cancellationToken).ConfigureAwait(false);
 
-        var visible = batches.Where(batch => GradingAccessRules.Allows(request.Actor, offerings.GetValueOrDefault(batch.CourseOfferingId))
-            && !hidden.Contains(batch.BatchId)).ToList();
-
-        var batchIds = visible.Select(batch => batch.BatchId).ToList();
-        var graded = (await unit.Runs.ListAsync(query => query.Where(run => batchIds.Contains(run.BatchId) && run.Status != GradingRunStatus.Cancelled)
-            .Select(run => run.BatchId), cancellationToken).ConfigureAwait(false)).ToHashSet();
-
+        var visible = batches.Where(batch => !hidden.Contains(batch.BatchId)).ToList();
         var titles = await GradingViews.ExamTitlesAsync(sender, visible.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
             .ConfigureAwait(false);
 
-        IReadOnlyList<GradableBatchResponse> result = visible.Select(batch =>
+        var words = LabelSearch.Words(request.Search);
+        var matching = visible.Where(batch =>
         {
-            var offering = offerings.GetValueOrDefault(batch.CourseOfferingId);
-            return new GradableBatchResponse(batch.BatchId, batch.ExamId, titles.GetValueOrDefault(batch.ExamId) ?? "Exam", offering?.CourseCode ?? string.Empty,
-                offering?.CourseTitle ?? string.Empty, offering?.TermName ?? string.Empty, offering?.GroupCode ?? string.Empty, batch.SchemeVersion,
-                batch.ReadyScripts, batch.ReadyAt, graded.Contains(batch.BatchId));
+            var offering = offerings[batch.CourseOfferingId];
+            return LabelSearch.Matches(words, titles.GetValueOrDefault(batch.ExamId), offering.CourseCode, offering.CourseTitle, offering.TermName,
+                $"Group {offering.GroupCode}");
         }).ToList();
 
-        return AppResponses.Success(result);
+        var batchIds = matching.Select(batch => batch.BatchId).ToList();
+        var graded = (await unit.Runs.ListAsync(query => query.Where(run => batchIds.Contains(run.BatchId) && run.Status != GradingRunStatus.Cancelled)
+            .Select(run => run.BatchId), cancellationToken).ConfigureAwait(false)).ToHashSet();
+
+        var position = ListPaging.Resolve(request.Page, request.PageSize, matching.Count);
+
+        // The sort is stable, so batches stay newest first within each half.
+        var items = matching.OrderBy(batch => graded.Contains(batch.BatchId)).Skip(position.Skip).Take(position.PageSize).Select(batch =>
+        {
+            var offering = offerings[batch.CourseOfferingId];
+            return new GradableBatchResponse(batch.BatchId, batch.ExamId, titles.GetValueOrDefault(batch.ExamId) ?? "Exam", offering.CourseCode,
+                offering.CourseTitle, offering.TermName, offering.GroupCode, batch.SchemeVersion, batch.ReadyScripts, batch.ReadyAt,
+                graded.Contains(batch.BatchId));
+        }).ToList();
+
+        return AppResponses.Success(new AcademicPage<GradableBatchResponse>(items, matching.Count, position.Page, position.PageSize));
     }
 
     public Task<AppResponse<GradingRunDetailResponse>> Handle(StartGradingRunCommand request, CancellationToken cancellationToken)
