@@ -107,7 +107,7 @@
                     <MudChip T="string"
                              Size="Size.Small"
                              Color="@(context.IsImplemented ? Color.Success : Color.Default)"
-                             Variant="Variant.Text">@(context.IsImplemented ? "Available" : "Awaiting implementation")</MudChip>
+                             Variant="Variant.Text">@(context.IsImplemented ? "Available" : "Not in this deployment")</MudChip>
                 </MudTd>
                 <MudTd DataLabel="Status">@(context.IsRetired ? "Retired" : context.IsActive ? "Active" : "Disabled")</MudTd>
                 <MudTd DataLabel="Actions"

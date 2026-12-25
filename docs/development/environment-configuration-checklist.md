@@ -61,7 +61,7 @@ When a Key Vault belongs to an isolated stamp, keep secret names simple and alig
 | SignalR | Authenticated notification hub | `/hubs/notifications` | Implemented baseline |
 | Document tools | Built-in tools, or Iron Software's ([document providers](../architecture/document-providers.md)) | `Documents` | Implemented |
 | Reporting | QuestPDF via reporting abstraction | `Reporting:QuestPdf:License` | Implemented baseline |
-| Payments | Payment gateway abstraction with NoOp, Stripe, and M-Pesa adapters | `Payments:Provider`, `Payments:Stripe:*`, `Payments:Mpesa:*` | Code-wired; provider credentials/callback smoke tests are environment-specific certification |
+| Payments | Payment gateway abstraction with NoOp, Stripe, and M-Pesa adapters | `Payments:Enabled`, `Payments:Provider`, `Payments:Stripe:*`, `Payments:Mpesa:*` | Off by default (`Payments:Enabled=false`). Code-wired; provider credentials/callback smoke tests are environment-specific certification |
 | Entra ID SSO | Multi-tenant corporate OIDC sign-in | `EntraId:Enabled`, `EntraId:ClientId`, `EntraId:ClientSecret` (one multi-tenant app; no tenant ID) | Per-directory issuer validation, `tid`+`oid` identity keys, workspace directory bindings, protected state and one-use exchanges implemented; live provider acceptance is environment-specific |
 | Sign-in directory bindings | Workspace-bound Microsoft directories and Google domains | `ExternalSignIn:PublicApiOrigin` (binding links), `ExternalSignIn:RequireDirectoryBinding` (default `true`); Entra redirect URI `/api/v1/iam/auth/sso/bind/consent` | Bindings, links and platform release implemented; enforcement on: Microsoft and Google sign-in are refused until the workspace has bound its directory |
 | Passkeys/WebAuthn | Browser passkey authentication | `Passkeys:Enabled`, `ServerDomain` (the web app's host name), `ServerName`, `Origins` (the web app's HTTPS origins) | Persisted, one-use challenges and ownership checks implemented. No hard-coded fallback: outside Development the domain and origins must be configured, or start-up fails |
@@ -97,6 +97,17 @@ dotnet user-secrets set "EmailSettings:LocalMailpit:Port" "1030" --project src\B
 Do not use personal mailbox SMTP credentials as the production email path. Production email should use an approved provider API, currently represented by `EmailSettings:Provider=SendGrid`.
 SendGrid is Twilio SendGrid. It is managed from the Twilio/SendGrid platform, but it is separate from Twilio SMS or WhatsApp credentials.
 The local setup script removes legacy SMTP-style secrets such as `EmailSettings:Username`, `EmailSettings:Password`, and `SmtpSettings:Password` so old personal-mailbox settings cannot accidentally confuse local testing.
+
+### Payments are off by default
+
+`Payments:Enabled` is `false` in every environment. LlanEd does not take payments inside a workspace; charging institutions is a separate LlanSys feature ([vendor billing plan](../architecture/vendor-billing-plan.md)). While it is false:
+
+- Every `/api/v1/shared/payments` route returns 404, including the Stripe and M-Pesa callbacks, which accept calls without sign-in.
+- Pending payments are not reconciled.
+- The Payments module cannot be assigned. Workspaces that already have it lose its menu, pages and permissions.
+- Stored payments, module assignments and role permissions are kept.
+
+Do not turn it on outside a test environment: the M-Pesa callbacks do not verify their sender. The settings below matter only when it is on.
 
 Populate the complete local payment configuration in API user-secrets without overwriting existing values:
 
@@ -220,7 +231,8 @@ EmailSettings__DisplayName=LlanEd
 PasswordRecovery__Mode=EmailOtp
 PasswordRecovery__ResetPath=/iam/reset-password
 
-# Payments
+# Payments (keep off; see "Payments are off by default")
+Payments__Enabled=false
 Payments__Provider=NoOp|Stripe|Mpesa
 Payments__Stripe__SecretKey=<key-vault-reference>
 Payments__Stripe__WebhookSigningSecret=<key-vault-reference>

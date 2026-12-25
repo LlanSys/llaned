@@ -196,7 +196,7 @@
                         <MudTd>@context.Path</MudTd>
                         <MudTd>@context.Placement</MudTd>
                     }
-                    <MudTd>@(!context.IsActive ? "Disabled" : context.IsImplemented ? "Available" : "Awaiting implementation")</MudTd>
+                    <MudTd>@(!context.IsActive ? "Disabled" : context.IsImplemented ? "Available" : "Not in this deployment")</MudTd>
                     <MudTd DataLabel="Actions"
                            Class="st-actions-column">
                         <TableRowActions CanView="false"

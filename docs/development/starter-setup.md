@@ -142,6 +142,8 @@ An account or passkey from another application database is not imported into a f
 
 ## Configure optional payment providers
 
+Payments are off by default (`Payments:Enabled=false`), so skip this section unless you are testing the payments code.
+
 Run `./scripts/initialize-payment-settings.ps1` to add every configurable Stripe and M-Pesa field to API user-secrets. Local platform setup invokes it automatically. Existing values are preserved; newly added credential fields are blank, M-Pesa uses Sandbox, and the default provider is NoOp. Fill provider-issued values through **LE.Api → Manage User Secrets**. See [the payment configuration checklist](environment-configuration-checklist.md) for the exact callback routes and public API origin requirements. The helper does not issue payments or register callbacks.
 
 ## Taking later platform fixes

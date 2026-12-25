@@ -28,7 +28,8 @@ using LE.Domain.Features.ControlPlane.Tenants.Enums;
 namespace LE.Infrastructure.Features.ControlPlane.Demo;
 
 internal sealed class EnterDemoHandler(IControlPlaneUnitOfWork controlPlane, IHttpContextAccessor http,
-    IServiceScopeFactory scopes, UserManager<AppUser> platformUsers, ITenantWorkspaceProvisioner provisioner, TimeProvider timeProvider) : IRequestHandler<EnterDemoCommand, AppResponse<LoginResponse>>
+    IServiceScopeFactory scopes, UserManager<AppUser> platformUsers, ITenantWorkspaceProvisioner provisioner, TimeProvider timeProvider,
+    IDeployedModules deployed) : IRequestHandler<EnterDemoCommand, AppResponse<LoginResponse>>
 {
     public async Task<AppResponse<LoginResponse>> Handle(EnterDemoCommand request, CancellationToken cancellationToken)
     {
@@ -49,7 +50,7 @@ internal sealed class EnterDemoHandler(IControlPlaneUnitOfWork controlPlane, IHt
         var activeModules = await controlPlane.Modules.ListAsync(query => query.Where(module => module.IsActive && !module.IsRetired), cancellationToken).ConfigureAwait(false);
         // Deliberately not DeployedModuleManifest: LlanEd modules have no demo fixture for reset to clear, and intake and
         // grading can call paid providers. An operator can still add one to the demo workspace from the Control Panel.
-        var ready = activeModules.Where(module => module.Key.Equals("Core", StringComparison.OrdinalIgnoreCase)
+        var ready = activeModules.Where(module => deployed.Contains(module.Key)).Where(module => module.Key.Equals("Core", StringComparison.OrdinalIgnoreCase)
             || module.Key.Equals("IAM", StringComparison.OrdinalIgnoreCase) || module.Key.Equals("Showcase", StringComparison.OrdinalIgnoreCase) || module.Key.Equals("Payments", StringComparison.OrdinalIgnoreCase)).ToArray();
 
         var demo = await controlPlane.Tenants.FindAll().AsTracking().Include(tenant => tenant.Modules).FirstOrDefaultAsync(tenant => tenant.Id == DemoWorkspace.TenantId, cancellationToken).ConfigureAwait(false);

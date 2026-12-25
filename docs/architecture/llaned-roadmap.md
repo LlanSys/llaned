@@ -336,6 +336,13 @@ The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); 
 - [ ] Online sittings with autosave and submission.
 - [ ] Optional `LE.UI.Maui` host.
 
+### Vendor Billing And Automatic Suspension
+
+How LlanSys charges institutions, planned in [vendor-billing-plan.md](vendor-billing-plan.md) as seven pull requests.
+
+- [x] Payments module off by default.
+- [ ] Usage ledger, prices, invoices, payments received, reminders and suspension, automatic matching.
+
 ## 9. Open Decisions
 
 | Decision | Needed by |
