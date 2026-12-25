@@ -5,6 +5,7 @@ using LE.Api.Features.Intake.Common;
 using LE.Api.Features.Intake.Students.Dtos;
 using LE.Application.Features.Intake.Common;
 using LE.Application.Features.Intake.Students;
+using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.Intake;
 using LE.SharedKernel.Features.Submissions;
 using MediatR;
@@ -30,9 +31,10 @@ public sealed class StudentWindowsController(ISender sender) : BaseController
     private const long UploadLimit = IntakeOptions.DefaultMaxFileBytes + 1_048_576;
 
     [HttpGet]
-    public Task<IActionResult> List(CancellationToken ct)
+    public Task<IActionResult> List(CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int pageSize = ListPaging.DefaultPageSize)
     {
-        return AsStudentAsync(async student => HandleResponse(await sender.Send(new GetStudentWindowsQuery(student), ct).ConfigureAwait(false)));
+        return AsStudentAsync(async student => HandleResponse(await sender.Send(new GetStudentWindowsQuery(student, page, pageSize), ct)
+            .ConfigureAwait(false)));
     }
 
     [HttpGet("{id:guid}")]

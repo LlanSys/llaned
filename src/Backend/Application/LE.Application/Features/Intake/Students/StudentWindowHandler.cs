@@ -4,6 +4,7 @@ using LE.Application.Features.Intake.Common;
 using LE.Domain.Features.Intake.Batches.Enums;
 using LE.Domain.Features.Intake.Contracts;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.AcademicRegistry.Offerings.Dtos;
 using LE.SharedKernel.Features.Submissions.Windows.Dtos;
 using MediatR;
@@ -15,46 +16,36 @@ namespace LE.Application.Features.Intake.Students;
 /// account, enrollment from the named AcademicRegistry query and the booklet from the named Assessment query.
 /// </summary>
 internal sealed class StudentWindowHandler(IIntakeUnitOfWork unit, ISender sender, TimeProvider clock)
-    : IRequestHandler<GetStudentWindowsQuery, AppResponse<IReadOnlyList<StudentWindowResponse>>>,
+    : IRequestHandler<GetStudentWindowsQuery, AppResponse<AcademicPage<StudentWindowResponse>>>,
         IRequestHandler<GetStudentWindowQuery, AppResponse<StudentWindowDetailResponse>>,
         IRequestHandler<GetStudentReceiptQuery, AppResponse<StudentReceiptResponse>>,
         IRequestHandler<GetWindowBookletQuery, AppResponse<BookletFile>>
 {
     private static readonly TimeSpan RecentlyClosed = TimeSpan.FromDays(60);
 
-    public async Task<AppResponse<IReadOnlyList<StudentWindowResponse>>> Handle(GetStudentWindowsQuery request, CancellationToken cancellationToken)
+    public async Task<AppResponse<AcademicPage<StudentWindowResponse>>> Handle(GetStudentWindowsQuery request, CancellationToken cancellationToken)
     {
         var enrollments = await StudentWindowViews.EnrollmentsAsync(sender, request.Actor.StudentId, cancellationToken).ConfigureAwait(false);
         var offeringIds = enrollments?.ActiveOfferingIds ?? [];
-
-        if (offeringIds.Count == 0)
-        {
-            return AppResponses.Success<IReadOnlyList<StudentWindowResponse>>([]);
-        }
-
         var now = clock.GetUtcNow();
         var since = now - RecentlyClosed;
-        var batches = await unit.Batches.ListAsync(query => query
+        var rows = offeringIds.Count == 0 ? [] : await unit.Batches.ListAsync(query => query
             .Where(batch => batch.Source == IntakeBatchSource.StudentSubmission && offeringIds.Contains(batch.CourseOfferingId)
                 && (batch.Status == IntakeBatchStatus.Open || batch.DueAt >= since))
             .OrderBy(batch => batch.DueAt).ThenBy(batch => batch.Id)
-            .Take(200), cancellationToken).ConfigureAwait(false);
+            .Select(batch => new { batch.Id, batch.Status, batch.DueAt, batch.GraceMinutes }), cancellationToken).ConfigureAwait(false);
 
-        var batchIds = batches.Select(batch => batch.Id).ToList();
-        var uploads = (await StudentWindowViews.UploadsAsync(unit, batchIds, request.Actor.StudentId, cancellationToken).ConfigureAwait(false))
-            .ToLookup(row => row.BatchId);
+        // A window closes at its deadline plus its own grace period, so closed windows go last before the page is cut.
+        // The sort is stable and keeps the deadline order. Only the page's windows load in full.
+        var ordered = rows.OrderBy(row => row.Status != IntakeBatchStatus.Open || now >= row.DueAt?.AddMinutes(row.GraceMinutes) ? 1 : 0)
+            .Select(row => row.Id).ToList();
 
-        var offerings = await OfferingsAsync(batches.Select(batch => batch.CourseOfferingId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
-        var titles = await IntakeViews.ExamTitlesAsync(sender, batches.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
-            .ConfigureAwait(false);
+        var position = ListPaging.Resolve(request.Page, request.PageSize, ordered.Count);
+        var ids = ordered.Skip(position.Skip).Take(position.PageSize).ToList();
+        IReadOnlyList<StudentWindowResponse> items = ids.Count == 0 ? []
+            : await WindowsAsync(ids, request.Actor.StudentId, now, cancellationToken).ConfigureAwait(false);
 
-        IReadOnlyList<StudentWindowResponse> result = batches
-            .Select(batch => StudentWindowViews.ToWindow(batch, offerings.GetValueOrDefault(batch.CourseOfferingId), titles.GetValueOrDefault(batch.ExamId),
-                uploads[batch.Id].ToList(), now))
-            .OrderBy(window => window.WindowStatus == "Closed" ? 1 : 0).ThenBy(window => window.DueAt)
-            .ToList();
-
-        return AppResponses.Success(result);
+        return AppResponses.Success(new AcademicPage<StudentWindowResponse>(items, ordered.Count, position.Page, position.PageSize));
     }
 
     public async Task<AppResponse<StudentWindowDetailResponse>> Handle(GetStudentWindowQuery request, CancellationToken cancellationToken)
@@ -111,6 +102,29 @@ internal sealed class StudentWindowHandler(IIntakeUnitOfWork unit, ISender sende
         }
 
         return await sender.Send(new GetBookletForStudentQuery(batch.ExamId, request.Actor.StudentId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The windows with these ids, in the order given.</summary>
+    private async Task<IReadOnlyList<StudentWindowResponse>> WindowsAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid studentId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var batches = (await unit.Batches.ListAsync(query => query.Where(batch => ids.Contains(batch.Id)), cancellationToken).ConfigureAwait(false))
+            .ToDictionary(batch => batch.Id);
+
+        var uploads = (await StudentWindowViews.UploadsAsync(unit, ids, studentId, cancellationToken).ConfigureAwait(false))
+            .ToLookup(row => row.BatchId);
+
+        var offerings = await OfferingsAsync(batches.Values.Select(batch => batch.CourseOfferingId).Distinct().ToList(), cancellationToken).ConfigureAwait(false);
+        var titles = await IntakeViews.ExamTitlesAsync(sender, batches.Values.Select(batch => batch.ExamId).Distinct().ToList(), cancellationToken)
+            .ConfigureAwait(false);
+
+        return ids.Where(batches.ContainsKey).Select(id => batches[id])
+            .Select(batch => StudentWindowViews.ToWindow(batch, offerings.GetValueOrDefault(batch.CourseOfferingId), titles.GetValueOrDefault(batch.ExamId),
+                uploads[batch.Id].ToList(), now))
+            .ToList();
     }
 
     private async Task<IReadOnlyDictionary<Guid, OfferingAccessResponse>> OfferingsAsync(

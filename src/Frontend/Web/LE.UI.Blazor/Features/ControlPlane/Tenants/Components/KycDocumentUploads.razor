@@ -73,15 +73,7 @@
             {
                 <details class="kyc-upload-history">
                     <summary>@history.Length uploaded · @history[0].Status</summary>
-                    @foreach (var document in history)
-                    {
-                        <MudText Typo="Typo.caption"
-                                 Class="d-block my-1">@document.FileName · @document.Status</MudText>
-                        @if (!string.IsNullOrWhiteSpace(document.Feedback))
-                        {
-                            <MudText Typo="Typo.body2">@document.Feedback</MudText>
-                        }
-                    }
+                    <KycSubmittedDocuments Documents="history" />
                 </details>
             }
             <div class="kyc-upload-card-actions">

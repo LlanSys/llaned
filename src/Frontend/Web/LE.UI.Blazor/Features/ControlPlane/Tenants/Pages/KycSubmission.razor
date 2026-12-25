@@ -38,15 +38,11 @@
             {
                 <MudText Class="mt-2">This link has reached its upload limit. Contact your onboarding team.</MudText>
             }
-            @foreach (var document in _status.Documents.Where(document => !_status.DocumentTypes.Any(type => type.Key == document.DocumentTypeKey)))
+            @if (OtherDocuments.Count > 0)
             {
                 <MudDivider Class="my-3" />
-                <MudText>@document.FileName</MudText>
-                <MudText Typo="Typo.caption">@document.DocumentType · @document.Status</MudText>
-                @if (!string.IsNullOrWhiteSpace(document.Feedback))
-                {
-                    <MudText Class="mt-1">@document.Feedback</MudText>
-                }
+                <KycSubmittedDocuments Documents="OtherDocuments"
+                                       ShowType="true" />
             }
             <MudButton OnClick="InspectAsync"
                        Disabled="_busy"
