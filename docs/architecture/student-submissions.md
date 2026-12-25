@@ -82,7 +82,7 @@ other workspaces' windows, are not found.
 
 | Route | What |
 |---|---|
-| `GET` | Open, upcoming and recently closed (60 days) windows with deadline, window status (Upcoming, Open, Late, Closed) and the student's status (NotSubmitted, Received, Checking, Accepted, Problem, Excluded). |
+| `GET` | One page (`page`, `pageSize`) of the open, upcoming and recently closed (60 days) windows, closed ones last, with deadline, window status (Upcoming, Open, Late, Closed) and the student's status (NotSubmitted, Received, Checking, Accepted, Problem, Excluded). |
 | `GET {id}` | The window, the receipt for the upload that counts, and every upload the student made. |
 | `GET {id}/receipt` | File, time, pages, size, first 12 characters of the SHA-256, status, Late. 404 before the first upload. |
 | `GET {id}/booklet` | The student's own QR booklet, only while the window takes uploads (named Assessment query `GetBookletForStudentQuery`). |

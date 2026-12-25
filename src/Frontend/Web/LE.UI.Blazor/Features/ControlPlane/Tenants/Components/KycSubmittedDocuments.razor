@@ -1,0 +1,18 @@
+@using LE.SharedKernel.Features.ControlPlane.Kyc.Dtos
+
+@foreach (var document in PageItems)
+{
+    <MudText Typo="Typo.caption"
+             Class="d-block mt-2">@document.FileName · @(ShowType ? $"{document.DocumentType} · " : string.Empty)@document.Status</MudText>
+    @if (!string.IsNullOrWhiteSpace(document.Feedback))
+    {
+        <MudText Typo="Typo.body2">@document.Feedback</MudText>
+    }
+}
+@if (Documents.Count > Presentation.PageSize)
+{
+    <GlobalTablePager CurrentPage="_page"
+                      TotalRecords="Documents.Count"
+                      PageSize="Presentation.PageSize"
+                      PageChanged="@(page => _page = page)" />
+}

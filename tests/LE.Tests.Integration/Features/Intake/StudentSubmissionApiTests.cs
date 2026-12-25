@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Intake.Contracts;
+using LE.Domain.Features.Intake.Batches.Entities;
+using LE.Domain.Features.Intake.Batches.Enums;
 using LE.Domain.Features.Intake.Scripts.Entities;
 using LE.Domain.Shared.Contracts.Common;
 using LE.Infrastructure.Features.Documents;
@@ -143,7 +145,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.Equal(new[] { SubmissionsAccess.Submit }, me.Permissions);
         Assert.Contains("Student", me.Roles);
 
-        var windows = await student.GetFromJsonAsync<AppResponse<IReadOnlyList<StudentWindowResponse>>>(StudentRoot);
+        var windows = await student.GetFromJsonAsync<AppResponse<AcademicPage<StudentWindowResponse>>>(StudentRoot);
         Assert.True(windows!.IsSuccess);
         Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync($"{IntakeRoot}/batches")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync("/api/v1/grading/runs")).StatusCode);
@@ -177,7 +179,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         using var jane = Student(tenant, students["WIN/001"]);
         using var peter = Student(tenant, students["WIN/002"]);
         using var lucy = Student(tenant, students["WIN/003"]);
-        var listed = Assert.Single(await GetAsync<IReadOnlyList<StudentWindowResponse>>(jane, StudentRoot));
+        var listed = Assert.Single((await GetAsync<AcademicPage<StudentWindowResponse>>(jane, StudentRoot)).Items);
         Assert.Equal("Open", listed.WindowStatus);
         Assert.Equal("NotSubmitted", listed.SubmissionStatus);
         Assert.True(listed.CanUpload && listed.CanDownloadBooklet);
@@ -207,7 +209,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         await MoveWindowAsync(tenant, window.Summary.Id, DateTimeOffset.UtcNow.AddMinutes(-5));
         var late = await UploadAsync(lucy, window.Summary.Id, PlainPdf("Lucy's answers"), "lucy.pdf");
         Assert.True(late.IsLate);
-        Assert.Equal("Late", Assert.Single(await GetAsync<IReadOnlyList<StudentWindowResponse>>(lucy, StudentRoot)).WindowStatus);
+        Assert.Equal("Late", Assert.Single((await GetAsync<AcademicPage<StudentWindowResponse>>(lucy, StudentRoot)).Items).WindowStatus);
 
         for (var upload = 2; upload <= SubmissionsAccess.MaxUploadsPerWindow; upload++)
         {
@@ -250,7 +252,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         var graded = await SendToAsync<GradingRunDetailResponse>(lead, HttpMethod.Get, $"/api/v1/grading/runs/{run.Id}", null);
         Assert.Equal(2, graded.Scripts.Count);
         Assert.Equal(new[] { false, true }, graded.Scripts.OrderBy(script => script.RegistrationNumber).Select(script => script.IsLate));
-        Assert.Equal("Closed", Assert.Single(await GetAsync<IReadOnlyList<StudentWindowResponse>>(jane, StudentRoot)).WindowStatus);
+        Assert.Equal("Closed", Assert.Single((await GetAsync<AcademicPage<StudentWindowResponse>>(jane, StudentRoot)).Items).WindowStatus);
     }
 
     [Fact]
@@ -346,6 +348,52 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         Assert.NotEqual("Superseded", Assert.Single(closed.Scripts, script => script.Id == newer.Id).Status);
     }
 
+    /// <summary>Every window is reachable: open ones by deadline, then the closed ones, with none dropped past 200.</summary>
+    [Fact]
+    public async Task TheWindowListIsPagedWithOpenWindowsBeforeClosedOnes()
+    {
+        const int open = 203;
+        var tenant = await RegisterAsync();
+        var (offeringId, examId, students) = await SeedPublishedExamAsync(tenant, "Paged CAT", [("PAGE/001", "Busy Student", null)]);
+        var now = DateTimeOffset.UtcNow;
+
+        IntakeBatch Window(DateTimeOffset dueAt, int grace)
+        {
+            return IntakeBatch.CreateWindow(examId, offeringId, Guid.CreateVersion7(), 1, PaperKind.Booklet, 1, dueAt.AddDays(-2), dueAt, grace, "lead-1", dueAt.AddDays(-2));
+        }
+
+        var upcoming = Enumerable.Range(1, open).Select(hour => Window(now.AddHours(hour), 0)).ToList();
+        var inGrace = Window(now.AddMinutes(-30), 60);
+        var closed = new[] { Window(now.AddDays(-3), 0), Window(now.AddDays(-1), 0) };
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = tenant;
+            var db = scope.ServiceProvider.GetRequiredService<IntakeDBContext>();
+            db.IntakeBatches.AddRange([.. closed, inGrace, .. upcoming]);
+            await db.SaveChangesAsync();
+        }
+
+        using var student = Student(tenant, students["PAGE/001"]);
+        var first = await GetAsync<AcademicPage<StudentWindowResponse>>(student, StudentRoot);
+        Assert.Equal(open + 3, first.TotalRecords);
+        Assert.Equal(ListPaging.DefaultPageSize, first.Items.Count);
+        Assert.Equal("Late", first.Items[0].WindowStatus);
+
+        var seen = new List<StudentWindowResponse>();
+
+        for (var page = 1; page <= 3; page++)
+        {
+            seen.AddRange((await GetAsync<AcademicPage<StudentWindowResponse>>(student, $"{StudentRoot}?page={page}&pageSize=100")).Items);
+        }
+
+        Assert.Equal(new[] { inGrace.Id }.Concat(upcoming.Select(window => window.Id)).Concat(closed.Select(window => window.Id)), seen.Select(window => window.Id));
+        Assert.All(seen.TakeLast(2), window => Assert.Equal("Closed", window.WindowStatus));
+
+        var pastTheEnd = await GetAsync<AcademicPage<StudentWindowResponse>>(student, $"{StudentRoot}?page=99&pageSize=100");
+        Assert.Equal(3, pastTheEnd.Page);
+    }
+
     [Fact]
     public async Task StudentsReachOnlyTheirOwnWindowsInTheirOwnWorkspace()
     {
@@ -364,7 +412,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         await UploadAsync(enrolled, window.Summary.Id, PlainPdf("Enrolled answers"), "answers.pdf");
 
         using var withdrawn = Student(tenant, students["ISO/002"]);
-        Assert.Empty(await GetAsync<IReadOnlyList<StudentWindowResponse>>(withdrawn, StudentRoot));
+        Assert.Empty((await GetAsync<AcademicPage<StudentWindowResponse>>(withdrawn, StudentRoot)).Items);
         Assert.Equal(HttpStatusCode.NotFound, (await withdrawn.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await withdrawn.GetAsync(path + "/receipt")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await withdrawn.GetAsync(path + "/booklet")).StatusCode);
@@ -379,7 +427,7 @@ public sealed class StudentSubmissionApiTests(LlanEdWebApplicationFactory factor
         // The same student id presented in another workspace sees nothing.
         var other = await RegisterAsync();
         using var elsewhere = Student(other, students["ISO/001"]);
-        Assert.Empty(await GetAsync<IReadOnlyList<StudentWindowResponse>>(elsewhere, StudentRoot));
+        Assert.Empty((await GetAsync<AcademicPage<StudentWindowResponse>>(elsewhere, StudentRoot)).Items);
         Assert.Equal(HttpStatusCode.NotFound, (await elsewhere.GetAsync(path)).StatusCode);
 
         var unentitled = Guid.CreateVersion7();

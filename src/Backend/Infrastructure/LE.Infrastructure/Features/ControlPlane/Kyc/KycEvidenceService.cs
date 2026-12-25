@@ -176,9 +176,11 @@ internal sealed partial class KycEvidenceService(
         }
 
         var tenant = await unit.Tenants.FindByIdAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
+        // Every document of this link is returned: its upload limit (at most 100) keeps the list short, and the page groups it by type.
         var documents = await unit.KycDocuments.FindAll()
             .Where(item => item.TenantId == tenantId && item.UploadedBy == link.SubmitterId)
-            .OrderByDescending(item => item.UploadedAt).Take(100).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+            .OrderByDescending(item => item.UploadedAt).ThenByDescending(item => item.Id).ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
         var ids = documents.Select(item => item.Id).ToArray();
         var reviews = await unit.KycDocumentReviews.FindAll().Where(item => ids.Contains(item.DocumentId))

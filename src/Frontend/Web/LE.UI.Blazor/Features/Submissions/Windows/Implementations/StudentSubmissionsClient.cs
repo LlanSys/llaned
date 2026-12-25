@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using LE.SharedKernel.Dtos.Common;
+using LE.SharedKernel.Features.AcademicRegistry.Common.Dtos;
 using LE.SharedKernel.Features.Submissions.Marks.Dtos;
 using LE.SharedKernel.Features.Submissions.Windows.Dtos;
 using LE.UI.Blazor.Configuration;
@@ -15,9 +16,9 @@ internal sealed class StudentSubmissionsClient(IBackendApiClient api, IOptions<B
     private const string Unavailable = "The submissions service is unavailable. Please try again.";
     private readonly string _root = EndpointFormatter.Format(settings.Value.Endpoints.Submissions.Root, settings.Value.Version).TrimEnd('/');
 
-    public Task<AppResponse<IReadOnlyList<StudentWindowResponse>>> GetWindowsAsync(CancellationToken ct = default)
+    public Task<AppResponse<AcademicPage<StudentWindowResponse>>> GetWindowsAsync(int page, int pageSize, CancellationToken ct = default)
     {
-        return api.SendAsync<IReadOnlyList<StudentWindowResponse>>(HttpMethod.Get, Path("windows"), cancellationToken: ct);
+        return api.SendAsync<AcademicPage<StudentWindowResponse>>(HttpMethod.Get, Path("windows") + PagedQuery.For(page, pageSize), cancellationToken: ct);
     }
 
     public Task<AppResponse<StudentWindowDetailResponse>> GetWindowAsync(Guid windowId, CancellationToken ct = default)

@@ -12,6 +12,8 @@ public partial class StudentWindowsPage
 {
     private IReadOnlyList<StudentWindowResponse> _windows = [];
     private MyMarksPanel? _marks;
+    private int _page = 1;
+    private int _total;
     private bool _loading;
 
     [Inject]
@@ -38,15 +40,23 @@ public partial class StudentWindowsPage
         }
     }
 
+    private Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
     private async Task LoadAsync()
     {
         _loading = true;
-        var response = await Client.GetWindowsAsync();
+        var response = await Client.GetWindowsAsync(_page, Presentation.PageSize);
         _loading = false;
 
-        if (response.IsSuccess)
+        if (response.IsSuccess && response.Data is not null)
         {
-            _windows = response.Data ?? [];
+            _windows = response.Data.Items;
+            _total = response.Data.TotalRecords;
+            _page = response.Data.Page;
         }
         else
         {
