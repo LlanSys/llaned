@@ -1,5 +1,6 @@
 using LE.Application.Contracts.Interfaces.Common;
 using LE.Application.Features.Assessment.Grading;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Grading.Common;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Grading.Processing;
@@ -31,6 +32,7 @@ internal sealed partial class ScriptGradingProcessor(
     IServiceScopeFactory scopes,
     IOptions<GradingSettings> options,
     IGradingConfiguration configuration,
+    IUsageRecorder usage,
     TimeProvider clock,
     ILogger<ScriptGradingProcessor> logger) : IScriptGradingProcessor
 {
@@ -124,6 +126,12 @@ internal sealed partial class ScriptGradingProcessor(
         var reservedMonth = 0m;
         var pauses = new Dictionary<Guid, string>();
         var begun = new HashSet<Guid>();
+        var prices = new Dictionary<(string Provider, string Model), ModelPrice>();
+
+        foreach (var model in runs.Select(run => (run.Provider, run.Model)).Distinct())
+        {
+            prices[model] = await configuration.PriceForAsync(model.Provider, model.Model, cancellationToken).ConfigureAwait(false);
+        }
 
         foreach (var candidate in candidates)
         {
@@ -134,7 +142,7 @@ internal sealed partial class ScriptGradingProcessor(
 
             var run = runs.First(item => item.Id == candidate.RunId);
             var (input, output) = configuration.EstimateTokens(candidate.PageCount);
-            var estimate = candidate.Attempts >= settings.MaxAttempts ? 0m : configuration.PriceFor(run.Model).Cost(input, output);
+            var estimate = candidate.Attempts >= settings.MaxAttempts ? 0m : prices[(run.Provider, run.Model)].Cost(input, output);
             var spent = runSpent.GetValueOrDefault(run.Id) + reservedRun.GetValueOrDefault(run.Id);
 
             if (GradingCostGuard.Check(spent, monthSpent + reservedMonth, estimate, configuration.MaxRunCostUsd, configuration.MonthlyBudgetUsd) is { } reason)
@@ -238,10 +246,17 @@ internal sealed partial class ScriptGradingProcessor(
 
             // Persisting the lease fences other workers before the slow model call starts.
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            services.GetRequiredService<IUsageMeter>().Begin(new UsageSource(tenantId, UsageSources.ScriptGrade, grade.Id, leaseId));
 
             try
             {
                 await GradeLeasedAsync(services, unit, grade, leaseId, ledger, cancellationToken).ConfigureAwait(false);
+            }
+            catch (UsageNotRecordedException exception)
+            {
+                // Nothing was sent, so this is not one of the script's attempts.
+                LogUsageNotRecorded(logger, gradeId, exception);
+                grade.Defer(leaseId, clock.GetUtcNow().AddMinutes(1), "Grading is waiting for the usage ledger.");
             }
             catch (GradingModelException exception) when (exception.Kind != GradingFailureKind.Transient)
             {
@@ -260,7 +275,7 @@ internal sealed partial class ScriptGradingProcessor(
             }
 
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
-
+            await CountAsync(tenantId, grade, cancellationToken).ConfigureAwait(false);
             await unit.PublishCommittedEventsAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
@@ -269,6 +284,24 @@ internal sealed partial class ScriptGradingProcessor(
             // Another worker, a cancellation or a re-grade owns the newer revision.
             LogConflict(logger, gradeId, exception);
             return false;
+        }
+    }
+
+    /// <summary>Counts the script for billing. The grade is already saved, so a failure here is left to the daily comparison.</summary>
+    private async Task CountAsync(Guid tenantId, ScriptGrade grade, CancellationToken cancellationToken)
+    {
+        if (!grade.IsSuccessful)
+        {
+            return;
+        }
+
+        try
+        {
+            await usage.CountScriptsAsync(tenantId, [new GradedScript(grade.ScriptId, grade.GradedAt!.Value)], cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNotCounted(logger, grade.Id, exception);
         }
     }
 
@@ -425,6 +458,12 @@ internal sealed partial class ScriptGradingProcessor(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Script grade {ScriptGradeId} failed with a {Kind} error and will not be retried.")]
     private static partial void LogNotRetried(ILogger logger, Guid scriptGradeId, GradingFailureKind kind, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Script grade {ScriptGradeId} was not sent to the model because the usage ledger could not record the call.")]
+    private static partial void LogUsageNotRecorded(ILogger logger, Guid scriptGradeId, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Script grade {ScriptGradeId} was saved but not counted for billing; the daily comparison will add it.")]
+    private static partial void LogNotCounted(ILogger logger, Guid scriptGradeId, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Grading record {Id} superseded by another operation.")]
     private static partial void LogConflict(ILogger logger, Guid id, Exception exception);

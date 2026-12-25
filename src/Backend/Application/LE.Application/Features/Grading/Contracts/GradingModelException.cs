@@ -27,4 +27,14 @@ public sealed class GradingModelException : Exception
     {
         get;
     } = GradingFailureKind.Transient;
+
+    /// <summary>
+    /// True when the provider certainly did not charge: it refused the request, or never received it. Every other failure,
+    /// such as a timeout, may have been charged.
+    /// </summary>
+    public bool IsNotCharged
+    {
+        get => field || Kind != GradingFailureKind.Transient;
+        init;
+    }
 }

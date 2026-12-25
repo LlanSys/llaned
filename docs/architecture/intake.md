@@ -107,6 +107,10 @@ workspaces without the intake module. Give an exams officer intake rights by als
 | `AwsTextract` | Amazon Textract `DetectDocumentText` on each rendered page image (printed and handwritten lines with their confidence), AWS default credential chain. Off unless `Enabled`; `Auto` tries it after Azure. |
 | `Fake` | Deterministic answers for tests and CI. |
 
+Azure and Textract calls are recorded in the usage ledger by page, before they are sent. If the ledger cannot be written, the
+call is not made and the script is retried
+([usage ledger](vendor-billing-plan.md#pull-request-2-usage-ledger)).
+
 CI and the integration tests always use `Fake` with a scanner stand-in; IronOCR and Azure are never called there.
 
 **Packaging.** IronOCR ships its Tesseract natives per operating system in separate packages with the same

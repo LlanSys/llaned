@@ -1,6 +1,7 @@
 # Plan: Vendor Billing And Automatic Suspension
 
-Status: **approved** (2026-12-25). Pull request 1 (Payments module off) is built; the rest is not.
+Status: **approved** (2026-12-25). Pull requests 1 (Payments module off) and 2 (usage
+ledger) are built; the rest is not.
 
 ## Context
 
@@ -77,7 +78,7 @@ Two append-only tables in ControlPlane. Neither holds student names, registratio
 workspace, unit and script, so a script is charged once however often it is graded.
 
 A mistake is corrected by a new row that points to the original. Rows are never edited, except that a `Started` cost row
-is completed once.
+is completed once. Nothing writes correction rows yet: they arrive with the staff screens in pull request 3.
 
 ### Why not integration events
 
@@ -110,6 +111,27 @@ scripts with billable rows and adds any missing ones. Existing grades are import
 invoiced.
 
 Demo and platform workspaces have costs recorded but are never charged.
+
+### As built
+
+- `IUsageMeter` wraps each paid call: grading through `MeteredGradingModel`, Textract per page, Azure per document. The `Fake`
+  model, IronOCR and text PDFs are not recorded.
+- A call the provider refused is settled at zero. A timeout, a dropped connection or a server error may have been charged, so
+  it stays `Started` and becomes `Unknown` after an hour.
+- The database migration writes the date counting began. Scripts graded before it are marked historical.
+- A script whose reading the model refused, or could not be used, is not counted for the client. Its cost is recorded.
+- `UsageLedgerWorker` closes lost calls hourly and compares graded scripts with the ledger one minute after start, then
+  daily. It covers active workspaces only; a suspended one is caught up when it is active again.
+- The daily comparison restores missing grading costs from the grade. It cannot restore missing OCR costs, because no other
+  record holds them; for those calls, the row saved before the call is the safeguard.
+
+**Check against the provider bills:**
+
+- Claude on Bedrock costs 10% more on a regional endpoint than on the global one. A plain `anthropic.` model id does not show
+  which is used; the ledger assumes global.
+- Page prices are for the first million pages a month. Cheaper rates above that are not applied.
+- Prices for Textract and Nova are the `us-east-1` ones. Another region may differ.
+- A provider library may retry inside one call. The ledger sees one call.
 
 ## Pull request 3: prices and calculation
 

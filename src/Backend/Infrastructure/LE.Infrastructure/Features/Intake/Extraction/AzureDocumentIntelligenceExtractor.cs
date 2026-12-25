@@ -1,7 +1,9 @@
 using Azure;
 using Azure.AI.DocumentIntelligence;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Intake.Contracts;
 using LE.Application.Features.Intake.Extraction;
+using LE.Domain.Features.ControlPlane.Billing;
 using LE.Infrastructure.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -11,7 +13,7 @@ namespace LE.Infrastructure.Features.Intake.Extraction;
 /// Azure AI Document Intelligence adapter (prebuilt-read). Sends the original PDF and uses each line's lowest word
 /// confidence. Off by default; the endpoint and key come only from configuration.
 /// </summary>
-internal sealed class AzureDocumentIntelligenceExtractor(IOptions<IntakeSettings> options) : IScriptExtractor
+internal sealed class AzureDocumentIntelligenceExtractor(IOptions<IntakeSettings> options, IUsageMeter meter) : IScriptExtractor
 {
     public string Name => "AzureDocumentIntelligence";
 
@@ -26,8 +28,21 @@ internal sealed class AzureDocumentIntelligenceExtractor(IOptions<IntakeSettings
         }
 
         var client = new DocumentIntelligenceClient(new Uri(settings.Endpoint), new AzureKeyCredential(settings.Key));
-        var operation = await client.AnalyzeDocumentAsync(WaitUntil.Completed,
-            new AnalyzeDocumentOptions(settings.ModelId, BinaryData.FromBytes(input.Pdf)), cancellationToken).ConfigureAwait(false);
+        var accepted = false;
+        var operation = await meter.MeasureAsync(new UsageCall(Name, settings.ModelId, UsageUnits.Page, input.Pages.Count), async token =>
+            {
+                var started = await client.AnalyzeDocumentAsync(WaitUntil.Started,
+                    new AnalyzeDocumentOptions(settings.ModelId, BinaryData.FromBytes(input.Pdf)), token).ConfigureAwait(false);
+
+                accepted = true;
+                await started.WaitForCompletionAsync(token).ConfigureAwait(false);
+                return started;
+            },
+            result => new UsageReading(result.Value.Pages.Count, 0, result.Id),
+
+            // Once accepted, the pages may be charged even if reading the result fails.
+            exception => !accepted && exception is RequestFailedException { Status: >= 400 and < 500 },
+            cancellationToken).ConfigureAwait(false);
 
         var lines = new List<ExtractedLine>();
 

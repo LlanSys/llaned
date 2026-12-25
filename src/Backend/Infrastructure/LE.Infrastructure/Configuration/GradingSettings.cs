@@ -5,7 +5,7 @@ namespace LE.Infrastructure.Configuration;
 /// <summary>
 /// Grading (section Grading). Provider is Auto, Fake, AnthropicApi, BedrockClaude, BedrockNova or FoundryClaude; Auto
 /// takes the first enabled and configured provider in the order Bedrock Claude, Bedrock Nova, Foundry, Anthropic API.
-/// Model overrides the chosen provider's default model. Prices are US dollars per million tokens, for estimates.
+/// Model overrides the chosen provider's default model. Model prices are platform data (ProviderPrices), not settings.
 /// </summary>
 public sealed class GradingSettings
 {
@@ -50,9 +50,7 @@ public sealed class GradingSettings
     [Range(0, 128_000)]
     public int EstimatedOutputTokens { get; init; } = 8_000;
 
-    /// <summary>Prices by model id; models without an entry use DefaultPrice.</summary>
-    public Dictionary<string, GradingPriceSettings> PricePerMTok { get; init; } = new(StringComparer.OrdinalIgnoreCase);
-
+    /// <summary>Used by the cost limits only, for a model that has no provider price.</summary>
     public GradingPriceSettings DefaultPrice { get; init; } = new() { InputPerMillion = 5m, OutputPerMillion = 25m };
 
     public GradingProcessingSettings Processing { get; init; } = new();

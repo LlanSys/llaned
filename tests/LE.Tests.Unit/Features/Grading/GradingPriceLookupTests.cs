@@ -1,49 +1,64 @@
+using LE.Application.Features.ControlPlane.Billing;
+using LE.Domain.Features.ControlPlane.Billing;
+using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Infrastructure.Configuration;
 using LE.Infrastructure.Features.Grading;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 
 namespace LE.Tests.Unit.Features.Grading;
 
 /// <summary>
-/// Bedrock model IDs contain ':' (a configuration section separator), so their prices cannot be keyed by the raw ID.
-/// A lookup that silently fell back to the default price overstated Nova's cost about 13 times.
+/// The cost limits read the platform's provider prices. A model without a price uses the configured default, never zero.
+/// How model ids match stored prices is covered by UsageCostEntryTests and, against the seeded prices, by UsageLedgerTests.
 /// </summary>
 public sealed class GradingPriceLookupTests
 {
-    [Theory]
-    [InlineData("us.amazon.nova-2-lite-v1:0")]
-    [InlineData("global.amazon.nova-2-lite-v1:0")]
-    [InlineData("amazon.nova-2-lite-v1:0")]
-    public void NovaIsPricedFromItsColonFreeKeyWhateverTheRouting(string model)
+    private readonly IProviderPriceBook _prices = Substitute.For<IProviderPriceBook>();
+
+    [Fact]
+    public async Task TheStoredPriceIsConvertedToAMillionTokens()
     {
-        var price = Configuration().PriceFor(model);
+        Found(price: 0.00033m, output: 0.00275m, per: 1_000, currency: "USD");
+        var price = await PriceAsync("BedrockNova");
 
         Assert.Equal(0.33m, price.InputPerMillion);
         Assert.Equal(2.75m, price.OutputPerMillion);
     }
 
     [Fact]
-    public void ExactKeysStillWinAndUnknownModelsUseTheDefault()
+    public async Task AModelWithoutADollarPriceUsesTheDefault()
     {
-        var configuration = Configuration();
+        Assert.Equal(5m, (await PriceAsync("BedrockNova")).InputPerMillion);
 
-        Assert.Equal(4m, configuration.PriceFor("anthropic.claude-opus-5-5").InputPerMillion);
-        Assert.Equal(5m, configuration.PriceFor("some-new-model").InputPerMillion);
+        Found(price: 100m, output: 100m, per: 1_000_000, currency: "KES");
+        Assert.Equal(5m, (await PriceAsync("BedrockNova")).InputPerMillion);
     }
 
-    /// <summary>Binds from real configuration, the same way appsettings.json is bound.</summary>
-    private static GradingConfiguration Configuration()
+    [Fact]
+    public async Task TheFakeModelCostsNothing()
     {
-        var root = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Grading:PricePerMTok:amazon.nova-2-lite-v1:InputPerMillion"] = "0.33",
-            ["Grading:PricePerMTok:amazon.nova-2-lite-v1:OutputPerMillion"] = "2.75",
-            ["Grading:PricePerMTok:anthropic.claude-opus-5-5:InputPerMillion"] = "4",
-            ["Grading:PricePerMTok:anthropic.claude-opus-5-5:OutputPerMillion"] = "20"
-        }).Build();
+        Assert.Equal(0m, (await PriceAsync("Fake")).OutputPerMillion);
+    }
 
-        var settings = root.GetSection("Grading").Get<GradingSettings>() ?? new GradingSettings();
-        return new GradingConfiguration(Options.Create(settings));
+    private void Found(decimal price, decimal output, int per, string currency)
+    {
+        _prices.FindAsync(Arg.Any<string>(), Arg.Any<string>(), UsageUnits.Token, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(new ProviderPrice
+            {
+                Provider = "p",
+                Model = "m",
+                Unit = UsageUnits.Token,
+                InputPrice = price,
+                OutputPrice = output,
+                PerQuantity = per,
+                Currency = currency
+            });
+    }
+
+    private Task<LE.Application.Features.Grading.Common.ModelPrice> PriceAsync(string provider)
+    {
+        return new GradingConfiguration(Options.Create(new GradingSettings()), _prices, TimeProvider.System)
+            .PriceForAsync(provider, "model", CancellationToken.None);
     }
 }

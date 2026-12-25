@@ -1,3 +1,4 @@
+using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Domain.Features.ControlPlane.Kyc.Entities;
 using LE.Domain.Features.ControlPlane.WorkTasks.Entities;
 using LE.Domain.Features.ControlPlane.Auditing.Entities;
@@ -49,6 +50,22 @@ public class ControlPlaneDBContext : DbContext
         Clock = timeProvider;
     }
 
+    public DbSet<ProviderPrice> ProviderPrices
+    {
+        get; set;
+    }
+    public DbSet<UsageCostEntry> UsageCostEntries
+    {
+        get; set;
+    }
+    public DbSet<BillableUnitEntry> BillableUnitEntries
+    {
+        get; set;
+    }
+    public DbSet<UsageLedgerStart> UsageLedgerStart
+    {
+        get; set;
+    }
     public DbSet<OperationalTaskAssignment> TaskAssignments
     {
         get; set;

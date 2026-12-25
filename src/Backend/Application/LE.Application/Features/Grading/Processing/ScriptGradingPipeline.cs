@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using LE.Application.Features.Assessment.Grading;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Grading.Common;
 using LE.Application.Features.Grading.Contracts;
 using LE.Application.Features.Grading.Scoring;
@@ -54,7 +55,7 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
                 new GradingAudit(model.Provider, model.Model, GradingPrompt.Version, null, 0, 0, 0m, 0, null));
         }
 
-        var usage = new ModelUsage();
+        var usage = new ModelUsage(await configuration.PriceForAsync(model.Provider, model.Model, cancellationToken).ConfigureAwait(false));
         var (readings, problem) = await ReadAsync(new GradingModelRequest(GradingPrompt.Build(scheme, targets, pages.Count), pages, targets), usage,
             cancellationToken).ConfigureAwait(false);
 
@@ -62,7 +63,7 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
             ? GradeAssembler.Unscored(targets, problem ?? UnusableOutput)
             : await AssembleAsync(scheme, targets, pages, readings, policy, usage, approveFollowUp, cancellationToken).ConfigureAwait(false);
 
-        var audit = new GradingAudit(model.Provider, model.Model, GradingPrompt.Version, usage.RequestId, usage.Input, usage.Output, Cost(usage),
+        var audit = new GradingAudit(model.Provider, model.Model, GradingPrompt.Version, usage.RequestId, usage.Input, usage.Output, usage.Cost,
             (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, Compress(usage.Raw));
 
         return new ScriptGradingOutcome(answers, maxMarks, readings is null ? problem ?? UnusableOutput : null, audit);
@@ -130,9 +131,9 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
 
         // The whole-script call carried the same pages, so its real input size is a floor for this estimate.
         var (input, output) = configuration.EstimateTokens(pages.Count);
-        var estimate = configuration.PriceFor(model.Model).Cost(Math.Max(input, usage.LastInput), output);
+        var estimate = usage.Price.Cost(Math.Max(input, usage.LastInput), output);
 
-        if (!await approveFollowUp(Cost(usage), estimate, cancellationToken).ConfigureAwait(false))
+        if (!await approveFollowUp(usage.Cost, estimate, cancellationToken).ConfigureAwait(false))
         {
             return GradeAssembler.AssembleMatched(targets, matched, policy, GradeAssembler.MissingReading + FollowUpOverLimit);
         }
@@ -165,7 +166,7 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
         {
             result = await model.GradeAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (GradingModelException)
+        catch (Exception exception) when (exception is GradingModelException or UsageNotRecordedException)
         {
             // Failing the script here would throw away, and later pay again for, the readings it already has.
             return null;
@@ -180,11 +181,6 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
         usage.RequestId = string.Join(", ", new[] { usage.RequestId, result.RequestId }.Where(id => !string.IsNullOrWhiteSpace(id)));
         usage.Raw = result.Json is null ? usage.Raw : $"{usage.Raw}\n{result.Json}";
         return result.Outcome == GradingModelOutcome.Completed ? GradingResponseParser.Parse(result.Json).Answers : null;
-    }
-
-    private decimal Cost(ModelUsage usage)
-    {
-        return configuration.PriceFor(model.Model).Cost(usage.Input, usage.Output);
     }
 
     public static byte[]? Compress(string? raw)
@@ -217,8 +213,12 @@ public sealed class ScriptGradingPipeline(IGradingModel model, IGradingPageSourc
     }
 
     /// <summary>What the script's calls used so far, for the cost check and the audit.</summary>
-    private sealed class ModelUsage
+    private sealed class ModelUsage(ModelPrice price)
     {
+        public ModelPrice Price { get; } = price;
+
+        public decimal Cost => Price.Cost(Input, Output);
+
         public long Input
         {
             get; private set;

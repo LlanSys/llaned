@@ -152,6 +152,12 @@ public class ScriptGrade : GradingEntity, IHasDomainEvents
 
     public bool IsPending => Status == ScriptGradeStatus.Pending;
 
+    /// <summary>
+    /// The script was read and marked, even when some answers need review. A refused or unusable reading, which leaves a
+    /// whole-script detail, is not a success and is never charged to a client.
+    /// </summary>
+    public bool IsSuccessful => GradedAt is not null && StatusDetail is null;
+
     public static ScriptGrade Create(
         Guid runId,
         Guid batchId,

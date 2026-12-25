@@ -34,7 +34,7 @@ namespace LE.Tests.Integration.Features.Grading;
 /// stopped by the cost guard and flagged on a refusal, behind the offering's row-level rule.
 /// </summary>
 [Collection("Starter API")]
-public sealed class GradingApiTests(LlanEdWebApplicationFactory factory)
+public sealed partial class GradingApiTests(LlanEdWebApplicationFactory factory)
 {
     private const string Root = "/api/v1/grading";
     private const string IntakeRoot = "/api/v1/intake";

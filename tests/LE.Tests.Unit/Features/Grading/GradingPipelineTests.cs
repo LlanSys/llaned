@@ -20,7 +20,7 @@ public sealed class GradingPipelineTests
         _model.Provider.Returns("BedrockClaude");
         _model.Model.Returns("anthropic.claude-opus-5-5");
         _configuration.Policy.Returns(GradingPolicy.Default);
-        _configuration.PriceFor(Arg.Any<string>()).Returns(new ModelPrice(4m, 20m));
+        _configuration.PriceForAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new ModelPrice(4m, 20m));
         _configuration.EstimateTokens(Arg.Any<int>()).Returns((12_000L, 8_000L));
         _pages.LoadAsync(Arg.Any<ScriptForGrading>(), Arg.Any<CancellationToken>())
             .Returns([new GradingPageImage(1, new byte[] { 1 }, 10, 14), new GradingPageImage(2, new byte[] { 2 }, 10, 14)]);
