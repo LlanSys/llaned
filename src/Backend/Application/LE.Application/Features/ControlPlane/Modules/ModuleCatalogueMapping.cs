@@ -19,8 +19,13 @@ public static class ModuleCatalogueMapping
         };
     }
 
-    public static CatalogueEntryResponse ToResponse(this ModuleCatalogueEntry x)
+    public static CatalogueEntryResponse ToResponse(this ModuleCatalogueEntry x, IDeployedModules deployed)
     {
-        return new(x.Id, x.ModuleKey, x.Key, x.Kind.ToString(), x.Title, x.Path, x.ParentKey, x.Icon, x.Placement, x.DisplayOrder, x.ShowInNavigation, x.PermissionKeys, x.RoleNames, x.FeatureFlag, x.IsActive, x.Kind != ModuleCatalogueKind.Page ? ModuleImplementations.Contains(x.ModuleKey) : (string.IsNullOrEmpty(x.Path) || ModulePageBindings.IsImplemented(x.Path, x.ModuleKey)), x.Version);
+        ArgumentNullException.ThrowIfNull(deployed);
+        var isImplemented = x.Kind != ModuleCatalogueKind.Page
+            ? deployed.Contains(x.ModuleKey)
+            : !deployed.SwitchedOff.Contains(x.ModuleKey) && (string.IsNullOrEmpty(x.Path) || ModulePageBindings.IsImplemented(x.Path, x.ModuleKey));
+
+        return new(x.Id, x.ModuleKey, x.Key, x.Kind.ToString(), x.Title, x.Path, x.ParentKey, x.Icon, x.Placement, x.DisplayOrder, x.ShowInNavigation, x.PermissionKeys, x.RoleNames, x.FeatureFlag, x.IsActive, isImplemented, x.Version);
     }
 }

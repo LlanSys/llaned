@@ -434,6 +434,7 @@ public static class DependencyInjection
         services.AddScoped<IEffectiveNavigation, EffectiveNavigation>();
         services.AddScoped<IRoleAvailability, RoleAvailability>();
         services.AddScoped<ITenantModuleResolver, TenantModuleResolver>();
+        services.AddSingleton<IDeployedModules, DeployedModules>();
         services.AddScoped<IEffectiveModulePolicy, EffectiveModulePolicy>();
         services.AddScoped<ICurrentActorProvider, CurrentActorProvider>();
         services.AddScoped<IFeatureFlagService, ConfigurationFeatureFlagService>();

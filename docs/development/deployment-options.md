@@ -181,6 +181,8 @@ RabbitMQ is the correct local and non-Azure transport for now. Azure Service Bus
 
 ## Payment Provider Setup
 
+Payments are off by default (`Payments:Enabled=false`), and LlanEd does not need them; see the [environment checklist](environment-configuration-checklist.md#payments-are-off-by-default).
+
 Payment provider configuration is separate from deployment platform. A cloned application can use Stripe, M-Pesa, both, or neither.
 
 ### Stripe

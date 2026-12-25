@@ -2,25 +2,33 @@ using LE.Api.Logging;
 using LE.Application.Features.Shared.Payments.Contracts.Interfaces;
 using LE.Domain.Features.Shared.Contracts;
 using LE.Domain.Features.Shared.Payments.Enums;
+using LE.Infrastructure.Configuration;
 using LE.SharedKernel.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace LE.Api.Features.Shared.Payments.Workers;
 
 /// <summary>
 /// A background service that periodically checks for pending payments
-/// and queries the payment provider to reconcile their true status.
+/// and queries the payment provider to reconcile their true status. Does nothing while Payments:Enabled is false.
 /// </summary>
 public sealed class PaymentReconciliationWorker(
     IServiceProvider serviceProvider,
     TimeProvider timeProvider,
+    IOptions<PaymentSettings> options,
     ILogger<PaymentReconciliationWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!options.Value.Enabled)
+        {
+            return;
+        }
+
         PaymentLogDefinitions.LogPaymentReconciliationWorkerStarted(logger);
 
         while (!stoppingToken.IsCancellationRequested)
@@ -78,6 +86,7 @@ public sealed class PaymentReconciliationWorker(
                 {
                     // Map provider status to standard enum safely
                     PaymentStatus parsedStatus;
+
                     if (Enum.TryParse<PaymentStatus>(gatewayResponse.Data.Status, true, out var parsed))
                     {
                         parsedStatus = parsed;

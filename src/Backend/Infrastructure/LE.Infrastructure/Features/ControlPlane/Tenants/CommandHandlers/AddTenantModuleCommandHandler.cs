@@ -25,19 +25,22 @@ public partial class AddTenantModuleCommandHandler : IRequestHandler<AddTenantMo
     private readonly ILogger<AddTenantModuleCommandHandler> _logger;
     private readonly ICurrentActorProvider _actorProvider;
     private readonly IWorkspaceAdministratorAccess _administratorAccess;
+    private readonly IDeployedModules _deployed;
 
     public AddTenantModuleCommandHandler(
         IControlPlaneUnitOfWork unitOfWork,
         ILogger<AddTenantModuleCommandHandler> logger,
         ICurrentActorProvider actorProvider,
         TimeProvider timeProvider,
-        IWorkspaceAdministratorAccess administratorAccess)
+        IWorkspaceAdministratorAccess administratorAccess,
+        IDeployedModules deployed)
     {
         _unitOfWork = unitOfWork;
         _logger = logger;
         _timeProvider = timeProvider;
         _actorProvider = actorProvider;
         _administratorAccess = administratorAccess;
+        _deployed = deployed;
     }
 
     public async Task<AppResponse<TenantResponse>> Handle(AddTenantModuleCommand request, CancellationToken cancellationToken)
@@ -57,7 +60,7 @@ public partial class AddTenantModuleCommandHandler : IRequestHandler<AddTenantMo
         var definition = definitions.FirstOrDefault(module => module.IsActive && !module.IsRetired
             && string.Equals(module.Key, moduleKey, StringComparison.OrdinalIgnoreCase));
 
-        if (definition is null || !ModuleImplementations.Contains(definition.Key))
+        if (definition is null || !_deployed.Contains(definition.Key))
         {
             return AppResponses.Failure<TenantResponse>("Select an active, implemented module from the catalogue.");
         }

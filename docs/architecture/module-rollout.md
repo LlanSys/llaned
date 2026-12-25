@@ -7,8 +7,9 @@ How a customer workspace receives a module, and how its administrator gains the 
 A platform operator with the manage-modules permission uses Control Panel → Tenants → Manage modules
 (`POST api/v1/control-plane/tenants/{id}/modules`). A module can be enabled when:
 
-- `DeployedModuleManifest.Modules` lists it, so this build contains its code. A module added there becomes assignable
-  without changing the handler.
+- `IDeployedModules` contains it: `DeployedModuleManifest.Modules` lists it, so this build contains its code, and the
+  deployment's configuration has not switched it off. A module added to the manifest becomes assignable without changing
+  the handler.
 - Its `ModuleDefinitions` row is active and not retired.
 - Every module in the row's `DependencyKeys` is already available to the workspace. Core and IAM are exempt because
   workspace setup assigns them.
@@ -31,6 +32,17 @@ a module is enabled or re-enabled, and when setup is repeated:
 
 Live sessions pick up the permissions on their next request.
 
+## Modules switched off for a whole deployment
+
+`Payments:Enabled=false`, the default, removes Payments from `IDeployedModules`. The Control Panel shows the module as
+**Not in this deployment**, it cannot be assigned, and workspaces that have it lose its menu, pages, permissions and APIs.
+`PaymentsController` is removed at startup, so its routes return 404 even to callers who are not signed in.
+
+Assignments and role permissions are kept, so turning the module on again restores them. Unlike disabling a module for
+one workspace, this does not block the administrator role: `IamDelegation` ignores permissions of a switched-off module
+when a role is assigned or removed, provided the person making the change also holds those permissions through their own
+roles or grants. Otherwise someone could hand out access that comes into force when the module returns.
+
 ## Isolated stamps and failures
 
 The assignment is in ControlPlane and the role is in the workspace's IAM database, so they cannot share a transaction.
@@ -49,6 +61,6 @@ Concurrent grants update the role's concurrency stamp in the same transaction, s
 
 ## Demo workspace
 
-Entering the demo still enables only Core, IAM, Showcase and Payments. LlanEd modules have no demo fixture, so a demo
+Entering the demo still enables only Core, IAM, Showcase and, when the deployment has it on, Payments. LlanEd modules have no demo fixture, so a demo
 reset would leave uploaded scripts and grades behind, and intake and grading can call paid providers. An operator can
 add a LlanEd module to the demo workspace explicitly; demo entry leaves that choice alone.

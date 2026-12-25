@@ -154,6 +154,8 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             ["KycDocuments:ContainerName"] = "test-kyc-evidence",
             ["KycDocuments:ErasureLedgerContainerName"] = "test-kyc-ledger",
             ["KycDocuments:ContainerUri"] = "",
+            // Off by default in the product; on here so the payments code stays covered. PaymentsSwitchedOffTests covers off.
+            ["Payments:Enabled"] = "true",
             ["IntakeScripts:Provider"] = "Local",
             ["IntakeScripts:LocalRootPath"] = _intakeRoot,
             ["Intake:Processing:Enabled"] = "false",

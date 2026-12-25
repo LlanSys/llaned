@@ -5,7 +5,9 @@ using Azure.Identity;
 
 using LE.Api.Configuration;
 using LE.Api.Common.Authorization;
+using LE.Api.Common.Mvc;
 using LE.Api.Extensions;
+using LE.Api.Features.Shared.Payments.Controllers;
 using LE.Api.Features.Shared.Realtime;
 using LE.Api.Health;
 using LE.Persistence.Common.Configuration;
@@ -27,7 +29,9 @@ using LE.Persistence.Features.Shared.Extensions;
 
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 using Scalar.AspNetCore;
@@ -134,6 +138,14 @@ try
     builder.Services.AddReportingPersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();
+
+    builder.Services.AddOptions<MvcOptions>().Configure<IOptions<PaymentSettings>>((mvc, payments) =>
+    {
+        if (!payments.Value.Enabled)
+        {
+            mvc.Conventions.Add(new RemoveControllerConvention(typeof(PaymentsController)));
+        }
+    });
 
     builder.Services.AddControllers()
             .AddJsonOptions(options =>
