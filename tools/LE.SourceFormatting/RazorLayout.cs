@@ -121,7 +121,7 @@ internal static class RazorLayout
                 }
 
                 var statement = SyntaxFactory.ParseStatement(text[start..end] + " { }", options: ParseOptions);
-                var normalized = statement.NormalizeWhitespace(indentation: " ", eol: " ").ToFullString();
+                var normalized = Normalize(statement);
                 var brace = normalized.LastIndexOf(" {", StringComparison.Ordinal);
                 var value = !statement.ContainsDiagnostics && brace >= 0 && !normalized[..brace].Contains('\n')
                     ? "@" + normalized[..brace].TrimEnd() : text[index..end];
@@ -161,7 +161,7 @@ internal static class RazorLayout
                 continue;
             }
 
-            var formatted = expression.NormalizeWhitespace(indentation: " ", eol: " ").ToFullString();
+            var formatted = Normalize(expression);
 
             if (formatted.Contains('\n') || !SyntaxFactory.AreEquivalent(
                 expression,
@@ -183,7 +183,7 @@ internal static class RazorLayout
                     options: ParseOptions);
 
                 return Save(
-                    condition.ContainsDiagnostics ? match.Value : "else if " + condition.NormalizeWhitespace(),
+                    condition.ContainsDiagnostics ? match.Value : "else if " + Normalize(condition),
                     true);
             });
 
@@ -225,6 +225,43 @@ internal static class RazorLayout
         }
 
         return text;
+    }
+
+    /// <summary>
+    /// One-line normal form. Roslyn's normalizer targets multi-line code: on one line it doubles the spaces inside
+    /// initializers and drops the space in ") is". Only the gaps between tokens are corrected, never a token's own text.
+    /// </summary>
+    private static string Normalize(SyntaxNode node)
+    {
+        var normalized = node.NormalizeWhitespace(indentation: " ", eol: " ");
+        var text = normalized.ToFullString();
+        var changes = new List<TextChange>();
+        var previousEnd = 0;
+
+        foreach (var token in normalized.DescendantTokens().Where(token => token.Span.Length > 0))
+        {
+            var start = token.SpanStart - normalized.FullSpan.Start;
+            var gap = text[previousEnd..start];
+
+            if (previousEnd > 0 && string.IsNullOrWhiteSpace(gap))
+            {
+                var expected = gap.Length == 0 ? NeedsSpace(token, text[start - 1])
+                    : !token.IsKind(SyntaxKind.CloseParenToken) && !token.IsKind(SyntaxKind.CloseBracketToken)
+                        && !token.IsKind(SyntaxKind.CommaToken);
+
+                changes.Add(new TextChange(new TextSpan(previousEnd, gap.Length), expected ? " " : string.Empty));
+            }
+
+            previousEnd = start + token.Span.Length;
+        }
+
+        return SourceText.From(text).WithChanges(changes).ToString();
+    }
+
+    private static bool NeedsSpace(SyntaxToken token, char previous)
+    {
+        return previous is (')' or ']' or '}' or '>' or '"') && token.Kind() is SyntaxKind.IsKeyword or SyntaxKind.AsKeyword
+            or SyntaxKind.SwitchKeyword or SyntaxKind.WithKeyword or SyntaxKind.AndKeyword or SyntaxKind.OrKeyword or SyntaxKind.WhenKeyword;
     }
 
     private static string ProtectCodeBlocks(string text, Func<string, string> save)

@@ -61,6 +61,30 @@ internal static class FormatterFixtures
             }
         }
 
+        // Roslyn's own normalizer writes ")is" and doubles the spaces in initializers.
+        string[] oneLineSpacing =
+        [
+            "@if (Find(context, other) is { } item)",
+            "@if (Items[0] is null)",
+            "@if (Find(one) is { } first && Find(two) is not null)",
+            "@((Get(one) as string) ?? Name)",
+            "@(Get(one) switch { 1 => First, _ => Second })",
+            "@(Get(one) is 1 or 2)",
+            "@(Join(\", \", new[] { \"two  spaces\", Second }))",
+            "@if (Names.Except(new[] { \"One\", \"Two\" }).Any())"
+        ];
+
+        foreach (var line in oneLineSpacing)
+        {
+            var suffix = line.StartsWith("@if", StringComparison.Ordinal) ? "\r\n{\r\n    <MudText>Text</MudText>\r\n}\r\n" : "\r\n";
+            var formatted = RazorLayout.Format(line + suffix, "Fixture.razor");
+
+            if (formatted != line + suffix)
+            {
+                throw new InvalidOperationException("Spacing changed: " + formatted);
+            }
+        }
+
         string[] protectedSpans =
         [
             "@code { private void Save() { var text = \"keep  this\"; } }",
@@ -98,6 +122,6 @@ internal static class FormatterFixtures
         }
 
         Console.WriteLine(
-            $"Formatter fixtures passed: {samples.Length + protectedSpans.Length} Razor preservation/idempotence cases and C# logical spacing.");
+            $"Formatter fixtures passed: {samples.Length + oneLineSpacing.Length + protectedSpans.Length} Razor preservation/idempotence cases and C# logical spacing.");
     }
 }

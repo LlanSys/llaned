@@ -60,7 +60,7 @@
                 </MudItem>
             </MudGrid>
 
-            @if (Countdown(window)is { Length: > 0 } countdown)
+            @if (Countdown(window) is { Length: > 0 } countdown)
             {
                 <MudAlert Severity="@(window.WindowStatus == "Late" ? Severity.Warning : Severity.Info)"
                           Dense="true"

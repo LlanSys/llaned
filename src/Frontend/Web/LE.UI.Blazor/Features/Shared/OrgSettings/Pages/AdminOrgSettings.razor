@@ -61,7 +61,7 @@
                                          CanDelete="false"
                                          CanEdit="@AuthSession.HasPermission("tenant-settings.update")"
                                          OnEdit="@(() => EditAsync(context))"
-                                         ExtraActions="@(context.IsOverridden && AuthSession.HasPermission("tenant-settings.delete") ? new[] {  "Reset To Default" }  : Array.Empty<string>())"
+                                         ExtraActions="@(context.IsOverridden && AuthSession.HasPermission("tenant-settings.delete") ? new[] { "Reset To Default" } : Array.Empty<string>())"
                                          OnExtraAction="@(_ => ResetAsync(context))" />
                     </MudTd>
                 </RowTemplate>
