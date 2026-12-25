@@ -31,7 +31,9 @@ RUN dotnet publish "src/Frontend/Web/LE.UI.Blazor/LE.UI.Blazor.csproj" \
 
 # Static web assets can reference framework files from the SDK package cache.
 # Copy them into the runtime image so containerized Blazor can serve /_framework/*.
-RUN framework_asset="$(find / -path '*/_framework/blazor.web.js' -print -quit)" \
+# Search only the package and SDK folders: a search from / also walks /proc and /sys, where entries can
+# vanish mid-search and fail the build.
+RUN framework_asset="$(find /root/.nuget/packages /usr/share/dotnet -path '*/_framework/blazor.web.js' -print -quit)" \
     && test -n "$framework_asset" \
     && framework_asset_dir="$(dirname "$framework_asset")" \
     && mkdir -p /app/publish/wwwroot/_framework \
