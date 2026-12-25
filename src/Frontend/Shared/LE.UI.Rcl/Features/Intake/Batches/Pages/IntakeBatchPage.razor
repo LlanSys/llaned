@@ -87,7 +87,7 @@
                             <MudText>@(summary.GraceMinutes == 0 ? "None" : $"{summary.GraceMinutes} min (late uploads flagged)")</MudText>
                         </MudItem>
                     </MudGrid>
-                    @if (WindowCountdown()is { Length: > 0 } countdown)
+                    @if (WindowCountdown() is { Length: > 0 } countdown)
                     {
                         <MudText Typo="Typo.body2"
                                  Class="mt-2">@countdown</MudText>

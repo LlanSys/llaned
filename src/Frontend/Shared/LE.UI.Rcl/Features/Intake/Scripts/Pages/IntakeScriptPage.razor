@@ -82,7 +82,7 @@
                                                      Margin="Margin.Dense"
                                                      Class="mb-2" />
                                 }
-                                @if (exception.Kind == "LowConfidence" && Answer(exception.AnswerId)is { } answer)
+                                @if (exception.Kind == "LowConfidence" && Answer(exception.AnswerId) is { } answer)
                                 {
                                     <MudText Typo="Typo.caption">@answer.Label · read with @IntakeUi.Confidence(answer.Confidence) confidence</MudText>
                                     <MudTextField @bind-Value="_corrections[exception.Id]"

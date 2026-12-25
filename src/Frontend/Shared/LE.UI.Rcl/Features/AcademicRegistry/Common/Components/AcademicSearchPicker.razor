@@ -15,7 +15,7 @@
                  Variant="Variant.Outlined">
     <ItemTemplate Context="item">
         <MudText Typo="Typo.body2">@ItemText(item)</MudText>
-        @if (ItemDetail?.Invoke(item)is { Length: > 0 } detail)
+        @if (ItemDetail?.Invoke(item) is { Length: > 0 } detail)
         {
             <MudText Typo="Typo.caption"
                      Class="d-block">@detail</MudText>

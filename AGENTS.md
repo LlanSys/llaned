@@ -49,7 +49,7 @@ This file is the canonical source of truth and working contract for AI coding to
 ## Source Formatting
 
 - Follow the BT-derived [readability conventions](docs/development/code-readability.md): four spaces, Allman braces, one statement per line, block-bodied procedural methods, logical blank lines and a soft 120-column target.
-- Use adjacent partial classes for substantial Razor logic. Apply/check focused scopes with `scripts/Format-Code.ps1 -Include`. The build-only `LE.SourceFormatting` tool protects C# syntax and Razor literals; exclude migrations and generated files. Keep runtime packages free of formatter runtime dependencies.
+- Use adjacent partial classes for substantial Razor logic. `scripts/Format-Code.ps1` covers only the files a branch changed; use `-Include` for a path, and `-All` only for an agreed whole-repository pass. The build-only `LE.SourceFormatting` tool protects C# syntax and Razor literals; exclude migrations and generated files. Keep runtime packages free of formatter runtime dependencies.
 
 ## Backend Conventions
 

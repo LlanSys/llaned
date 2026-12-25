@@ -8,12 +8,13 @@ From the repository root, run the following in PowerShell 7.
 
 ```powershell
 dotnet restore LlanEd.slnx
+./scripts/Format-Code.ps1
 ./scripts/Format-Code.ps1 -Check
 ./scripts/Format-Code.ps1 -Include src/Backend/Application/LE.Application/Features/ControlPlane/Tenants/Commands
 ./scripts/Format-Code.ps1 -Check -Include src/Backend/Application/LE.Application/Features/ControlPlane/Tenants/Commands
 ```
 
-Omit `-Include` to cover handwritten C# and Razor under `src`, `tests`, and `tools`. Use `-Check` to report differences without editing source. It builds the formatter and runs its preservation fixtures. Use `-WrapLongLines` with a narrow scope to opt in to Roslynator width fixes. The full-source check is the formatting baseline. Use bounded scopes for routine edits in an active worktree.
+Without options the script covers only the C# and Razor files under `src`, `tests` and `tools` that differ from `main`, including uncommitted and new files. `-Include` selects paths instead. `-All` covers the whole repository; its full baseline has not been applied, so `-All` rewrites about 200 unrelated files. Use `-Check` to report differences without editing source. It builds the formatter and runs its preservation fixtures. Use `-WrapLongLines` with a narrow scope to opt in to Roslynator width fixes.
 
 ## C# layout
 
@@ -32,4 +33,4 @@ The script excludes migrations, generated designers, and build output. Runtime p
 
 ## LlanEd adoption scope
 
-The BT-derived tool, preservation fixtures, private analyzer dependency and editor settings are installed. The authentication/dashboard pass on 2026-11-13 applied scoped formatting to 36 affected source, test and tool files. A full historical repository formatting baseline has not been claimed; use `-Include` for routine edits in the current active worktree.
+The BT-derived tool, preservation fixtures, private analyzer dependency and editor settings are installed. The authentication/dashboard pass on 2026-11-13 applied scoped formatting to 36 affected source, test and tool files. A full historical repository formatting baseline has not been claimed, which is why the script defaults to changed files.

@@ -2,7 +2,8 @@
 param(
     [switch]$Check,
     [switch]$WrapLongLines,
-    [string[]]$Include = @()
+    [string[]]$Include = @(),
+    [switch]$All
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +17,30 @@ $diagnostics = @(
     'RCS0053', 'RCS0054', 'RCS0060'
 )
 
+if ($All -and $Include.Count) {
+    throw 'Use either -All or -Include.'
+}
+
+# Handwritten sources this branch changed: committed since main, not yet committed, and new files.
+function Get-ChangedSource {
+    $base = git merge-base HEAD origin/main 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        $base = git merge-base HEAD main 2>$null
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not compare this branch with main. Fetch main, or use -Include or -All.'
+    }
+
+    $changed = @(git -c core.quotePath=false diff --name-only --diff-filter=d $base -- @sourceRoots)
+    if ($LASTEXITCODE -ne 0) { throw 'git could not list the changed files.' }
+    $new = @(git -c core.quotePath=false ls-files --others --exclude-standard -- @sourceRoots)
+    if ($LASTEXITCODE -ne 0) { throw 'git could not list the new files.' }
+
+    @($changed + $new) | Where-Object {
+        [IO.Path]::GetExtension($_) -in @('.cs', '.razor') -and $_ -notmatch '/Migrations/'
+    } | Sort-Object -Unique
+}
+
 function Invoke-DotNet {
     & dotnet @args
     if ($LASTEXITCODE -ne 0) {
@@ -25,7 +50,17 @@ function Invoke-DotNet {
 
 Push-Location $repoRoot
 try {
-    $paths = if ($Include.Count) { $Include } else { $sourceRoots }
+    $paths = @(if ($All) { $sourceRoots } elseif ($Include.Count) { $Include } else { Get-ChangedSource })
+    if (-not $paths.Count) {
+        Write-Host 'No C# or Razor source differs from main. Use -Include for a path, or -All for the whole repository.'
+        return
+    }
+
+    # Windows limits a command line to 32,767 characters.
+    if (($paths -join ' ').Length -gt 25000) {
+        throw "$($paths.Count) changed files are too many for one run. Use -Include with folders, or -All."
+    }
+
     $selected = foreach ($path in $paths) {
         $item = Get-Item -LiteralPath $path
         $relative = [IO.Path]::GetRelativePath($repoRoot, $item.FullName).Replace('\', '/')
