@@ -22,7 +22,11 @@ public interface IGradingConfiguration
         get;
     }
 
-    ModelPrice PriceFor(string model);
+    /// <summary>
+    /// The current price from the platform's provider prices; the configured default when the model has none, so the cost
+    /// limits still work.
+    /// </summary>
+    Task<ModelPrice> PriceForAsync(string provider, string model, CancellationToken cancellationToken);
 
     /// <summary>Estimated input and output tokens for grading a script with the given number of pages.</summary>
     (long Input, long Output) EstimateTokens(int pages);

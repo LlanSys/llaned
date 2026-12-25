@@ -8,7 +8,10 @@ using Amazon.Textract;
 using Anthropic;
 using Anthropic.Bedrock;
 using Anthropic.Foundry;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Grading.Contracts;
+using LE.Infrastructure.Features.ControlPlane.Billing;
+using LE.Tests.Unit.ControlPlane.Billing;
 using LE.Application.Features.Grading.Scoring;
 using LE.Application.Features.Intake.Contracts;
 using LE.Infrastructure.Configuration;
@@ -227,8 +230,9 @@ public sealed class GradingProviderTests
             new(Guid.CreateVersion7(), null, "1", "1", "Which structure is LIFO?", "ShortText", true, 0, [])
         };
 
+        var recorder = new RecordingUsageRecorder();
         var input = new ScriptExtractionInput(new byte[] { 9 }, [new ScriptPageContent(1, null, new byte[] { 1, 2, 3 })], anchors);
-        var result = await new TextractExtractor(intake, new FakeAwsClients(handler)).ExtractAsync(input, CancellationToken.None);
+        var result = await new TextractExtractor(intake, new FakeAwsClients(handler), Meter(recorder)).ExtractAsync(input, CancellationToken.None);
 
         Assert.Equal("AwsTextract", result.Extractor);
         var answer = Assert.Single(result.Answers);
@@ -237,6 +241,43 @@ public sealed class GradingProviderTests
         Assert.Contains("eu-west-1", handler.Uris.Single().Host, StringComparison.Ordinal);
         using var body = JsonDocument.Parse(handler.Bodies.Single());
         Assert.Equal(Convert.ToBase64String([1, 2, 3]), body.RootElement.GetProperty("Document").GetProperty("Bytes").GetString());
+        var call = Assert.Single(recorder.Calls);
+        Assert.Equal(new UsageCall("AwsTextract", "detect-document-text", "page", 1), call.Call);
+        Assert.Equal(1, call.Reading?.Input);
+    }
+
+    [Fact]
+    public async Task PagesTextractReadBeforeAFailureAreStillRecorded()
+    {
+        const string reply = """{"DocumentMetadata":{"Pages":1},"Blocks":[]}""";
+        var sent = 0;
+        using var handler = new RecordingHandler(_ => ++sent < 3
+            ? Json(reply, contentType: "application/x-amz-json-1.1")
+            : new HttpResponseMessage(HttpStatusCode.BadRequest)
+            {
+                Content = new StringContent("""{"__type":"BadDocumentException","message":"no"}""", Encoding.UTF8, "application/x-amz-json-1.1")
+            });
+
+        var intake = Microsoft.Extensions.Options.Options.Create(new IntakeSettings
+        {
+            Extraction = new IntakeExtractionSettings { AwsTextract = new AwsTextractSettings { Enabled = true, Region = "eu-west-1" } }
+        });
+
+        var recorder = new RecordingUsageRecorder();
+        var pages = Enumerable.Range(1, 4).Select(number => new ScriptPageContent(number, null, new byte[] { 1 })).ToList();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => new TextractExtractor(intake, new FakeAwsClients(handler), Meter(recorder))
+            .ExtractAsync(new ScriptExtractionInput(new byte[] { 9 }, pages, []), CancellationToken.None));
+
+        // Two pages were read and paid for, the third was refused free of charge, and the fourth was never sent.
+        Assert.Equal([1L, 1L, 0L], recorder.Calls.Select(call => call.Reading!.Input));
+    }
+
+    private static UsageMeter Meter(RecordingUsageRecorder recorder)
+    {
+        var meter = new UsageMeter(recorder, Microsoft.Extensions.Logging.Abstractions.NullLogger<UsageMeter>.Instance);
+        meter.Begin(new UsageSource(Guid.CreateVersion7(), UsageSources.IntakeScript, Guid.CreateVersion7(), Guid.CreateVersion7()));
+        return meter;
     }
 
     private static GradingSettings ApiSettings()

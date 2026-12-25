@@ -341,7 +341,8 @@ The approved plan is in [phase-6-reporting-plan.md](phase-6-reporting-plan.md); 
 How LlanSys charges institutions, planned in [vendor-billing-plan.md](vendor-billing-plan.md) as seven pull requests.
 
 - [x] Payments module off by default.
-- [ ] Usage ledger, prices, invoices, payments received, reminders and suspension, automatic matching.
+- [x] Usage ledger: the cost of every paid AI and OCR call, and scripts counted for billing.
+- [ ] Prices, invoices, payments received, reminders and suspension, automatic matching.
 
 ## 9. Open Decisions
 

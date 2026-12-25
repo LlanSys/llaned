@@ -1,3 +1,4 @@
+using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Domain.Features.ControlPlane.Kyc.Entities;
 using LE.Domain.Features.ControlPlane.WorkTasks.Entities;
 using LE.Domain.Features.ControlPlane.Auditing.Contracts.Repositories;
@@ -14,6 +15,22 @@ namespace LE.Domain.Features.ControlPlane.Contracts;
 
 public interface IControlPlaneUnitOfWork : IDisposable, IAsyncDisposable
 {
+    IRepository<ProviderPrice> ProviderPrices
+    {
+        get;
+    }
+    IRepository<UsageCostEntry> UsageCostEntries
+    {
+        get;
+    }
+    IRepository<BillableUnitEntry> BillableUnitEntries
+    {
+        get;
+    }
+    IRepository<UsageLedgerStart> UsageLedgerStart
+    {
+        get;
+    }
     IRepository<OperationalTaskAssignment> TaskAssignments
     {
         get;

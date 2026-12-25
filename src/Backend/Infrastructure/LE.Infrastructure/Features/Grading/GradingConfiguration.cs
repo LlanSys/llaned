@@ -1,14 +1,20 @@
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Grading.Common;
 using LE.Application.Features.Grading.Contracts;
+using LE.Domain.Features.ControlPlane.Billing;
 using LE.Infrastructure.Configuration;
+using LE.Infrastructure.Features.Grading.Models;
 using Microsoft.Extensions.Options;
 
 namespace LE.Infrastructure.Features.Grading;
 
-/// <summary>Exposes the Grading section to the application layer: review policy, cost limits, prices and estimates.</summary>
-internal sealed class GradingConfiguration(IOptions<GradingSettings> options) : IGradingConfiguration
+/// <summary>
+/// Exposes the Grading section to the application layer: review policy, cost limits and estimates. Prices come from the
+/// platform's provider prices, the same ones the usage ledger records.
+/// </summary>
+internal sealed class GradingConfiguration(IOptions<GradingSettings> options, IProviderPriceBook prices, TimeProvider clock) : IGradingConfiguration
 {
-    private static readonly string[] RoutingPrefixes = ["global.", "us.", "eu.", "apac.", "jp.", "au."];
+    private const decimal Million = 1_000_000m;
 
     public GradingPolicy Policy => new(options.Value.ReviewThreshold, options.Value.ReviewDiagrams, options.Value.SkipModelForTypedObjective);
 
@@ -16,24 +22,18 @@ internal sealed class GradingConfiguration(IOptions<GradingSettings> options) : 
 
     public decimal? MonthlyBudgetUsd => options.Value.MonthlyBudgetUsd > 0 ? options.Value.MonthlyBudgetUsd : null;
 
-    public ModelPrice PriceFor(string model)
+    public async Task<ModelPrice> PriceForAsync(string provider, string model, CancellationToken cancellationToken)
     {
-        var settings = options.Value;
-        var trimmed = model?.Trim() ?? string.Empty;
-        var price = settings.PricePerMTok.GetValueOrDefault(trimmed) ?? settings.PricePerMTok.GetValueOrDefault(PriceKey(trimmed)) ?? settings.DefaultPrice;
-        return new ModelPrice(price.InputPerMillion, price.OutputPerMillion);
-    }
+        var price = await prices.FindAsync(provider, model, UsageUnits.Token, clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// The configuration key for a model's price. Configuration keys cannot contain ':' (it separates sections), so
-    /// Bedrock IDs such as us.amazon.nova-2-lite-v1:0 are priced as amazon.nova-2-lite-v1: the version suffix and the
-    /// cross-region routing prefix are dropped (routing does not change the per-token price).
-    /// </summary>
-    internal static string PriceKey(string model)
-    {
-        var key = model.Split(':')[0];
-        var prefix = RoutingPrefixes.FirstOrDefault(prefix => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-        return prefix is null ? key : key[prefix.Length..];
+        // The cost limits are in US dollars, so a price in another currency cannot be used for them.
+        if (price is not null && string.Equals(price.Currency, "USD", StringComparison.Ordinal))
+        {
+            return new ModelPrice(price.InputPrice * Million / price.PerQuantity, price.OutputPrice * Million / price.PerQuantity);
+        }
+
+        var fallback = options.Value.DefaultPrice;
+        return MeteredGradingModel.IsPaid(provider) ? new ModelPrice(fallback.InputPerMillion, fallback.OutputPerMillion) : new ModelPrice(0m, 0m);
     }
 
     public (long Input, long Output) EstimateTokens(int pages)

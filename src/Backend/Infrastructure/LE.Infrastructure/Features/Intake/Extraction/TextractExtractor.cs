@@ -1,8 +1,11 @@
+using System.Net;
 using Amazon.Runtime;
 using Amazon.Textract;
 using Amazon.Textract.Model;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Intake.Contracts;
 using LE.Application.Features.Intake.Extraction;
+using LE.Domain.Features.ControlPlane.Billing;
 using LE.Infrastructure.Configuration;
 using LE.Infrastructure.Contracts.Implementations.Common.Aws;
 using Microsoft.Extensions.Options;
@@ -12,9 +15,12 @@ namespace LE.Infrastructure.Features.Intake.Extraction;
 /// <summary>
 /// Amazon Textract adapter. Sends each rendered page image to DetectDocumentText (printed and handwritten lines) and
 /// uses each line's confidence. Off by default; credentials come from the AWS default chain.
+/// Each page is its own paid call and its own ledger entry, so pages read before a failure are still counted.
 /// </summary>
-internal sealed class TextractExtractor(IOptions<IntakeSettings> options, IAwsServiceClientFactory clients) : IScriptExtractor
+internal sealed class TextractExtractor(IOptions<IntakeSettings> options, IAwsServiceClientFactory clients, IUsageMeter meter) : IScriptExtractor
 {
+    private const string Operation = "detect-document-text";
+
     public string Name => "AwsTextract";
 
     public async Task<ScriptExtractionResult> ExtractAsync(ScriptExtractionInput input, CancellationToken cancellationToken)
@@ -37,7 +43,10 @@ internal sealed class TextractExtractor(IOptions<IntakeSettings> options, IAwsSe
             try
             {
                 using var image = new MemoryStream(page.Png.ToArray(), writable: false);
-                response = await client.DetectDocumentTextAsync(new DetectDocumentTextRequest { Document = new Document { Bytes = image } },
+                response = await meter.MeasureAsync(new UsageCall(Name, Operation, UsageUnits.Page, 1),
+                    token => client.DetectDocumentTextAsync(new DetectDocumentTextRequest { Document = new Document { Bytes = image } }, token),
+                    result => new UsageReading(1, 0, result.ResponseMetadata?.RequestId),
+                    exception => exception is AmazonServiceException { StatusCode: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError },
                     cancellationToken).ConfigureAwait(false);
             }
             catch (AmazonServiceException exception) when (exception is ThrottlingException or ProvisionedThroughputExceededException

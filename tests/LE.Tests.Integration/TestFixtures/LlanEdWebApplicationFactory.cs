@@ -1,3 +1,6 @@
+using LE.Domain.Features.ControlPlane.Billing;
+using LE.Domain.Features.ControlPlane.Billing.Entities;
+using LE.Infrastructure.Features.ControlPlane.Billing;
 using Microsoft.Extensions.Hosting;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Infrastructure.Features.ControlPlane.Provisioning;
@@ -165,10 +168,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             ["Grading:Processing:Enabled"] = "false",
             ["Grading:Provider"] = "Fake",
             ["Grading:MaxRunCostUsd"] = "25",
-            ["Grading:MonthlyBudgetUsd"] = "100000",
-            // Each Fake script is estimated at $10 (8,000 output tokens), so a run of three meets the $25 limit.
-            ["Grading:PricePerMTok:fake-grader:InputPerMillion"] = "0",
-            ["Grading:PricePerMTok:fake-grader:OutputPerMillion"] = "1250"
+            ["Grading:MonthlyBudgetUsd"] = "100000"
         }));
 
         builder.ConfigureTestServices(services =>
@@ -178,6 +178,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
                 && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker)
                 || item.ImplementationType == typeof(GradingWorker) || item.ImplementationType == typeof(SubmissionWindowWorker)
+                || item.ImplementationType == typeof(UsageLedgerWorker)
                 || item.ImplementationType == typeof(WorkspaceAdministratorAccessWorker))).ToArray())
             {
                 services.Remove(hosted);
@@ -318,6 +319,26 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<ReviewDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<ReportingDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
+        await SeedUsageLedgerAsync(sp.GetRequiredService<ControlPlaneDBContext>());
+    }
+
+    /// <summary>The start date the migration writes, and a price for the Fake model so the cost limits have something to measure.</summary>
+    private static async Task SeedUsageLedgerAsync(ControlPlaneDBContext db)
+    {
+        db.UsageLedgerStart.Add(new UsageLedgerStart { StartedAt = DateTimeOffset.UtcNow });
+
+        // Each Fake script is estimated at $10 (8,000 output tokens), so a run of three meets the $25 limit.
+        db.ProviderPrices.Add(new ProviderPrice
+        {
+            Provider = "Fake",
+            Model = "fake-grader",
+            Unit = UsageUnits.Token,
+            OutputPrice = 1_250m,
+            PerQuantity = 1_000_000,
+            Currency = "USD"
+        });
+
+        await db.SaveChangesAsync();
     }
 
     new public async Task DisposeAsync()

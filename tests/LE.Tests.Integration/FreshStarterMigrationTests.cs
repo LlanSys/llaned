@@ -167,6 +167,7 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
                 Assert.Equal("localhost", retained.HostName);
                 var storedKeys = await control.Database.SqlQueryRaw<string>(
                     "SELECT CONCAT(\"Identifier\", '|', \"HostName\") AS \"Value\" FROM \"Tenants\" WHERE \"Id\" = {0}", retained.Id).ToListAsync();
+
                 Assert.Equal("default|localhost", Assert.Single(storedKeys));
                 Assert.Null(retained.KycApprovedAt);
                 var oldDocument = await control.KycDocuments.SingleAsync(document => document.Id == legacyKycId);
@@ -184,6 +185,12 @@ public abstract class FreshStarterMigrationTests<TFixture>(TFixture fixture) : I
                     $"SELECT \"BusName\" AS \"Value\" FROM \"OutboxState\" WHERE \"OutboxId\" = {outboxId}").ToListAsync();
 
                 Assert.Equal("legacy", Assert.Single(busNames));
+            }
+
+            if (context is ControlPlaneDBContext ledger)
+            {
+                Assert.InRange((await ledger.UsageLedgerStart.SingleAsync()).StartedAt, DateTimeOffset.UtcNow.AddMinutes(-10), DateTimeOffset.UtcNow.AddMinutes(1));
+                Assert.Equal(PublishedProviderPrices.All.Count, await ledger.ProviderPrices.CountAsync());
             }
 
             Assert.Equal(context.Database.GetMigrations(), await context.Database.GetAppliedMigrationsAsync());

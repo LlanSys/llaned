@@ -31,7 +31,9 @@ using LE.Infrastructure.Features.ControlPlane.Tenants.Services;
 using LE.SharedKernel.Features.ControlPlane.Tenants;
 using LE.Application.Features.Shared.WorkTasks;
 using LE.Infrastructure.Features.Shared.WorkTasks;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.ControlPlane.Kyc.Contracts;
+using LE.Infrastructure.Features.ControlPlane.Billing;
 using LE.Application.Features.ControlPlane.Kyc.Validators;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Infrastructure.Features.ControlPlane.Kyc.Storage;
@@ -174,6 +176,10 @@ public static class DependencyInjection
         services.AddSingleton<IKycDocumentSafetyProcessor, KycDocumentSafetyProcessor>();
         services.AddHostedService<KycDocumentSafetyWorker>();
         services.AddHostedService<KycRetentionWorker>();
+        services.AddSingleton<IProviderPriceBook, ProviderPriceBook>();
+        services.AddSingleton<IUsageRecorder, UsageRecorder>();
+        services.AddScoped<IUsageMeter, UsageMeter>();
+        services.AddHostedService<UsageLedgerWorker>();
         services.AddScoped<IWorkTaskService, WorkTaskService>();
         services.AddScoped<WorkTaskSourceQuery>();
         services.AddScoped<TaskAssigneeEligibility>();
@@ -326,8 +332,7 @@ public static class DependencyInjection
         services.AddOptions<GradingSettings>()
             .Bind(configuration.GetSection(GradingSettings.SectionName))
             .ValidateDataAnnotations()
-            .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Fake) && IsValid(settings.DefaultPrice)
-                && settings.PricePerMTok.Values.All(IsValid), "Grading settings are out of range.")
+            .Validate(settings => IsValid(settings.Processing) && IsValid(settings.Fake) && IsValid(settings.DefaultPrice), "Grading settings are out of range.")
             .Validate(settings => Enum.TryParse<GradingProvider>(settings.Provider, true, out var provider) && Enum.IsDefined(provider)
                 && !int.TryParse(settings.Provider, out _),
                 "Grading:Provider must be Auto, Fake, AnthropicApi, BedrockClaude, BedrockNova or FoundryClaude.")
@@ -343,7 +348,12 @@ public static class DependencyInjection
         services.AddScoped<BedrockClaudeGradingModel>();
         services.AddScoped<NovaGradingModel>();
         services.AddScoped<FoundryClaudeGradingModel>();
-        services.AddScoped<IGradingModel, GradingModelRouter>();
+        services.AddScoped<GradingModelRouter>();
+        services.AddScoped<IGradingModel>(provider => new MeteredGradingModel(provider.GetRequiredService<GradingModelRouter>(),
+            provider.GetRequiredService<IUsageMeter>(), provider.GetRequiredService<IGradingConfiguration>()));
+
+        services.AddScoped<GradingUsageReconciler>();
+        services.AddScoped<IUsageReconciler>(provider => provider.GetRequiredService<GradingUsageReconciler>());
         services.AddScoped<IGradingPageSource, IntakeGradingPageSource>();
         services.AddScoped<ScriptGradingPipeline>();
         services.AddSingleton<IScriptGradingProcessor, ScriptGradingProcessor>();

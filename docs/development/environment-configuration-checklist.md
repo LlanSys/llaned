@@ -392,8 +392,8 @@ Grading runs in the API host when `Grading:Processing:Enabled` is true. Choose `
 `BedrockClaude`, `BedrockNova`, `FoundryClaude`, `AnthropicApi`; `Fake` only for development and CI) and enable the
 matching section. Secrets belong in user-secrets or Key Vault (`Grading--AnthropicApi--ApiKey`,
 `Grading--FoundryClaude--ApiKey`, `Grading--FoundryClaude--Resource`); Bedrock uses the AWS default credential chain,
-so prefer an IAM role on AWS. Set `Grading:MaxRunCostUsd`, `Grading:MonthlyBudgetUsd` and `Grading:PricePerMTok` for
-the deployment's prices. See [grading.md](../architecture/grading.md).
+so prefer an IAM role on AWS. Set `Grading:MaxRunCostUsd` and `Grading:MonthlyBudgetUsd`. Model prices
+are platform data (`ProviderPrices`), not settings. See [grading.md](../architecture/grading.md).
 
 ## Review
 

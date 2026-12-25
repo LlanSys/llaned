@@ -1,3 +1,4 @@
+using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Domain.Features.ControlPlane.Kyc.Entities;
 using LE.Domain.Features.ControlPlane.WorkTasks.Entities;
 using LE.Domain.Features.ControlPlane.Auditing.Contracts.Repositories;
@@ -19,6 +20,10 @@ public class ControlPlaneUnitOfWork : IControlPlaneUnitOfWork
 {
     private readonly ControlPlaneDBContext _context;
 
+    public IRepository<ProviderPrice> ProviderPrices => new Repository<ProviderPrice>(_context);
+    public IRepository<UsageCostEntry> UsageCostEntries => new Repository<UsageCostEntry>(_context);
+    public IRepository<BillableUnitEntry> BillableUnitEntries => new Repository<BillableUnitEntry>(_context);
+    public IRepository<UsageLedgerStart> UsageLedgerStart => new Repository<UsageLedgerStart>(_context);
     public IRepository<OperationalTaskAssignment> TaskAssignments => new Repository<OperationalTaskAssignment>(_context);
     public IRepository<OperationalTaskAssignmentEvent> TaskAssignmentEvents => new Repository<OperationalTaskAssignmentEvent>(_context);
     public IRepository<KycRetentionPolicy> KycRetentionPolicies => new Repository<KycRetentionPolicy>(_context);

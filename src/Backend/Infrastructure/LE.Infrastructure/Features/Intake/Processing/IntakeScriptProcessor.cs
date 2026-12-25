@@ -4,6 +4,7 @@ using LE.Application.Contracts.Interfaces.Common;
 using LE.Application.Features.AcademicRegistry.Offerings;
 using LE.Application.Features.Assessment.Booklets.Contracts;
 using LE.Application.Features.Assessment.Intake;
+using LE.Application.Features.ControlPlane.Billing;
 using LE.Application.Features.Intake.Common;
 using LE.Application.Features.Intake.Contracts;
 using LE.Application.Features.Intake.Matching;
@@ -126,6 +127,7 @@ internal sealed partial class IntakeScriptProcessor(
 
             // Persisting the lease fences other workers before any slow work starts.
             await unit.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            services.GetRequiredService<IUsageMeter>().Begin(new UsageSource(tenantId, UsageSources.IntakeScript, script.Id, leaseId));
             var batch = await unit.Batches.LoadAsync(script.BatchId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The script's batch is missing.");
 

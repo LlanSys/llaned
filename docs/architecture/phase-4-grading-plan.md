@@ -86,7 +86,7 @@ Save this approved plan as `docs/architecture/phase-4-grading-plan.md` in the fi
   - Rate limits and 5xx errors use the worker's backoff.
   - Credentials or access errors (for example `AccessDenied` on a Free-plan Bedrock account) fail fast with a clear message and don't retry.
 - **Cost guard:**
-  - `Grading:PricePerMTok` per model, used for estimates.
+  - `Grading:PricePerMTok` per model, used for estimates. (Since replaced by the platform's `ProviderPrices` rows.)
   - `Grading:MaxRunCostUsd` and `Grading:MonthlyBudgetUsd` per tenant: a hard stop that pauses the run with a clear status before it goes over. This sits on top of the AWS Free plan's no-charge protection.
   - Tokens and cost are logged per run.
 

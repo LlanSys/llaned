@@ -109,7 +109,10 @@ internal static class ClaudeGradingCall
         {
             GradingModelException => null,
             OperationCanceledException => null,
-            AnthropicRateLimitException => new GradingModelException(GradingFailureKind.Transient, "The model provider is rate limiting requests.", exception),
+            AnthropicRateLimitException => new GradingModelException(GradingFailureKind.Transient, "The model provider is rate limiting requests.", exception)
+            {
+                IsNotCharged = true
+            },
             AnthropicOverloadedException or Anthropic5xxException or AnthropicServiceUnavailableException or AnthropicGatewayTimeoutException
                 or AnthropicRequestTimeoutException or AnthropicIOException or HttpRequestException =>
                 new GradingModelException(GradingFailureKind.Transient, "The model provider is unavailable.", exception),

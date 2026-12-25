@@ -92,6 +92,396 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.ToTable("ImpersonationRecords", (string)null);
                 });
 
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillableUnitEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsHistorical")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OccurredAt");
+
+                    b.HasIndex("TenantId", "Unit", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("BillableUnitEntries", (string)null);
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.ProviderPrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("InputPrice")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<decimal>("OutputPrice")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)");
+
+                    b.Property<int>("PerQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "Model", "Unit", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("ProviderPrices", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000111"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 4m,
+                            Model = "claude-opus-5-5",
+                            OutputPrice = 20m,
+                            PerQuantity = 1000000,
+                            Provider = "anthropicapi",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000112"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 2m,
+                            Model = "claude-sonnet-5-5",
+                            OutputPrice = 10m,
+                            PerQuantity = 1000000,
+                            Provider = "anthropicapi",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000113"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 4m,
+                            Model = "claude-opus-5-5",
+                            OutputPrice = 20m,
+                            PerQuantity = 1000000,
+                            Provider = "foundryclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000114"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 2m,
+                            Model = "claude-sonnet-5-5",
+                            OutputPrice = 10m,
+                            PerQuantity = 1000000,
+                            Provider = "foundryclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000115"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 4m,
+                            Model = "anthropic.claude-opus-5-5",
+                            OutputPrice = 20m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrockclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25. Global endpoint; regional endpoints cost 10% more. Check against the AWS bill",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000116"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 2m,
+                            Model = "anthropic.claude-sonnet-5-5",
+                            OutputPrice = 10m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrockclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25. Global endpoint; regional endpoints cost 10% more. Check against the AWS bill",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000117"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 4.4m,
+                            Model = "us.anthropic.claude-opus-5-5",
+                            OutputPrice = 22m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrockclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25. Regional endpoint: global price plus 10%",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000118"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 2.2m,
+                            Model = "us.anthropic.claude-sonnet-5-5",
+                            OutputPrice = 11m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrockclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25. Regional endpoint: global price plus 10%",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-000000000119"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 4.4m,
+                            Model = "eu.anthropic.claude-opus-5-5",
+                            OutputPrice = 22m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrockclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25. Regional endpoint: global price plus 10%",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000011a"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 2.2m,
+                            Model = "eu.anthropic.claude-sonnet-5-5",
+                            OutputPrice = 11m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrockclaude",
+                            Source = "https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-25. Regional endpoint: global price plus 10%",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000011b"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 0.33m,
+                            Model = "amazon.nova-2-lite-v1",
+                            OutputPrice = 2.75m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrocknova",
+                            Source = "AWS price list, AmazonBedrock us-east-1, published 2026-12-23",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000011c"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 0.30m,
+                            Model = "global.amazon.nova-2-lite-v1",
+                            OutputPrice = 2.50m,
+                            PerQuantity = 1000000,
+                            Provider = "bedrocknova",
+                            Source = "AWS price list, AmazonBedrock us-east-1, published 2026-12-23",
+                            Unit = "token"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000011d"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 1.50m,
+                            Model = "detect-document-text",
+                            OutputPrice = 0m,
+                            PerQuantity = 1000,
+                            Provider = "awstextract",
+                            Source = "AWS price list, AmazonTextract us-east-1, first million pages a month, published 2026-11-18",
+                            Unit = "page"
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-00000000011e"),
+                            Currency = "USD",
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InputPrice = 1.50m,
+                            Model = "prebuilt-read",
+                            OutputPrice = 0m,
+                            PerQuantity = 1000,
+                            Provider = "azuredocumentintelligence",
+                            Source = "Azure Retail Prices API, S0 Read Pages, first million pages a month, read 2026-12-25",
+                            Unit = "page"
+                        });
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.UsageCostEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Cost")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<long>("EstimatedInput")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("EstimatedOutput")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<decimal?>("InputPrice")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)");
+
+                    b.Property<long>("InputQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsHistorical")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("OutputPrice")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)");
+
+                    b.Property<long>("OutputQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("PricePerQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("ProviderPriceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("State")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("OccurredAt")
+                        .HasFilter("\"State\" = 1");
+
+                    b.HasIndex("ProviderPriceId");
+
+                    b.HasIndex("SourceType", "SourceId");
+
+                    b.HasIndex("TenantId", "OccurredAt");
+
+                    b.ToTable("UsageCostEntries", (string)null);
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.UsageLedgerStart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UsageLedgerStart", (string)null);
+                });
+
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Kyc.Entities.KycDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3389,6 +3779,14 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasIndex("AssignmentId", "CreatedAt");
 
                     b.ToTable("OperationalTaskAssignmentEvents", (string)null);
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.UsageCostEntry", b =>
+                {
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.ProviderPrice", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderPriceId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Kyc.Entities.KycDocument", b =>

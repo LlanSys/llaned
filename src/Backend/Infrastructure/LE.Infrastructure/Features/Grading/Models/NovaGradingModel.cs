@@ -117,7 +117,10 @@ internal sealed class NovaGradingModel(IOptions<GradingSettings> options, IAwsSe
         {
             GradingModelException or OperationCanceledException => null,
             ThrottlingException or ServiceQuotaExceededException => new GradingModelException(GradingFailureKind.Transient,
-                "Amazon Bedrock is throttling requests.", exception),
+                "Amazon Bedrock is throttling requests.", exception)
+            {
+                IsNotCharged = true
+            },
             ServiceUnavailableException or InternalServerException or ModelTimeoutException or ModelNotReadyException or ModelErrorException
                 or HttpRequestException => new GradingModelException(GradingFailureKind.Transient, "Amazon Bedrock is unavailable.", exception),
             AccessDeniedException => new GradingModelException(GradingFailureKind.Access,

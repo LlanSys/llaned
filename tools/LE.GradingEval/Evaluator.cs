@@ -27,7 +27,7 @@ internal sealed class Evaluator(EvaluationOptions options)
         var settings = LoadSettings();
         var gradingOptions = Options.Create(settings);
         var model = CreateModel(gradingOptions);
-        var configuration = new GradingConfiguration(gradingOptions);
+        var configuration = new GradingConfiguration(gradingOptions, new PublishedPrices(), TimeProvider.System);
         var scheme = JsonSerializer.Deserialize<MarkingSchemeForGrading>(await File.ReadAllTextAsync(options.Scheme, cancellationToken).ConfigureAwait(false),
             JsonOptions) ?? throw new InvalidDataException("The scheme file is empty.");
 

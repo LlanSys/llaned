@@ -123,8 +123,8 @@ before the slow call, exponential backoff (30 s doubling, at most 15 min) until 
 `MaxParallelCalls` scripts graded at once, each in its own scope.
 
 Each pass first applies the cost guard. A script's estimate is its pages times `EstimatedTokensPerPage` plus
-`EstimatedPromptTokens` input and `EstimatedOutputTokens` output, priced from `Grading:PricePerMTok` (by model id,
-else `DefaultPrice`). When the run's spend so far plus the scripts already chosen in the pass plus the estimate
+`EstimatedPromptTokens` input and `EstimatedOutputTokens` output, priced from the platform's `ProviderPrices` (by
+provider and model, else `Grading:DefaultPrice`). When the run's spend so far plus the scripts already chosen in the pass plus the estimate
 would pass `Grading:MaxRunCostUsd`, or the workspace's spend this month (grades created since the first of the
 month, UTC) would pass `Grading:MonthlyBudgetUsd`, the run is **paused** with the reason; scripts already within
 the limit finish. A person resumes it after raising the limit.
@@ -136,9 +136,12 @@ used) stay within both limits. When they would not, the answer stays flagged and
 guard before each pass, the ledger does not see scripts another API instance is grading at that moment.
 
 This sits on top of any provider-side protection
-such as the AWS Free plan. Every graded script logs its provider, tokens and estimated cost. Prices are estimates
-to configure per deployment; the Nova 2 Lite price in `appsettings.json` is a placeholder to check against the
-Bedrock pricing page.
+such as the AWS Free plan. Every graded script logs its provider, tokens and estimated cost. Prices are rows in
+the platform's `ProviderPrices` table, not settings. When a provider changes a price, add a row with a later start date.
+
+Every paid call is also recorded in the usage ledger before it is sent. If the ledger cannot be written, the call is not
+made and the script waits a minute without losing an attempt. After a script is graded it is counted once for billing.
+See [vendor-billing-plan.md](vendor-billing-plan.md#pull-request-2-usage-ledger).
 
 ## Access
 
@@ -175,7 +178,7 @@ script pages; superseded uploads are never graded ([student-submissions.md](stud
 | `Grading:MaxImageEdge`, `ReviewThreshold`, `ReviewDiagrams`, `SkipModelForTypedObjective` | 2000, 0.7, true, true | |
 | `Grading:MaxRunCostUsd`, `MonthlyBudgetUsd` | 25, 100 | 0 means no limit. |
 | `Grading:MaxTokens`, `Effort` | 16000, `high` | Claude only. |
-| `Grading:PricePerMTok:{model}`, `DefaultPrice` | see appsettings | US dollars per million tokens, for estimates. |
+| `Grading:DefaultPrice` | 5 in, 25 out | US dollars per million tokens. Used by the cost limits only, for a model with no provider price. |
 | `Grading:Processing:Enabled`, `PollSeconds`, `BatchSize`, `LeaseSeconds`, `MaxAttempts`, `MaxParallelCalls` | true, 10, 10, 900, 4, 2 | Off in the integration test host, which calls the processor directly. |
 | `Grading:AnthropicApi:Enabled`, `ApiKey`, `Model` | false, empty | **Secret** key. |
 | `Grading:BedrockClaude:Enabled`, `Region`, `Model` | false, `us-east-1` | AWS default credential chain. |
