@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Anthropic" Version="13.23.0" />
-    <PackageVersion Include="Anthropic.Bedrock" Version="1.2.1" />
+    <PackageVersion Include="Anthropic" Version="13.25.0" />
+    <PackageVersion Include="Anthropic.Bedrock" Version="1.2.2" />
     <PackageVersion Include="Anthropic.Foundry" Version="1.0.2" />
     <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />
     <PackageVersion Include="AWSSDK.BedrockRuntime" Version="4.1.100.1" />
@@ -43,7 +43,7 @@
     <PackageVersion Include="IronQR.Linux" Version="2026.12.1" />
     <PackageVersion Include="IronXL.Excel" Version="2026.12.1" />
     <PackageVersion Include="IronZip" Version="2026.12.2" />
-    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.46" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="MassTransit" Version="[$(MassTransitVersion)]" />
     <PackageVersion Include="MassTransit.Azure.ServiceBus.Core" Version="[$(MassTransitVersion)]" />
@@ -79,7 +79,7 @@
     <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.1" />
-    <PackageVersion Include="MudBlazor" Version="9.16.0" />
+    <PackageVersion Include="MudBlazor" Version="9.17.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
@@ -93,7 +93,7 @@
     <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.6.2" />
     <PackageVersion Include="Quartz.Serialization.Json" Version="4.6.2" />
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
-    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="[5.1.0]" />
+    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="[5.1.1]" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
