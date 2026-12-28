@@ -6,6 +6,7 @@ using LE.Domain.Features.ControlPlane.Billing.Enums;
 using LE.Domain.Features.ControlPlane.Billing.Pricing;
 using LE.Domain.Features.ControlPlane.Contracts;
 using LE.Domain.Features.ControlPlane.Tenants.Entities;
+using LE.Infrastructure.Features.ControlPlane.Billing.Invoices;
 using LE.SharedKernel.Dtos.Common;
 using LE.SharedKernel.Features.ControlPlane.Billing.Dtos;
 using MediatR;
@@ -82,7 +83,7 @@ internal sealed class BillingAccountQueryHandler(IControlPlaneUnitOfWork work, T
         var periods = await work.BillingPeriods.ListAsync(query => query.Where(period => period.BillingAccountId == request.AccountId)
             .OrderByDescending(period => period.StartsOn).Skip(page.Skip).Take(page.PageSize), cancellationToken).ConfigureAwait(false);
 
-        return AppResponses.Success(new BillingPage<BillingPeriodResponse>([.. periods.Select(period => new BillingPeriodResponse(period.Id, period.StartsOn, period.EndsOn, period.State.ToString()))],
+        return AppResponses.Success(new BillingPage<BillingPeriodResponse>([.. periods.Select(period => new BillingPeriodResponse(period.Id, period.StartsOn, period.EndsOn, period.State.ToString(), period.WaitsForStaff, period.State == BillingPeriodState.Open && period.EndsOn < Today))],
             total, page.Page, page.PageSize));
     }
 
@@ -103,26 +104,7 @@ internal sealed class BillingAccountQueryHandler(IControlPlaneUnitOfWork work, T
 
         return AppResponses.Success(new InvoiceCalculationResponse(period.Id, priced.Account.LegalName, period.StartsOn, period.EndsOn, priced.Account.Currency,
             priced.Version is null ? null : $"{priced.Plan!.Name}, version {priced.Version.Number}", priced.Scripts, priced.IsRunning,
-            [.. calculation?.Lines.Select(line => Map(line, priced)) ?? []], calculation?.Net ?? 0m, calculation?.Tax ?? 0m, calculation?.Total ?? 0m, priced.Problems));
-    }
-
-    /// <summary>Never names a cost or markup: these words are what the client will read on its invoice.</summary>
-    private static InvoiceLineResponse Map(InvoiceLine line, PricedPeriod priced)
-    {
-        var percent = line.Quantity.ToString("0.####", CultureInfo.InvariantCulture);
-        var included = priced.Version!.IncludedScripts.ToString("N0", CultureInfo.InvariantCulture);
-
-        return line.Kind switch
-        {
-            InvoiceLineKind.BaseFee => new InvoiceLineResponse(line.Kind.ToString(), priced.ActiveDays == priced.Period.Range.Days
-                ? "Base fee" : $"Base fee, {priced.ActiveDays} of {priced.Period.Range.Days} days", null, null, line.Amount),
-            InvoiceLineKind.ExtraScripts => new InvoiceLineResponse(line.Kind.ToString(), $"Scripts graded above the {included} included", line.Quantity, line.UnitPrice, line.Amount),
-            InvoiceLineKind.Usage => new InvoiceLineResponse(line.Kind.ToString(), "Grading usage", null, null, line.Amount),
-            InvoiceLineKind.MinimumCharge => new InvoiceLineResponse(line.Kind.ToString(), "Added to reach the minimum charge", null, null, line.Amount),
-            InvoiceLineKind.Discount => new InvoiceLineResponse(line.Kind.ToString(), $"Discount, {percent}%", null, null, line.Amount),
-            InvoiceLineKind.Tax => new InvoiceLineResponse(line.Kind.ToString(), $"Tax ({priced.Version.TaxCode}), {percent}%", null, null, line.Amount),
-            _ => throw new ArgumentOutOfRangeException(nameof(line), line.Kind, "Unsupported invoice line.")
-        };
+            [.. calculation?.Lines.Select(line => InvoiceWording.Describe(line, priced)) ?? []], calculation?.Net ?? 0m, calculation?.Tax ?? 0m, calculation?.Total ?? 0m, priced.Problems));
     }
 
     private async Task<IReadOnlyList<BillingAccountResponse>> MapAsync(IReadOnlyCollection<BillingAccount> accounts, CancellationToken cancellationToken)

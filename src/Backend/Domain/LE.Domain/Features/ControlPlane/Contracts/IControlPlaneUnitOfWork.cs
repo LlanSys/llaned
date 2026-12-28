@@ -51,6 +51,22 @@ public interface IControlPlaneUnitOfWork : IDisposable, IAsyncDisposable
     {
         get;
     }
+    IRepository<Invoice> Invoices
+    {
+        get;
+    }
+    IRepository<InvoiceFile> InvoiceFiles
+    {
+        get;
+    }
+    IRepository<InvoiceCounter> InvoiceCounters
+    {
+        get;
+    }
+    IRepository<InvoiceDelivery> InvoiceDeliveries
+    {
+        get;
+    }
     IRepository<BillingChange> BillingChanges
     {
         get;

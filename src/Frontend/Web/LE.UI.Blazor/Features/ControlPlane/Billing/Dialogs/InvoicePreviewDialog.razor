@@ -31,9 +31,9 @@
                         <thead>
                             <tr>
                                 <th>Description</th>
-                                <th class="text-right">Quantity</th>
-                                <th class="text-right">Price</th>
-                                <th class="text-right">Amount, @calculation.Currency</th>
+                                <th class="text-end">Quantity</th>
+                                <th class="text-end">Price</th>
+                                <th class="text-end">Amount, @calculation.Currency</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -41,23 +41,23 @@
                             {
                                 <tr>
                                     <td>@line.Description</td>
-                                    <td class="text-right">@(line.Quantity is { } quantity ? Presentation.Number(quantity, "N0") : string.Empty)</td>
-                                    <td class="text-right">@(line.UnitPrice is { } price ? Presentation.Number(price, "#,##0.00##") : string.Empty)</td>
-                                    <td class="text-right">@Presentation.Number(line.Amount)</td>
+                                    <td class="text-end">@(line.Quantity is { } quantity ? Presentation.Number(quantity, "N0") : string.Empty)</td>
+                                    <td class="text-end">@(line.UnitPrice is { } price ? Presentation.Number(price, "#,##0.00##") : string.Empty)</td>
+                                    <td class="text-end">@Presentation.Number(line.Amount)</td>
                                 </tr>
                             }
                             <tr>
                                 <td colspan="3">
                                     <strong>Total</strong>
                                 </td>
-                                <td class="text-right">
+                                <td class="text-end">
                                     <strong>@Presentation.Number(calculation.Total)</strong>
                                 </td>
                             </tr>
                         </tbody>
                     </MudSimpleTable>
                 </div>
-                <MudText Typo="Typo.caption">This is a preview. Nothing is sent to the client.</MudText>
+                <MudText Typo="Typo.caption">This is a preview. Late usage from earlier periods is added when the invoice is made.</MudText>
             </MudStack>
         }
     </DialogContent>

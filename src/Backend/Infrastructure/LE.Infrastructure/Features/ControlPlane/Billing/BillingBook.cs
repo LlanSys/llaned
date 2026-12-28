@@ -78,15 +78,19 @@ internal sealed class BillingBook
         return period.End < _today ? period.End : _today;
     }
 
-    public PricedPeriod Price(BillingPeriod period, BillingUsage usage)
+    /// <summary>
+    /// Prices a period. An invoiced one passes the exchange rate its invoice used, because rates entered later must not change it.
+    /// </summary>
+    public PricedPeriod Price(BillingPeriod period, BillingUsage usage, ExchangeRate? fixedRate = null)
     {
+        var rates = fixedRate is null ? Rates : new ExchangeRateTable([fixedRate]);
         var account = Accounts[period.BillingAccountId];
         var assigned = AccountPlan.For(_plans[account.Id], period.Range);
         var running = period.EndsOn >= _today;
 
         if (assigned is null)
         {
-            return new PricedPeriod(account, period, null, null, null, 0, 0, running, ["The client has no price plan for this period."]);
+            return new PricedPeriod(account, period, null, null, null, 0, 0, running, null, false, ["The client has no price plan for this period."]);
         }
 
         var version = _versions[assigned.PricePlanVersionId];
@@ -97,7 +101,7 @@ internal sealed class BillingBook
 
         if (active is null)
         {
-            return new PricedPeriod(account, period, plan, version, null, 0, 0, running, ["The contract does not cover this period, so nothing is charged."]);
+            return new PricedPeriod(account, period, plan, version, null, 0, 0, running, null, false, ["The contract does not cover this period, so nothing is charged."]);
         }
 
         var day = RateDay(period.Range);
@@ -108,7 +112,7 @@ internal sealed class BillingBook
             problems.Add("The account pays for no workspace in this period.");
         }
 
-        decimal? cost = plan.Model == PricingModel.CostPlus ? SettledCost(account.Currency, workspaces, usage, day, problems) : null;
+        decimal? cost = plan.Model == PricingModel.CostPlus ? SettledCost(account.Currency, workspaces, usage, day, rates, problems) : null;
         var tax = version.TaxCode is null ? null : TaxRate.For(_taxes, version.TaxCode, day);
 
         if (tax is null)
@@ -117,10 +121,16 @@ internal sealed class BillingBook
         }
 
         var scripts = workspaces.Sum(workspace => usage.Scripts(workspace.TenantId, workspace.Range));
-        var calculation = InvoiceCalculator.Calculate(new InvoiceInput(version.TermsFor(plan.Model), period.Range.Days, active.Value.Days, scripts,
-            assigned.DiscountPercent, cost, tax?.Percent));
+        var input = new InvoiceInput(version.TermsFor(plan.Model), period.Range.Days, active.Value.Days, scripts, assigned.DiscountPercent, cost, tax?.Percent);
+        var foreign = string.Equals(account.Currency, BillingCurrencies.Usd, StringComparison.Ordinal) ? BillingCurrencies.Kes : BillingCurrencies.Usd;
+        var rate = plan.Model == PricingModel.CostPlus ? rates.Find(foreign, account.Currency, day) : null;
+        var isComplete = tax is not null && (plan.Model != PricingModel.CostPlus || cost is not null);
 
-        return new PricedPeriod(account, period, plan, version, calculation, active.Value.Days, scripts, running, problems);
+        return new PricedPeriod(account, period, plan, version, InvoiceCalculator.Calculate(input), active.Value.Days, scripts, running, rate, isComplete, problems)
+        {
+            Input = input,
+            TaxName = tax?.Name
+        };
     }
 
     /// <summary>The workspaces an account pays for within some days, each with the days it was paid for.</summary>
@@ -138,6 +148,7 @@ internal sealed class BillingBook
         List<(Guid TenantId, BillingRange Range)> workspaces,
         BillingUsage usage,
         DateOnly day,
+        ExchangeRateTable rates,
         List<string> problems)
     {
         var costs = workspaces.SelectMany(workspace => usage.Costs(workspace.TenantId, workspace.Range)).ToList();
@@ -151,7 +162,7 @@ internal sealed class BillingBook
 
         foreach (var group in costs.Where(row => !row.IsEstimate).GroupBy(row => row.Currency, StringComparer.Ordinal))
         {
-            if (Rates.Convert(group.Sum(row => row.Cost), group.Key, currency, day) is not { } converted)
+            if (rates.Convert(group.Sum(row => row.Cost), group.Key, currency, day) is not { } converted)
             {
                 problems.Add(MissingRate(group.Key, currency, day));
                 return null;

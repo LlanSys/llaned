@@ -86,6 +86,22 @@ public class ControlPlaneDBContext : DbContext
     {
         get; set;
     }
+    public DbSet<Invoice> Invoices
+    {
+        get; set;
+    }
+    public DbSet<InvoiceFile> InvoiceFiles
+    {
+        get; set;
+    }
+    public DbSet<InvoiceCounter> InvoiceCounters
+    {
+        get; set;
+    }
+    public DbSet<InvoiceDelivery> InvoiceDeliveries
+    {
+        get; set;
+    }
     public DbSet<BillingChange> BillingChanges
     {
         get; set;

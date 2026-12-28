@@ -88,6 +88,7 @@ internal static class PermissionSeed
         Create("0194f700-0000-7000-8000-0000000001b4", "ControlPlane", "control_plane", "view_billing", "Platform operation: view billing accounts, plans and calculated charges."),
         Create("0194f700-0000-7000-8000-0000000001b5", "ControlPlane", "control_plane", "view_billing_margins", "Platform operation: view costs, markups and margins."),
         Create("0194f700-0000-7000-8000-0000000001b6", "ControlPlane", "control_plane", "manage_billing_prices", "Platform operation: manage billing accounts, plans, prices, tax codes and exchange rates."),
+        Create("0194f700-0000-7000-8000-0000000001b7", "ControlPlane", "control_plane", "issue_invoices", "Platform operation: approve, issue, credit and send invoices."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b12001", "ControlPlane", "control_plane", "view_tenants", "Platform operation: view tenants."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b12002", "ControlPlane", "control_plane", "create_tenants", "Platform operation: create tenants."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b12003", "ControlPlane", "control_plane", "edit_tenants", "Platform operation: edit tenants."),

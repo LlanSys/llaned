@@ -45,7 +45,11 @@ internal sealed class BillingFiguresHandler(IControlPlaneUnitOfWork work, Billin
     {
         var request = command.Request;
 
-        if (await work.BillingPeriods.AnyAsync(period => period.State != BillingPeriodState.Open && period.EndsOn >= request.EffectiveFrom, cancellationToken).ConfigureAwait(false))
+        var code = TaxRate.NormalizeCode(request.Code);
+
+        // Where the code had no rate yet, no invoice can have used it, so filling that gap changes nothing already charged.
+        if (await work.TaxRates.AnyAsync(rate => rate.Code == code && rate.EffectiveFrom <= request.EffectiveFrom, cancellationToken).ConfigureAwait(false)
+            && await work.BillingPeriods.AnyAsync(period => period.State != BillingPeriodState.Open && period.EndsOn >= request.EffectiveFrom, cancellationToken).ConfigureAwait(false))
         {
             return AppResponses.Failure<Guid>("A period on or after that date is closing or closed. Choose a later date.");
         }

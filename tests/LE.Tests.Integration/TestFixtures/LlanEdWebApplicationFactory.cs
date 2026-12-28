@@ -1,6 +1,7 @@
 using LE.Domain.Features.ControlPlane.Billing;
 using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Infrastructure.Features.ControlPlane.Billing;
+using LE.Infrastructure.Features.ControlPlane.Billing.Invoices;
 using Microsoft.Extensions.Hosting;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Infrastructure.Features.ControlPlane.Provisioning;
@@ -31,6 +32,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -179,6 +182,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 && (item.ImplementationType == typeof(KycDocumentSafetyWorker) || item.ImplementationType == typeof(IntakeProcessingWorker)
                 || item.ImplementationType == typeof(GradingWorker) || item.ImplementationType == typeof(SubmissionWindowWorker)
                 || item.ImplementationType == typeof(UsageLedgerWorker)
+                || item.ImplementationType == typeof(InvoiceWorker)
                 || item.ImplementationType == typeof(WorkspaceAdministratorAccessWorker))).ToArray())
             {
                 services.Remove(hosted);
@@ -310,6 +314,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         // Order matters: ControlPlane first — TenantConnectionInterceptor queries [Tenants] on
         // every connection open before any other table can be touched.
         await sp.GetRequiredService<ControlPlaneDBContext>().Database.EnsureCreatedAsync();
+        await AddInvoiceSafeguardsAsync(sp.GetRequiredService<ControlPlaneDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<IamDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
@@ -320,6 +325,18 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<ReportingDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
         await SeedUsageLedgerAsync(sp.GetRequiredService<ControlPlaneDBContext>());
+    }
+
+    /// <summary>The model has no triggers, so the ones that protect issued invoices come from their migration.</summary>
+    private static async Task AddInvoiceSafeguardsAsync(ControlPlaneDBContext db)
+    {
+        var migrations = db.GetService<IMigrationsAssembly>();
+        var migration = migrations.Migrations.Single(item => item.Key.EndsWith("_AddInvoices", StringComparison.Ordinal));
+
+        foreach (var operation in migrations.CreateMigration(migration.Value, db.Database.ProviderName!).UpOperations.OfType<SqlOperation>())
+        {
+            await db.Database.ExecuteSqlRawAsync(operation.Sql);
+        }
     }
 
     /// <summary>The start date the migration writes, and a price for the Fake model so the cost limits have something to measure.</summary>

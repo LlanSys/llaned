@@ -3,6 +3,7 @@ using LE.Application.Features.ControlPlane.Billing.Commands;
 using LE.Domain.Features.ControlPlane.Billing;
 using LE.Domain.Features.ControlPlane.Billing.Enums;
 using LE.Domain.Features.ControlPlane.Contracts;
+using LE.Infrastructure.Features.ControlPlane.Billing.Invoices;
 using LE.SharedKernel.Dtos.Common;
 using MediatR;
 
@@ -39,9 +40,9 @@ internal sealed class UsageCorrectionHandler(IControlPlaneUnitOfWork work, Billi
             return AppResponses.Failure<bool>(AlreadyCorrected);
         }
 
-        if (await IsInvoicedAsync(entry.TenantId, entry.OccurredAt, cancellationToken).ConfigureAwait(false))
+        if (await IsTooOldAsync(entry.TenantId, entry.OccurredAt, cancellationToken).ConfigureAwait(false))
         {
-            return AppResponses.Failure<bool>("This call is in a period that is closing or closed, so its cost cannot change.");
+            return AppResponses.Failure<bool>("This call was invoiced more than a year ago, so its cost cannot change.");
         }
 
         foreach (var added in entry.Correct(command.Request.Cost, command.Request.Currency, writer.Now))
@@ -74,9 +75,9 @@ internal sealed class UsageCorrectionHandler(IControlPlaneUnitOfWork work, Billi
             return AppResponses.Failure<bool>(AlreadyCorrected);
         }
 
-        if (await IsInvoicedAsync(entry.TenantId, entry.OccurredAt, cancellationToken).ConfigureAwait(false))
+        if (await IsTooOldAsync(entry.TenantId, entry.OccurredAt, cancellationToken).ConfigureAwait(false))
         {
-            return AppResponses.Failure<bool>("This script is in a period that is closing or closed, so its charge cannot change.");
+            return AppResponses.Failure<bool>("This script was invoiced more than a year ago, so its charge cannot change.");
         }
 
         var reversal = entry.Reverse(writer.Now);
@@ -85,14 +86,19 @@ internal sealed class UsageCorrectionHandler(IControlPlaneUnitOfWork work, Billi
             .ConfigureAwait(false);
     }
 
-    private async Task<bool> IsInvoicedAsync(Guid tenantId, DateTimeOffset at, CancellationToken cancellationToken)
+    /// <summary>
+    /// A correction in an invoiced period is charged or given back as an adjustment on the next invoice. That looks back a
+    /// limited time, so an older correction would change nothing.
+    /// </summary>
+    private async Task<bool> IsTooOldAsync(Guid tenantId, DateTimeOffset at, CancellationToken cancellationToken)
     {
         var day = BillingCalendar.DayOf(at);
+        var oldest = BillingCalendar.DayOf(writer.Now).AddDays(-InvoiceDrafter.AdjustableDays);
         var accounts = await work.BillingAccountWorkspaces.ListAsync(query => query
             .Where(link => link.TenantId == tenantId && link.StartsOn <= day && (link.EndsOn == null || link.EndsOn >= day))
             .Select(link => link.BillingAccountId), cancellationToken).ConfigureAwait(false);
 
         return await work.BillingPeriods.AnyAsync(period => accounts.Contains(period.BillingAccountId) && period.State != BillingPeriodState.Open
-            && period.StartsOn <= day && period.EndsOn >= day, cancellationToken).ConfigureAwait(false);
+            && period.StartsOn <= day && period.EndsOn >= day && period.EndsOn < oldest, cancellationToken).ConfigureAwait(false);
     }
 }

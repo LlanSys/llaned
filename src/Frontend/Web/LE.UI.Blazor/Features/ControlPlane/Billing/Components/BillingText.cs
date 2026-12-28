@@ -32,12 +32,19 @@ internal static class BillingText
         return string.Equals(value, BillingChoices.ProviderBill, StringComparison.Ordinal) ? "Provider Bill" : "Shared Cost";
     }
 
+    public static string EmailState(string value)
+    {
+        return string.Equals(value, "Pending", StringComparison.Ordinal) ? "Waiting" : value;
+    }
+
     public static Color StateColor(string state)
     {
         return state switch
         {
-            "Open" or "Settled" => Color.Success,
-            "Closing" or "Unknown" => Color.Warning,
+            "Open" or "Settled" or "Issued" or "Sent" => Color.Success,
+            "Closing" or "Unknown" or "Draft" or "Pending" => Color.Warning,
+            "Approved" => Color.Info,
+            "Failed" => Color.Error,
             _ => Color.Default
         };
     }
