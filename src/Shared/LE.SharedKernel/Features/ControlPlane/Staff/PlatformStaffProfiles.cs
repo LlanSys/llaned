@@ -2,7 +2,10 @@ namespace LE.SharedKernel.Features.ControlPlane.Staff;
 
 public static class PlatformStaffProfiles
 {
-    public static IReadOnlyList<PlatformStaffProfileResponse> All { get; } =
+    public static IReadOnlyList<PlatformStaffProfileResponse> All
+    {
+        get;
+    } =
     [
         new(
             "administrator",
@@ -102,6 +105,16 @@ public static class PlatformStaffProfiles
                 PlatformPermissions.ManageTenantAdministrators,
                 PlatformPermissions.ViewSupport,
                 PlatformPermissions.ManageSupport
+            ]
+        ),
+        new(
+            "billing",
+            "Billing Officer",
+            "Manage client billing accounts, prices and rates, and read costs and margins.",
+            [
+                PlatformPermissions.ViewBilling,
+                PlatformPermissions.ViewBillingMargins,
+                PlatformPermissions.ManageBillingPrices
             ]
         ),
     ];

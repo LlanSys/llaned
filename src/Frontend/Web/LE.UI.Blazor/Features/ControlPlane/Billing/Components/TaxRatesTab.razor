@@ -1,0 +1,37 @@
+@inherits BillingListBase<TaxRateResponse>
+    <BillingToolbar Error="@Error"
+                    AddLabel="@(CanManage ? "Add Tax Rate" : null)"
+                    OnAdd="@(() => OpenAsync<TaxRateDialog>("Add Tax Rate"))" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Tax Code</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>Rate %</MudTh>
+                <MudTh>Effective From</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Tax Code">@context.Code</MudTd>
+                <MudTd DataLabel="Name">@context.Name</MudTd>
+                <MudTd DataLabel="Rate %">@Presentation.Number(context.Percent, "0.####")</MudTd>
+                <MudTd DataLabel="Effective From">@Presentation.FormatDate(context.EffectiveFrom)</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No tax codes yet. Add them when your accountant confirms them.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

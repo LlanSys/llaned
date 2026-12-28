@@ -1,0 +1,10 @@
+<MudDatePicker Date="@(Value?.ToDateTime(TimeOnly.MinValue))"
+               DateChanged="ChangeAsync"
+               Label="@Label"
+               Culture="@Presentation.Culture"
+               DateFormat="@(MonthOnly ? "MMMM yyyy" : Presentation.PickerDateFormat)"
+               OpenTo="@(MonthOnly ? OpenTo.Month : OpenTo.Date)"
+               FixDay="@(MonthOnly ? 1 : null)"
+               Clearable="@Clearable"
+               Margin="Margin.Dense"
+               Variant="Variant.Outlined" />

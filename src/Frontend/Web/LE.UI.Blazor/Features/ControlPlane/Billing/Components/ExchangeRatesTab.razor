@@ -1,0 +1,37 @@
+@inherits BillingListBase<ExchangeRateResponse>
+    <BillingToolbar Error="@Error"
+                    AddLabel="@(CanManage ? "Add Exchange Rate" : null)"
+                    OnAdd="@(() => OpenAsync<ExchangeRateDialog>("Add Exchange Rate"))" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Rate Date</MudTh>
+                <MudTh>Rate</MudTh>
+                <MudTh>Source</MudTh>
+                <MudTh>Entered</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Rate Date">@Presentation.FormatDate(context.AsOf)</MudTd>
+                <MudTd DataLabel="Rate">1 @context.FromCurrency = @Presentation.Number(context.Rate, "#,##0.00######") @context.ToCurrency</MudTd>
+                <MudTd DataLabel="Source">@context.Source</MudTd>
+                <MudTd DataLabel="Entered">@Presentation.Format(context.CreatedAt)</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No exchange rates yet. Costs in dollars cannot be compared with prices in shillings without one.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

@@ -1,0 +1,46 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="Add codes and rates only as your accountant confirms them. A new rate for a code is a new row."
+                    CanSave="@(_from is not null)">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_code"
+                          Label="Tax Code"
+                          MaxLength="20"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_name"
+                          Label="Name"
+                          MaxLength="100"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_percent"
+                             Label="Rate %"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.####"
+                             Max="100"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_from"
+                              Label="Effective From" />
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

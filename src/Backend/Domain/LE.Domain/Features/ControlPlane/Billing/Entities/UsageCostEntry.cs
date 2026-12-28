@@ -4,7 +4,7 @@ namespace LE.Domain.Features.ControlPlane.Billing.Entities;
 
 /// <summary>
 /// What LlanSys pays for one provider call. The entry is saved before the call and completed once; after that it never
-/// changes. The price is copied from <see cref="ProviderPrice"/> when the call starts, so later price changes do not
+/// changes: a wrong cost is put right by adding entries (<see cref="Correct"/>). The price is copied from <see cref="ProviderPrice"/> when the call starts, so later price changes do not
 /// alter it. It holds identifiers and quantities only, never names, answers or prompts.
 /// </summary>
 public sealed class UsageCostEntry
@@ -91,6 +91,17 @@ public sealed class UsageCostEntry
     }
 
     public UsageCostState State
+    {
+        get; private set;
+    }
+
+    public UsageCostKind Kind
+    {
+        get; private set;
+    } = UsageCostKind.Call;
+
+    /// <summary>The entry that a reversal or correction puts right. An entry is corrected at most once; a second mistake corrects the correction.</summary>
+    public Guid? CorrectsEntryId
     {
         get; private set;
     }
@@ -184,6 +195,47 @@ public sealed class UsageCostEntry
         Cost = CostOf(EstimatedInput, EstimatedOutput);
         State = UsageCostState.Unknown;
         CompletedAt = now;
+    }
+
+    /// <summary>
+    /// The entries that replace this one's cost: one takes the old cost away, unless there was none, and one adds the right
+    /// cost. Both keep the time of the call, so the cost stays in the period it belongs to.
+    /// </summary>
+    public IReadOnlyList<UsageCostEntry> Correct(decimal cost, string currency, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(currency);
+        ArgumentOutOfRangeException.ThrowIfNegative(cost);
+
+        if (State == UsageCostState.Started || Kind == UsageCostKind.Reversal)
+        {
+            throw new InvalidOperationException("Only a finished call or an earlier correction can be corrected.");
+        }
+
+        var correction = Copy(UsageCostKind.Correction, now);
+        correction.Cost = cost;
+        correction.Currency = currency;
+        correction.State = UsageCostState.Settled;
+
+        if (Cost is null)
+        {
+            return [correction];
+        }
+
+        var reversal = Copy(UsageCostKind.Reversal, now);
+        reversal.Cost = -Cost;
+        reversal.Currency = Currency;
+        reversal.State = State;
+        return [reversal, correction];
+    }
+
+    private UsageCostEntry Copy(UsageCostKind kind, DateTimeOffset now)
+    {
+        var entry = Create(TenantId, SourceType, SourceId, $"{(kind == UsageCostKind.Reversal ? "reversal" : "correction")}:{Id:N}", Provider, Model, Unit, OccurredAt);
+        entry.Kind = kind;
+        entry.CorrectsEntryId = Id;
+        entry.IsHistorical = IsHistorical;
+        entry.CompletedAt = now;
+        return entry;
     }
 
     private static UsageCostEntry Create(

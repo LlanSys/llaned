@@ -1,0 +1,56 @@
+@inherits BillingListBase<BillingAccountResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="Search Accounts"
+                    Search="@Search"
+                    SearchChanged="SearchAsync"
+                    AddLabel="@(CanManage ? "Add Account" : null)"
+                    OnAdd="@(() => EditAsync(null))" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Client</MudTh>
+                <MudTh>Workspaces</MudTh>
+                <MudTh>Price Plan</MudTh>
+                <MudTh>Currency</MudTh>
+                <MudTh>Billing Period</MudTh>
+                <MudTh>Payment Days</MudTh>
+                <MudTh>Contract Ends</MudTh>
+                <MudTh Class="table-actions-heading">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Client">
+                    <MudLink Href="@($"/control-panel/billing/accounts/{context.Id}")">@context.LegalName</MudLink>
+                </MudTd>
+                <MudTd DataLabel="Workspaces">@context.Workspaces</MudTd>
+                <MudTd DataLabel="Price Plan">@(context.CurrentPlan ?? "None")</MudTd>
+                <MudTd DataLabel="Currency">@context.Currency</MudTd>
+                <MudTd DataLabel="Billing Period">@BillingText.PeriodKind(context.PeriodKind)</MudTd>
+                <MudTd DataLabel="Payment Days">@context.PaymentDays</MudTd>
+                <MudTd DataLabel="Contract Ends">@(context.EndsOn is { } day ? Presentation.FormatDate(day) : "—")</MudTd>
+                <MudTd DataLabel="Actions">
+                    <TableRowActions CanDelete="false"
+                                     CanView="true"
+                                     OnView="@(() => Navigation.NavigateTo($"/control-panel/billing/accounts/{context.Id}"))"
+                                     CanEdit="@CanManage"
+                                     OnEdit="@(() => EditAsync(context))" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No billing accounts yet. Add one for each client that pays.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

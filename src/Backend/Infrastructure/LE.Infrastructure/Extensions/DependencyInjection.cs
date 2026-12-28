@@ -180,6 +180,13 @@ public static class DependencyInjection
         services.AddSingleton<IUsageRecorder, UsageRecorder>();
         services.AddScoped<IUsageMeter, UsageMeter>();
         services.AddHostedService<UsageLedgerWorker>();
+        services.AddOptions<BillingSettings>()
+            .Bind(configuration.GetSection(BillingSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddScoped<BillingWriter>();
+        services.AddSingleton<BillingPeriodOpener>();
         services.AddScoped<IWorkTaskService, WorkTaskService>();
         services.AddScoped<WorkTaskSourceQuery>();
         services.AddScoped<TaskAssigneeEligibility>();

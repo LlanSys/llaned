@@ -33,6 +33,9 @@ public static class PlatformPermissions
     public const string ManageKycRetention = "control_plane.manage_kyc_retention";
     public const string ManageKycHolds = "control_plane.manage_kyc_holds";
     public const string ReleaseSignInBinding = "control_plane.release_sign_in_binding";
+    public const string ViewBilling = "control_plane.view_billing";
+    public const string ViewBillingMargins = "control_plane.view_billing_margins";
+    public const string ManageBillingPrices = "control_plane.manage_billing_prices";
 
     public static IReadOnlySet<string> All
     {
@@ -67,6 +70,9 @@ public static class PlatformPermissions
         ManageKycRetention,
         ManageKycHolds,
         ReleaseSignInBinding,
+        ViewBilling,
+        ViewBillingMargins,
+        ManageBillingPrices,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     public static bool IsDefined(string permission)

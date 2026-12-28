@@ -50,6 +50,46 @@ public class ControlPlaneDBContext : DbContext
         Clock = timeProvider;
     }
 
+    public DbSet<BillingAccount> BillingAccounts
+    {
+        get; set;
+    }
+    public DbSet<BillingAccountWorkspace> BillingAccountWorkspaces
+    {
+        get; set;
+    }
+    public DbSet<PricePlan> PricePlans
+    {
+        get; set;
+    }
+    public DbSet<PricePlanVersion> PricePlanVersions
+    {
+        get; set;
+    }
+    public DbSet<AccountPlan> AccountPlans
+    {
+        get; set;
+    }
+    public DbSet<BillingPeriod> BillingPeriods
+    {
+        get; set;
+    }
+    public DbSet<ExchangeRate> ExchangeRates
+    {
+        get; set;
+    }
+    public DbSet<TaxRate> TaxRates
+    {
+        get; set;
+    }
+    public DbSet<MonthlyCost> MonthlyCosts
+    {
+        get; set;
+    }
+    public DbSet<BillingChange> BillingChanges
+    {
+        get; set;
+    }
     public DbSet<ProviderPrice> ProviderPrices
     {
         get; set;

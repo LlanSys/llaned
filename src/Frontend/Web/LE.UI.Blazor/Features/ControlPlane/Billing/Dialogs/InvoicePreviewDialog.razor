@@ -1,0 +1,68 @@
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning"
+                      Dense="true">@_error</MudAlert>
+        }
+        else if (_calculation is not { } calculation)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudStack Spacing="2">
+                <MudText Typo="Typo.subtitle1">@calculation.AccountName</MudText>
+                <MudText Typo="Typo.body2">@Presentation.FormatDate(calculation.StartsOn) to @Presentation.FormatDate(calculation.EndsOn) · @(calculation.PlanName ?? "No price plan") · @Presentation.Number(calculation.Scripts, "N0") scripts graded</MudText>
+                @if (calculation.IsRunning)
+                {
+                    <MudAlert Severity="Severity.Info"
+                              Dense="true">The period is still running, so these figures will grow.</MudAlert>
+                }
+                @foreach (var problem in calculation.Problems)
+                {
+                    <MudAlert Severity="Severity.Warning"
+                              Dense="true">@problem</MudAlert>
+                }
+                <div class="st-table-scroll">
+                    <MudSimpleTable Dense="true"
+                                    Elevation="0"
+                                    Bordered="true">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-right">Quantity</th>
+                                <th class="text-right">Price</th>
+                                <th class="text-right">Amount, @calculation.Currency</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in calculation.Lines)
+                            {
+                                <tr>
+                                    <td>@line.Description</td>
+                                    <td class="text-right">@(line.Quantity is { } quantity ? Presentation.Number(quantity, "N0") : string.Empty)</td>
+                                    <td class="text-right">@(line.UnitPrice is { } price ? Presentation.Number(price, "#,##0.00##") : string.Empty)</td>
+                                    <td class="text-right">@Presentation.Number(line.Amount)</td>
+                                </tr>
+                            }
+                            <tr>
+                                <td colspan="3">
+                                    <strong>Total</strong>
+                                </td>
+                                <td class="text-right">
+                                    <strong>@Presentation.Number(calculation.Total)</strong>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+                </div>
+                <MudText Typo="Typo.caption">This is a preview. Nothing is sent to the client.</MudText>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <CancelButton OnClick="Close"
+                      Text="Close" />
+    </DialogActions>
+</MudDialog>

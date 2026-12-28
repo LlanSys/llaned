@@ -1,0 +1,35 @@
+@inherits BillingListBase<BillingChangeResponse>
+    <BillingToolbar Error="@Error" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>When</MudTh>
+                <MudTh>Change</MudTh>
+                <MudTh>Reason</MudTh>
+                <MudTh>By</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="When">@Presentation.Format(context.ChangedAt)</MudTd>
+                <MudTd DataLabel="Change">@context.Summary</MudTd>
+                <MudTd DataLabel="Reason">@context.Reason</MudTd>
+                <MudTd DataLabel="By">@context.ChangedBy</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No billing changes yet.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

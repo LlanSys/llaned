@@ -342,7 +342,8 @@ How LlanSys charges institutions, planned in [vendor-billing-plan.md](vendor-bil
 
 - [x] Payments module off by default.
 - [x] Usage ledger: the cost of every paid AI and OCR call, and scripts counted for billing.
-- [ ] Prices, invoices, payments received, reminders and suspension, automatic matching.
+- [x] Prices and calculation: billing accounts, price plans, the calculation engine and the margin report.
+- [ ] Invoices, payments received, reminders and suspension, automatic matching.
 
 ## 9. Open Decisions
 

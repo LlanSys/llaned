@@ -15,6 +15,46 @@ namespace LE.Domain.Features.ControlPlane.Contracts;
 
 public interface IControlPlaneUnitOfWork : IDisposable, IAsyncDisposable
 {
+    IRepository<BillingAccount> BillingAccounts
+    {
+        get;
+    }
+    IRepository<BillingAccountWorkspace> BillingAccountWorkspaces
+    {
+        get;
+    }
+    IRepository<PricePlan> PricePlans
+    {
+        get;
+    }
+    IRepository<PricePlanVersion> PricePlanVersions
+    {
+        get;
+    }
+    IRepository<AccountPlan> AccountPlans
+    {
+        get;
+    }
+    IRepository<BillingPeriod> BillingPeriods
+    {
+        get;
+    }
+    IRepository<ExchangeRate> ExchangeRates
+    {
+        get;
+    }
+    IRepository<TaxRate> TaxRates
+    {
+        get;
+    }
+    IRepository<MonthlyCost> MonthlyCosts
+    {
+        get;
+    }
+    IRepository<BillingChange> BillingChanges
+    {
+        get;
+    }
     IRepository<ProviderPrice> ProviderPrices
     {
         get;
