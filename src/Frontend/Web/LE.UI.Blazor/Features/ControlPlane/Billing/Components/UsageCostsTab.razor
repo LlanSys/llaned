@@ -1,0 +1,77 @@
+@inherits BillingListBase<UsageCostResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="Search By Workspace"
+                    Search="@Search"
+                    SearchChanged="SearchAsync">
+        <BillingDateField Value="_month"
+                          ValueChanged="ChangeMonthAsync"
+                          Label="Month"
+                          MonthOnly="true"
+                          Clearable="true" />
+        <MudCheckBox T="bool"
+                     Value="_needsAttention"
+                     ValueChanged="ChangeAttentionAsync"
+                     Label="Needs Attention"
+                     Color="Color.Primary"
+                     Dense="true" />
+    </BillingToolbar>
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>When</MudTh>
+                <MudTh>Workspace</MudTh>
+                <MudTh>Provider</MudTh>
+                <MudTh>Input</MudTh>
+                <MudTh>Output</MudTh>
+                <MudTh>Cost</MudTh>
+                <MudTh>Status</MudTh>
+                @if (CanManage)
+                {
+                    <MudTh Class="table-actions-heading">Actions</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="When">@Presentation.Format(context.OccurredAt)</MudTd>
+                <MudTd DataLabel="Workspace">@context.Workspace</MudTd>
+                <MudTd DataLabel="Provider">
+                    @context.Provider<br />
+                    <MudText Typo="Typo.caption">@context.Model</MudText>
+                </MudTd>
+                <MudTd DataLabel="Input">@Presentation.Number(context.InputQuantity, "N0")</MudTd>
+                <MudTd DataLabel="Output">@Presentation.Number(context.OutputQuantity, "N0")</MudTd>
+                <MudTd DataLabel="Cost">@(context.Cost is { } cost ? $"{context.Currency} {Presentation.Number(cost, "#,##0.00######")}" : "No Price")</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Size="Size.Small"
+                             Color="@(context.NeedsAttention ? Color.Warning : BillingText.StateColor(context.State))">@(context.IsCorrection ? "Corrected" : context.IsHistorical ? "Before Counting" : context.State)</MudChip>
+                </MudTd>
+                @if (CanManage)
+                {
+                    <MudTd DataLabel="Actions">
+                        <TableRowActions CanDelete="false"
+                                         CanView="false"
+                                         CanEdit="@(!context.IsHistorical && context.State != "Started")"
+                                         OnEdit="@(() => CorrectAsync(context))" />
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No paid calls match.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

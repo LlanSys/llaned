@@ -1,0 +1,63 @@
+@inherits BillingListBase<BillableScriptResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="Search By Workspace Or Script Id"
+                    Search="@Search"
+                    SearchChanged="SearchAsync">
+        <BillingDateField Value="_month"
+                          ValueChanged="ChangeMonthAsync"
+                          Label="Month"
+                          MonthOnly="true"
+                          Clearable="true" />
+    </BillingToolbar>
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Workspace</MudTh>
+                <MudTh>Script</MudTh>
+                <MudTh>Graded</MudTh>
+                <MudTh>Status</MudTh>
+                @if (CanManage)
+                {
+                    <MudTh Class="table-actions-heading">Actions</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Workspace">@context.Workspace</MudTd>
+                <MudTd DataLabel="Script">@context.ScriptId</MudTd>
+                <MudTd DataLabel="Graded">@Presentation.Format(context.GradedAt)</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Size="Size.Small"
+                             Color="@(context.IsCharged ? Color.Success : Color.Default)">@(context.IsHistorical ? "Before Counting" : context.IsCharged ? "Counted" : "Not Counted")</MudChip>
+                </MudTd>
+                @if (CanManage)
+                {
+                    <MudTd DataLabel="Actions">
+                        <TableRowActions CanDelete="false"
+                                         CanView="false"
+                                         CanEdit="false"
+                                         ExtraActions="@(CanManage && !context.IsHistorical ? (context.IsCharged ? StopAction : RestoreAction) : [])"
+                                         OnExtraAction="@(_ => ReverseAsync(context))" />
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No graded scripts match.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

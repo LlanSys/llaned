@@ -1,0 +1,82 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="Shared costs are divided by the scripts graded in the month. Enter the same month and name again to replace a figure."
+                    CanSave="@(_month is not null && !string.IsNullOrWhiteSpace(_name))">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_kind"
+                       T="string"
+                       Label="Kind"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.MonthlyCostKinds)
+                {
+                    <MudSelectItem Value="@item">@BillingText.CostKind(item)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_month"
+                              Label="Month"
+                              MonthOnly="true" />
+        </MudItem>
+        @if (IsBill)
+        {
+            <MudItem xs="12"
+                     sm="6">
+                <MudSelect @bind-Value="_name"
+                           T="string"
+                           Label="Provider"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var item in Providers)
+                    {
+                        <MudSelectItem Value="@item">@item</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+        @if (!IsBill)
+        {
+            <MudItem xs="12"
+                     sm="6">
+                <MudTextField @bind-Value="_name"
+                              Label="Name"
+                              MaxLength="100"
+                              HelperText="Such as hosting, storage, email or licences."
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense" />
+            </MudItem>
+        }
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_amount"
+                             Label="Amount"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.####"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_currency"
+                       T="string"
+                       Label="Currency"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.Currencies)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

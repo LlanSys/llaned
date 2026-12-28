@@ -1,0 +1,20 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    CanSave="@(_startsOn is not null && _endsOn is not null)">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_startsOn"
+                              Label="Starts On" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_endsOn"
+                              Label="Ends On" />
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

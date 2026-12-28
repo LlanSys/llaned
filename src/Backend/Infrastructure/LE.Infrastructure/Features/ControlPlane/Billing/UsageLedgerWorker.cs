@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace LE.Infrastructure.Features.ControlPlane.Billing;
 
 /// <summary>
-/// Every hour closes calls that never reported back. At start and then daily, compares the work done on this deployment
-/// with the ledger. Both are safe to run on several hosts at once.
+/// Every hour closes calls that never reported back and opens billing periods that have begun. At start and then daily, compares the work done on this deployment
+/// with the ledger. All are safe to run on several hosts at once.
 /// </summary>
 internal sealed partial class UsageLedgerWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<UsageLedgerWorker> logger) : BackgroundService
 {
@@ -27,6 +27,7 @@ internal sealed partial class UsageLedgerWorker(IServiceScopeFactory scopes, Tim
                 await Task.Delay(delay, clock, stoppingToken).ConfigureAwait(false);
                 delay = SweepEvery;
                 await RunAsync(services => services.GetRequiredService<IUsageRecorder>().MarkUnansweredAsync(stoppingToken), stoppingToken).ConfigureAwait(false);
+                await RunAsync(services => services.GetRequiredService<BillingPeriodOpener>().OpenAsync(null, stoppingToken), stoppingToken).ConfigureAwait(false);
                 var now = clock.GetUtcNow();
 
                 if ((reconciledAt is null || now - reconciledAt >= ReconcileEvery)

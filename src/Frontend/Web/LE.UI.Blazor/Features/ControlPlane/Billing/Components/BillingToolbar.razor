@@ -1,0 +1,31 @@
+@* The search box, error and add button above a billing list. *@
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Warning"
+              Dense="true"
+              Class="mb-3">@Error</MudAlert>
+}
+<div class="d-flex flex-wrap align-center gap-3 mb-3">
+    @if (SearchLabel is not null)
+    {
+        <MudTextField T="string"
+                      Value="Search"
+                      ValueChanged="SearchChanged"
+                      Label="@SearchLabel"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      DebounceInterval="400"
+                      Class="flex-grow-1" />
+    }
+    @ChildContent
+    @if (AddLabel is not null)
+    {
+        <MudButton OnClick="OnAdd"
+                   Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   Size="Size.Small">@AddLabel</MudButton>
+    }
+</div>

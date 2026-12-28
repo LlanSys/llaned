@@ -20,6 +20,16 @@ public class ControlPlaneUnitOfWork : IControlPlaneUnitOfWork
 {
     private readonly ControlPlaneDBContext _context;
 
+    public IRepository<BillingAccount> BillingAccounts => new Repository<BillingAccount>(_context);
+    public IRepository<BillingAccountWorkspace> BillingAccountWorkspaces => new Repository<BillingAccountWorkspace>(_context);
+    public IRepository<PricePlan> PricePlans => new Repository<PricePlan>(_context);
+    public IRepository<PricePlanVersion> PricePlanVersions => new Repository<PricePlanVersion>(_context);
+    public IRepository<AccountPlan> AccountPlans => new Repository<AccountPlan>(_context);
+    public IRepository<BillingPeriod> BillingPeriods => new Repository<BillingPeriod>(_context);
+    public IRepository<ExchangeRate> ExchangeRates => new Repository<ExchangeRate>(_context);
+    public IRepository<TaxRate> TaxRates => new Repository<TaxRate>(_context);
+    public IRepository<MonthlyCost> MonthlyCosts => new Repository<MonthlyCost>(_context);
+    public IRepository<BillingChange> BillingChanges => new Repository<BillingChange>(_context);
     public IRepository<ProviderPrice> ProviderPrices => new Repository<ProviderPrice>(_context);
     public IRepository<UsageCostEntry> UsageCostEntries => new Repository<UsageCostEntry>(_context);
     public IRepository<BillableUnitEntry> BillableUnitEntries => new Repository<BillableUnitEntry>(_context);

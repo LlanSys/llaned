@@ -1,0 +1,172 @@
+@inherits BillingListBase<MarginRowResponse>
+    <BillingToolbar Error="@Error"
+                    AddLabel="@(CanManage ? "Enter A Monthly Cost" : null)"
+                    OnAdd="EnterCostAsync">
+        <BillingDateField Value="_month"
+                          ValueChanged="ChangeMonthAsync"
+                          Label="Month"
+                          MonthOnly="true" />
+        <MudSelect T="string"
+                   Value="_currency"
+                   ValueChanged="ChangeCurrencyAsync"
+                   Label="Show In"
+                   Variant="Variant.Outlined"
+                   Margin="Margin.Dense">
+            @foreach (var item in BillingChoices.Currencies)
+            {
+                <MudSelectItem Value="@item">@item</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSpacer />
+    </BillingToolbar>
+    @if (_report is { } report)
+    {
+        foreach (var problem in report.Problems)
+        {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Class="mb-3">@problem</MudAlert>
+    }
+
+    <MudText Typo="Typo.body2"
+             Class="mb-3">@Presentation.Number(report.Scripts, "N0") scripts graded for all clients. @SharedCostText(report) Income has no tax in it, and each row covers the client's whole billing period.</MudText>
+    }
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Client</MudTh>
+                <MudTh>Period</MudTh>
+                <MudTh>Scripts</MudTh>
+                <MudTh>Income</MudTh>
+                <MudTh>AI And OCR Cost</MudTh>
+                <MudTh>Shared Costs</MudTh>
+                <MudTh>Margin</MudTh>
+                <MudTh>Margin %</MudTh>
+                <MudTh>Notes</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Client">
+                    @if (context.AccountId is { } id)
+                    {
+                        <MudLink Href="@($"/control-panel/billing/accounts/{id}")">@context.Name</MudLink>
+                    }
+                    else
+                    {
+                        @context.Name
+                    }
+                </MudTd>
+                <MudTd DataLabel="Period">@Presentation.FormatDate(context.StartsOn) to @Presentation.FormatDate(context.EndsOn)</MudTd>
+                <MudTd DataLabel="Scripts">@Presentation.Number(context.Scripts, "N0")</MudTd>
+                <MudTd DataLabel="Income">@Amount(context.Income)</MudTd>
+                <MudTd DataLabel="AI And OCR Cost">
+                    @Amount(context.Cost)
+                    @if (context.EstimatedCost > 0)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">Includes @Amount(context.EstimatedCost) estimated</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Shared Costs">@Amount(context.SharedCost)</MudTd>
+                <MudTd DataLabel="Margin">@Amount(context.Margin)</MudTd>
+                <MudTd DataLabel="Margin %">
+                    <MudText Typo="Typo.body2"
+                             Color="@(context.IsBelowTarget ? Color.Error : Color.Inherit)">@(context.MarginPercent is { } percent ? Presentation.Number(percent, "N1") : "—")</MudText>
+                    @if (context.TargetPercent is { } target)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">Target @Presentation.Number(target, "0.#")</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Notes">
+                    @foreach (var problem in context.Problems)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@problem</MudText>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No client has a billing period in this month, and no usage was recorded.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>
+    @if (_report is { } figures)
+    {
+        <div class="panel-heading mt-6">
+            <h2>Provider Bills Against The Ledger</h2>
+        </div>
+        <div class="st-table-scroll">
+            <MudTable Items="figures.Bills"
+                      RowsPerPage="@Math.Max(1, figures.Bills.Count)"
+                      Dense="true"
+                      Hover="true"
+                      Bordered="true"
+                      Elevation="0"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Provider</MudTh>
+                    <MudTh>Ledger</MudTh>
+                    <MudTh>Bill</MudTh>
+                    <MudTh>Difference</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Provider">@context.Provider</MudTd>
+                    <MudTd DataLabel="Ledger">@context.LedgerCurrency @Presentation.Number(context.LedgerCost)</MudTd>
+                    <MudTd DataLabel="Bill">@(context.BillAmount is { } amount ? $"{context.BillCurrency} {Presentation.Number(amount)}" : "Not Entered")</MudTd>
+                    <MudTd DataLabel="Difference">
+                        <MudChip T="string"
+                                 Variant="Variant.Text"
+                                 Size="Size.Small"
+                                 Color="@(context.NeedsAttention ? Color.Error : Color.Default)">@(context.DifferencePercent is { } percent ? $"{Presentation.Number(percent, "+0.0;-0.0;0")}%" : context.BillAmount is null ? "—" : "Different Currency")</MudChip>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText>No paid calls or bills in this month.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+        <MudText Typo="Typo.caption"
+                 Class="d-block mt-1">Providers bill by calendar month in UTC. A difference above @Presentation.Number(figures.BillTolerancePercent, "0.#")% usually means a price in the price list is out of date.</MudText>
+        <div class="panel-heading mt-6">
+            <h2>Monthly Costs Entered</h2>
+        </div>
+        <div class="st-table-scroll">
+            <MudTable Items="figures.MonthlyCosts"
+                      RowsPerPage="@Math.Max(1, figures.MonthlyCosts.Count)"
+                      Dense="true"
+                      Hover="true"
+                      Bordered="true"
+                      Elevation="0"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Kind</MudTh>
+                    <MudTh>Name</MudTh>
+                    <MudTh>Amount</MudTh>
+                    <MudTh>Entered</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Kind">@BillingText.CostKind(context.Kind)</MudTd>
+                    <MudTd DataLabel="Name">@context.Name</MudTd>
+                    <MudTd DataLabel="Amount">@context.Currency @Presentation.Number(context.Amount)</MudTd>
+                    <MudTd DataLabel="Entered">@Presentation.Format(context.CreatedAt)</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText>Nothing entered for this month.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </div>
+    }

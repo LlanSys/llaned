@@ -1,0 +1,60 @@
+@inherits BillingListBase<ProviderPriceResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="Search Providers And Models"
+                    Search="@Search"
+                    SearchChanged="SearchAsync"
+                    AddLabel="@(CanManage ? "Add Price" : null)"
+                    OnAdd="@(() => AddAsync(null))" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Provider</MudTh>
+                <MudTh>Model</MudTh>
+                <MudTh>Input</MudTh>
+                <MudTh>Output</MudTh>
+                <MudTh>Per</MudTh>
+                <MudTh>Effective From</MudTh>
+                <MudTh>Source</MudTh>
+                @if (CanManage)
+                {
+                    <MudTh Class="table-actions-heading">Actions</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Provider">@context.Provider</MudTd>
+                <MudTd DataLabel="Model">@context.Model</MudTd>
+                <MudTd DataLabel="Input">@context.Currency @Presentation.Number(context.InputPrice, "#,##0.00######")</MudTd>
+                <MudTd DataLabel="Output">@(context.OutputPrice == 0 ? "—" : $"{context.Currency} {Presentation.Number(context.OutputPrice, "#,##0.00######")}")</MudTd>
+                <MudTd DataLabel="Per">@Presentation.Number(context.PerQuantity, "N0") @(context.Unit)s</MudTd>
+                <MudTd DataLabel="Effective From">@Presentation.FormatDate(DateOnly.FromDateTime(context.EffectiveFrom.UtcDateTime))</MudTd>
+                <MudTd DataLabel="Source">@context.Source</MudTd>
+                @if (CanManage)
+                {
+                    <MudTd DataLabel="Actions">
+                        <TableRowActions CanDelete="false"
+                                         CanView="false"
+                                         CanEdit="false"
+                                         ExtraActions="NewPriceAction"
+                                         OnExtraAction="@(_ => AddAsync(context))" />
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No provider prices match.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

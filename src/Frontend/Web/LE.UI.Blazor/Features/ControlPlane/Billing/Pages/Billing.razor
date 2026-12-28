@@ -1,0 +1,43 @@
+@page "/control-panel/billing"
+@layout ControlPlaneLayout
+@attribute [Authorize(Policy = PlatformPermissions.ViewBilling)]
+
+<PageTitle>Billing | LlanEd</PageTitle>
+<ControlPanelBackLink />
+<MudPaper Class="poc-panel"
+          Elevation="0">
+    <div class="panel-heading">
+        <h1 class="platform-page-title">Billing</h1>
+        @if (Session.HasPermission(PlatformPermissions.ViewBillingMargins))
+        {
+            <MudButton Href="/control-panel/billing/margins"
+                       Color="Color.Primary"
+                       Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Insights"
+                       Size="Size.Small">Costs And Margins</MudButton>
+        }
+    </div>
+    <MudTabs Rounded="true"
+             Elevation="0"
+             TabPanelsClass="pt-4"
+             Class="st-catalog-tabs">
+        <MudTabPanel Text="Accounts">
+            <AccountsTab />
+        </MudTabPanel>
+        <MudTabPanel Text="Price Plans">
+            <PricePlansTab />
+        </MudTabPanel>
+        <MudTabPanel Text="Tax Rates">
+            <TaxRatesTab />
+        </MudTabPanel>
+        <MudTabPanel Text="Exchange Rates">
+            <ExchangeRatesTab />
+        </MudTabPanel>
+        <MudTabPanel Text="Graded Scripts">
+            <GradedScriptsTab />
+        </MudTabPanel>
+        <MudTabPanel Text="History">
+            <BillingHistoryTab />
+        </MudTabPanel>
+    </MudTabs>
+</MudPaper>

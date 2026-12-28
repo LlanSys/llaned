@@ -1,7 +1,7 @@
 # Plan: Vendor Billing And Automatic Suspension
 
-Status: **approved** (2026-12-25). Pull requests 1 (Payments module off) and 2 (usage
-ledger) are built; the rest is not.
+Status: **approved** (2026-12-25). Pull requests 1 (Payments module off), 2 (usage
+ledger) and 3 (prices and calculation) are built; the rest is not.
 
 ## Context
 
@@ -78,7 +78,7 @@ Two append-only tables in ControlPlane. Neither holds student names, registratio
 workspace, unit and script, so a script is charged once however often it is graded.
 
 A mistake is corrected by a new row that points to the original. Rows are never edited, except that a `Started` cost row
-is completed once. Nothing writes correction rows yet: they arrive with the staff screens in pull request 3.
+is completed once. Correction rows are described under [pull request 3](#as-built-1).
 
 ### Why not integration events
 
@@ -175,6 +175,52 @@ target. Staff enter two figures monthly:
 - **Actual provider bills**, shown against the ledger total. A difference above a set percentage is flagged.
 
 Costs, markups and margins never appear in a client's workspace, invoice or email.
+
+### As built
+
+**Screens:** Control Panel > Billing holds accounts, price plans, tax rates, exchange rates, graded scripts and history. Costs
+And Margins holds the margin report, monthly costs, paid calls and provider prices.
+
+**Days and periods**
+
+- Billing days are days in Nairobi. A script graded at 21:00 UTC on 31 March belongs to April.
+- A month is a calendar month. A year is twelve months from the first day of the month the client joined. Both open by
+  themselves from the client's first plan, when the plan is assigned and then hourly. Staff enter the dates of a term.
+- The plan in force on a period's first day prices the whole period. A client that joins part-way through uses its first plan.
+  Any later plan that starts during a period applies from the next one.
+- Joining or leaving part-way reduces the base fee only. The included scripts and the minimum charge are not reduced.
+- Nothing closes a period yet, so every period is `Open` and its charge is a preview. Ending a contract removes the open months
+  or years after it. Changes that touch a closing or closed
+  period are already refused.
+
+**Prices**
+
+- A plan version is published when it is saved and never changes. Clients stay on their version until staff assign another.
+- An account and its plan share a currency and a kind of period. Both are fixed once the account has a plan.
+- A period uses the latest exchange rate and tax rate dated on or before its last day, or today while it is running. Rates are
+  fixed on the invoice in pull request 4.
+- Anything missing (plan, tax code, tax rate, exchange rate) is listed as a problem on the preview. It is never treated as zero.
+
+**Corrections**
+
+- Correcting a cost adds a reversal and the right cost, both dated when the call was made, so they stay in its period. Entering
+  the real cost of an `Unknown` call settles it.
+- Reversing a script stops it being charged; reversing it again charges it. Each entry is corrected at most once.
+- Rates, prices and monthly costs are never edited. A later entry for the same day or month replaces an earlier one, which stays
+  readable. A provider price needs a new start date.
+
+**Margin report**
+
+- One row for each billing period that touches the month, covering the whole period, so a termly client shows its term. Income
+  has no tax in it.
+- Shared costs are divided by all scripts graded in each calendar month, including those of Demo and unbilled workspaces.
+- Workspaces with usage that no account pays for are listed separately.
+- Provider bills are compared by UTC month, as providers bill. `Billing:ProviderBillTolerancePercent` (default 5) sets when a
+  difference is flagged.
+
+**Permissions:** `manage_billing_prices` also covers accounts, workspaces, terms and corrections. Only someone who holds a
+permission can grant it, so the migration gives the three new ones to staff who already manage platform staff. The last three
+permissions in the [Access](#access) table arrive with the pull requests that use them.
 
 ## Pull request 4: invoices
 
@@ -283,7 +329,7 @@ New platform permissions, held only by LlanSys staff. Workspace roles can never 
 |---|---|
 | `control_plane.view_billing` | See accounts, usage, invoices and payments |
 | `control_plane.view_billing_margins` | See costs, markups and margins |
-| `control_plane.manage_billing_prices` | Change plans, provider prices, tax codes and exchange rates |
+| `control_plane.manage_billing_prices` | Change accounts, plans, provider prices, tax codes and exchange rates, and correct the ledger |
 | `control_plane.issue_invoices` | Approve, issue, credit and send |
 | `control_plane.record_payments` | Record and reverse payments |
 | `control_plane.manage_billing_enforcement` | Extensions, holds and confirming suspension |

@@ -1,0 +1,34 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="@Hint">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_cost"
+                             Label="Correct Cost"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.########"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_currency"
+                       T="string"
+                       Label="Currency"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.Currencies)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

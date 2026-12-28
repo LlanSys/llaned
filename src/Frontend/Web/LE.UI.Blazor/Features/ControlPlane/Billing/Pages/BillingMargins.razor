@@ -1,0 +1,34 @@
+@page "/control-panel/billing/margins"
+@layout ControlPlaneLayout
+@attribute [Authorize(Policy = PlatformPermissions.ViewBillingMargins)]
+
+<PageTitle>Costs And Margins | LlanEd</PageTitle>
+<div class="mb-3">
+    <MudButton Href="/control-panel/billing"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Color="Color.Primary"
+               Class="px-0">Back To Billing</MudButton>
+</div>
+<MudPaper Class="poc-panel"
+          Elevation="0">
+    <div class="panel-heading">
+        <h1 class="platform-page-title">Costs And Margins</h1>
+    </div>
+    <MudText Typo="Typo.body2"
+             Class="mb-3">What clients pay is confidential to LlanSys. Workspaces never see these figures.</MudText>
+    <MudTabs Rounded="true"
+             Elevation="0"
+             TabPanelsClass="pt-4"
+             Class="st-catalog-tabs">
+        <MudTabPanel Text="Margins">
+            <MarginReportTab />
+        </MudTabPanel>
+        <MudTabPanel Text="Paid Calls">
+            <UsageCostsTab />
+        </MudTabPanel>
+        <MudTabPanel Text="Provider Prices">
+            <ProviderPricesTab />
+        </MudTabPanel>
+    </MudTabs>
+</MudPaper>

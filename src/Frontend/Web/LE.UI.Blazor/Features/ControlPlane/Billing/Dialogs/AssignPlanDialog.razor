@@ -1,0 +1,35 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="@Hint"
+                    CanSave="@(_plan is not null && _startsOn is not null)">
+    <AcademicSearchPicker TItem="PricePlanResponse"
+                          @bind-Value="_plan"
+                          Search="@((search, page, size, token) => FindAsync<PricePlanResponse>("plans", search, page, size, token))"
+                          ItemText="@(item => item.Name)"
+                          ItemDetail="Describe"
+                          Label="Price Plan"
+                          Placeholder="Search by plan name" />
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_startsOn"
+                              Label="Starts On" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_discount"
+                             Label="Discount %"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.####"
+                             Max="100"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

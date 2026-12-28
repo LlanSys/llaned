@@ -1,0 +1,51 @@
+<MudDialog>
+    <DialogContent>
+        <div class="st-table-scroll">
+            <MudTable Items="VisibleVersions"
+                      RowsPerPage="Presentation.PageSize"
+                      Dense="true"
+                      Bordered="true"
+                      Elevation="0"
+                      Breakpoint="Breakpoint.None">
+                <HeaderContent>
+                    <MudTh>Version</MudTh>
+                    <MudTh>Published</MudTh>
+                    <MudTh>Base Fee</MudTh>
+                    <MudTh>Scripts Included</MudTh>
+                    <MudTh>Extra Script</MudTh>
+                    <MudTh>Minimum</MudTh>
+                    @if (ShowMargins)
+                    {
+                        <MudTh>Markup %</MudTh>
+                        <MudTh>Target Margin %</MudTh>
+                    }
+                    <MudTh>Tax Code</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Number</MudTd>
+                    <MudTd>@Presentation.Format(context.PublishedAt)</MudTd>
+                    <MudTd>@Presentation.Number(context.Amounts.BaseFee)</MudTd>
+                    <MudTd>@Presentation.Number(context.Amounts.IncludedScripts, "N0")</MudTd>
+                    <MudTd>@Presentation.Number(context.Amounts.ExtraScriptPrice, "#,##0.00##")</MudTd>
+                    <MudTd>@Optional(context.Amounts.MinimumCharge)</MudTd>
+                    @if (ShowMargins)
+                    {
+                        <MudTd>@Optional(context.Amounts.MarkupPercent)</MudTd>
+                        <MudTd>@Optional(context.Amounts.TargetMarginPercent)</MudTd>
+                    }
+                    <MudTd>@(context.Amounts.TaxCode ?? "Not Set")</MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <GlobalTablePager CurrentPage="_page"
+                                      TotalRecords="Plan.Versions.Count"
+                                      PageSize="Presentation.PageSize"
+                                      PageChanged="ShowPage" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <CancelButton OnClick="Close"
+                      Text="Close" />
+    </DialogActions>
+</MudDialog>

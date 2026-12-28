@@ -17,7 +17,7 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1873,6 +1873,54 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                             IsActive = true,
                             IsDeleted = false,
                             Key = "control_plane.release_sign_in_binding",
+                            ModuleKey = "iam",
+                            Resource = "control_plane",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000001b4"),
+                            Action = "view_billing",
+                            Context = "ControlPlane",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "00000000-0000-0000-0000-000000000001",
+                            Description = "Platform operation: view billing accounts, plans and calculated charges.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "control_plane.view_billing",
+                            ModuleKey = "iam",
+                            Resource = "control_plane",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000001b5"),
+                            Action = "view_billing_margins",
+                            Context = "ControlPlane",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "00000000-0000-0000-0000-000000000001",
+                            Description = "Platform operation: view costs, markups and margins.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "control_plane.view_billing_margins",
+                            ModuleKey = "iam",
+                            Resource = "control_plane",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000001b6"),
+                            Action = "manage_billing_prices",
+                            Context = "ControlPlane",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "00000000-0000-0000-0000-000000000001",
+                            Description = "Platform operation: manage billing accounts, plans, prices, tax codes and exchange rates.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "control_plane.manage_billing_prices",
                             ModuleKey = "iam",
                             Resource = "control_plane",
                             RowVersion = new byte[0],

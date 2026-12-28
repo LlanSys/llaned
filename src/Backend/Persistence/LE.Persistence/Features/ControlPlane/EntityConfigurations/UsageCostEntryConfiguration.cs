@@ -28,6 +28,9 @@ internal sealed class UsageCostEntryConfiguration : IEntityTypeConfiguration<Usa
         builder.HasIndex(entry => new { entry.TenantId, entry.OccurredAt });
         builder.HasIndex(entry => new { entry.SourceType, entry.SourceId });
         builder.HasIndex(entry => entry.OccurredAt).HasFilter($"\"State\" = {(int)UsageCostState.Started}");
+        builder.Property(entry => entry.Kind).HasConversion<int>().HasDefaultValue(UsageCostKind.Call).HasSentinel((UsageCostKind)0);
+        builder.HasIndex(entry => entry.CorrectsEntryId);
+        builder.HasOne<UsageCostEntry>().WithMany().HasForeignKey(entry => entry.CorrectsEntryId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ProviderPrice>().WithMany().HasForeignKey(entry => entry.ProviderPriceId).OnDelete(DeleteBehavior.Restrict);
     }
 }

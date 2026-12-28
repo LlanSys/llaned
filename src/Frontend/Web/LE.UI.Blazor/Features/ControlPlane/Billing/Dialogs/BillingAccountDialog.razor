@@ -1,0 +1,91 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_name"
+                          Label="Legal Name"
+                          Required="true"
+                          MaxLength="200"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_pin"
+                          Label="KRA PIN"
+                          MaxLength="32"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_emails"
+                          Label="Billing Emails"
+                          HelperText="Separate addresses with commas."
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_paymentDays"
+                             Label="Payment Days"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0"
+                             Max="365"
+                             HelperText="Days from the invoice date until payment is due."
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_currency"
+                       T="string"
+                       Label="Currency"
+                       Disabled="@(Account?.HasPlan == true)"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.Currencies)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_periodKind"
+                       T="string"
+                       Label="Billing Period"
+                       Disabled="@(Account?.HasPlan == true)"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.PeriodKinds)
+                {
+                    <MudSelectItem Value="@item">@BillingText.PeriodKind(item)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_endsOn"
+                              Label="Contract Ends On"
+                              Clearable="true" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudCheckBox @bind-Value="_automatic"
+                         T="bool"
+                         Label="Send Invoices Automatically"
+                         Color="Color.Success"
+                         Dense="true" />
+        </MudItem>
+    </MudGrid>
+    <MudText Typo="Typo.caption">The currency and billing period are fixed once the account has a price plan. Automatic sending takes effect when invoices are added.</MudText>
+</BillingDialogFrame>

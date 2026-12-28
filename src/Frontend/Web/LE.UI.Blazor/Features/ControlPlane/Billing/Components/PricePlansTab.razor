@@ -1,0 +1,63 @@
+@inherits BillingListBase<PricePlanResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="Search Price Plans"
+                    Search="@Search"
+                    SearchChanged="SearchAsync"
+                    AddLabel="@(CanManage ? "Add Price Plan" : null)"
+                    OnAdd="@(() => EditAsync(null))" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Plan</MudTh>
+                <MudTh>Charges</MudTh>
+                <MudTh>Billing Period</MudTh>
+                <MudTh>Base Fee</MudTh>
+                <MudTh>Version</MudTh>
+                <MudTh>Tax Code</MudTh>
+                <MudTh>Clients</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh Class="table-actions-heading">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Plan">@context.Name</MudTd>
+                <MudTd DataLabel="Charges">@BillingText.Model(context.Model)</MudTd>
+                <MudTd DataLabel="Billing Period">@BillingText.PeriodKind(context.PeriodKind)</MudTd>
+                <MudTd DataLabel="Base Fee">@context.Currency @Presentation.Number(context.Versions[0].Amounts.BaseFee)</MudTd>
+                <MudTd DataLabel="Version">@context.Versions[0].Number</MudTd>
+                <MudTd DataLabel="Tax Code">@(context.Versions[0].Amounts.TaxCode ?? "Not Set")</MudTd>
+                <MudTd DataLabel="Clients">@context.Clients</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Size="Size.Small"
+                             Color="@(context.IsRetired ? Color.Default : Color.Success)">@(context.IsRetired ? "Retired" : "Active")</MudChip>
+                </MudTd>
+                <MudTd DataLabel="Actions">
+                    <TableRowActions CanDelete="false"
+                                     CanView="true"
+                                     OnView="@(() => ShowVersionsAsync(context))"
+                                     CanEdit="@(CanManage && !context.IsRetired)"
+                                     OnEdit="@(() => EditAsync(context))"
+                                     ExtraActions="@(CanManage && !context.IsRetired ? RetireAction : [])"
+                                     OnExtraAction="@(_ => RetireAsync(context))" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No price plans yet.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

@@ -1,0 +1,49 @@
+@inherits BillingListBase<BillingPeriodResponse>
+    <BillingToolbar Error="@Error"
+                    AddLabel="@(CanEditTerms ? "Add Term" : null)"
+                    OnAdd="@(() => EditAsync(null))" />
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Starts On</MudTh>
+                <MudTh>Ends On</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh Class="table-actions-heading">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Starts On">@Presentation.FormatDate(context.StartsOn)</MudTd>
+                <MudTd DataLabel="Ends On">@Presentation.FormatDate(context.EndsOn)</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Size="Size.Small"
+                             Color="@BillingText.StateColor(context.State)">@context.State</MudChip>
+                </MudTd>
+                <MudTd DataLabel="Actions">
+                    <TableRowActions CanView="true"
+                                     OnView="@(() => PreviewAsync(context))"
+                                     CanEdit="@(CanEditTerms && context.State == "Open")"
+                                     OnEdit="@(() => EditAsync(context))"
+                                     CanDelete="@(CanEditTerms && context.State == "Open")"
+                                     OnDelete="@(() => RemoveAsync(context))" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>@(IsTermly ? "No terms yet. Add the dates that the client is billed for." : "Periods open by themselves once the client has a price plan.")</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

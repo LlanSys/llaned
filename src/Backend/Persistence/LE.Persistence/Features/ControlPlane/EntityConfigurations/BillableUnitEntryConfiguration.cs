@@ -11,7 +11,10 @@ internal sealed class BillableUnitEntryConfiguration : IEntityTypeConfiguration<
         builder.ToTable("BillableUnitEntries");
         builder.HasKey(entry => entry.Id);
         builder.Property(entry => entry.Unit).HasMaxLength(40).IsRequired();
-        builder.HasIndex(entry => new { entry.TenantId, entry.Unit, entry.SourceId }).IsUnique();
+        builder.HasIndex(entry => new { entry.TenantId, entry.Unit, entry.SourceId }).IsUnique().HasFilter("\"ReversesEntryId\" IS NULL");
+        builder.HasIndex(entry => entry.ReversesEntryId).IsUnique();
+        builder.Property(entry => entry.Quantity).HasDefaultValue(1);
+        builder.HasOne<BillableUnitEntry>().WithMany().HasForeignKey(entry => entry.ReversesEntryId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(entry => new { entry.TenantId, entry.OccurredAt });
     }
 }

@@ -1,0 +1,82 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    IsSource="true"
+                    Text="@Hint"
+                    CanSave="@(_from is not null && (_input > 0 || _output > 0))">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_provider"
+                          Label="Provider"
+                          MaxLength="64"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_model"
+                          Label="Model"
+                          MaxLength="128"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_unit"
+                       T="string"
+                       Label="Charged By"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.PaidUnits)
+                {
+                    <MudSelectItem Value="@item">@(item == "token" ? "Tokens" : "Pages")</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_per"
+                             Label="Prices Are Per"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0"
+                             HelperText="How many tokens or pages one price covers."
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_input"
+                             Label="Input Price, USD"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.########"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_output"
+                             Label="Output Price, USD"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.########"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_from"
+                              Label="Effective From" />
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

@@ -1,0 +1,154 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="@Hint">
+    @if (Plan is null)
+    {
+        <MudGrid Spacing="2">
+            <MudItem xs="12"
+                     sm="6">
+                <MudTextField @bind-Value="_name"
+                              Label="Plan Name"
+                              Required="true"
+                              MaxLength="100"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12"
+                     sm="6">
+                <MudSelect @bind-Value="_model"
+                           T="string"
+                           Label="How It Charges"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var item in BillingChoices.PricingModels)
+                    {
+                        <MudSelectItem Value="@item">@BillingText.Model(item)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12"
+                     sm="6">
+                <MudSelect @bind-Value="_currency"
+                           T="string"
+                           Label="Currency"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var item in BillingChoices.Currencies)
+                    {
+                        <MudSelectItem Value="@item">@item</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12"
+                     sm="6">
+                <MudSelect @bind-Value="_periodKind"
+                           T="string"
+                           Label="Billing Period"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var item in BillingChoices.PeriodKinds)
+                    {
+                        <MudSelectItem Value="@item">@BillingText.PeriodKind(item)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+    }
+    else
+    {
+        <MudText Typo="Typo.subtitle1">@Plan.Name: @BillingText.Model(Plan.Model), @BillingText.PeriodKind(Plan.PeriodKind), @Plan.Currency</MudText>
+    }
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_baseFee"
+                             Label="Base Fee"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.##"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_minimum"
+                             Label="Minimum Charge"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.##"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        @if (!IsCostPlus)
+        {
+            <MudItem xs="12"
+                     sm="6">
+                <MudNumericField @bind-Value="_included"
+                                 Label="Scripts Included"
+                                 Min="0"
+                                 HideSpinButtons="true"
+                                 Culture="@Presentation.Culture"
+                                 Format="0"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense" />
+            </MudItem>
+        }
+        @if (!IsCostPlus)
+        {
+            <MudItem xs="12"
+                     sm="6">
+                <MudNumericField @bind-Value="_extraPrice"
+                                 Label="Price Per Extra Script"
+                                 Min="0"
+                                 HideSpinButtons="true"
+                                 Culture="@Presentation.Culture"
+                                 Format="0.####"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense" />
+            </MudItem>
+        }
+        @if (IsCostPlus)
+        {
+            <MudItem xs="12"
+                     sm="6">
+                <MudNumericField @bind-Value="_markup"
+                                 Label="Markup %"
+                                 Min="0"
+                                 HideSpinButtons="true"
+                                 Culture="@Presentation.Culture"
+                                 Format="0.####"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense" />
+            </MudItem>
+        }
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_target"
+                             Label="Target Margin %"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.####"
+                             Max="100"
+                             HelperText="@TargetHint"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <AcademicSearchPicker TItem="TaxRateResponse"
+                                  @bind-Value="_tax"
+                                  Search="@((search, page, size, token) => FindAsync<TaxRateResponse>("rates/tax", search, page, size, token))"
+                                  ItemText="@(item => item.Code)"
+                                  ItemDetail="@(item => item.Name)"
+                                  Label="Tax Code"
+                                  Placeholder="Leave empty until it is decided" />
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

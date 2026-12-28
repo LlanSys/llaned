@@ -1,0 +1,55 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    IsSource="true"
+                    Text="Enter the rate from the source your accountant agreed. A period uses the latest rate on or before its last day."
+                    CanSave="@(_rate > 0 && _asOf is not null)">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_from"
+                       T="string"
+                       Label="From Currency"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.Currencies)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect @bind-Value="_to"
+                       T="string"
+                       Label="To Currency"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var item in BillingChoices.Currencies)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField @bind-Value="_rate"
+                             Label="Rate"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="0.########"
+                             HelperText="@($"1 {_from} in {_to}")"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_asOf"
+                              Label="Rate Date" />
+        </MudItem>
+    </MudGrid>
+</BillingDialogFrame>

@@ -1,0 +1,179 @@
+@page "/control-panel/billing/accounts/{Id:guid}"
+@layout ControlPlaneLayout
+@attribute [Authorize(Policy = PlatformPermissions.ViewBilling)]
+
+<PageTitle>@(_detail?.Account.LegalName ?? "Billing Account") | LlanEd</PageTitle>
+<div class="mb-3">
+    <MudButton Href="/control-panel/billing"
+               Variant="Variant.Text"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Color="Color.Primary"
+               Class="px-0">Back To Billing</MudButton>
+</div>
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Warning"
+              Dense="true"
+              Class="mb-3">@_error</MudAlert>
+}
+@if (_detail is not { } detail)
+{
+    if (_error is null)
+    {
+    <MudProgressLinear Indeterminate="true" />
+}
+
+return;
+}
+<MudPaper Class="poc-panel"
+          Elevation="0">
+    <div class="panel-heading">
+        <h1 class="platform-page-title">@detail.Account.LegalName</h1>
+        @if (CanManage)
+        {
+            <MudButton OnClick="EditAsync"
+                       Color="Color.Primary"
+                       Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Edit"
+                       Size="Size.Small">Edit Details</MudButton>
+        }
+    </div>
+    <MudGrid Spacing="2">
+        @foreach (var(label, value)in Facts(detail.Account))
+        {
+            <MudItem xs="12"
+                     sm="6"
+                     md="3">
+                <MudText Typo="Typo.caption">@label</MudText>
+                <MudText Typo="Typo.body2">@value</MudText>
+            </MudItem>
+        }
+    </MudGrid>
+</MudPaper>
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
+        <h2>Workspaces</h2>
+        @if (CanManage)
+        {
+            <MudButton OnClick="LinkAsync"
+                       Color="Color.Primary"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Size="Size.Small">Add Workspace</MudButton>
+        }
+    </div>
+    <div class="st-table-scroll">
+        <MudTable Items="detail.Workspaces"
+                  RowsPerPage="@Math.Max(1, detail.Workspaces.Count)"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Workspace</MudTh>
+                <MudTh>Customer Reference</MudTh>
+                <MudTh>Paid For From</MudTh>
+                <MudTh>Until</MudTh>
+                @if (CanManage)
+                {
+                    <MudTh Class="table-actions-heading">Actions</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Workspace">@context.Name</MudTd>
+                <MudTd DataLabel="Customer Reference">@(context.CustomerReference ?? "—")</MudTd>
+                <MudTd DataLabel="Paid For From">@Presentation.FormatDate(context.StartsOn)</MudTd>
+                <MudTd DataLabel="Until">@(context.EndsOn is { } day ? Presentation.FormatDate(day) : "—")</MudTd>
+                @if (CanManage)
+                {
+                    <MudTd DataLabel="Actions">
+                        <TableRowActions CanView="false"
+                                         CanEdit="false"
+                                         CanDelete="true"
+                                         OnDelete="@(() => RemoveWorkspaceAsync(context))"
+                                         ExtraActions="EndAction"
+                                         OnExtraAction="@(_ => EndWorkspaceAsync(context))" />
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No workspaces yet, so nothing is charged.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+</MudPaper>
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
+        <h2>Price Plans</h2>
+        @if (CanManage)
+        {
+            <MudButton OnClick="AssignAsync"
+                       Color="Color.Primary"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Size="Size.Small">Assign Plan</MudButton>
+        }
+    </div>
+    <div class="st-table-scroll">
+        <MudTable Items="detail.Plans"
+                  RowsPerPage="@Math.Max(1, detail.Plans.Count)"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Plan</MudTh>
+                <MudTh>Version</MudTh>
+                <MudTh>Starts On</MudTh>
+                <MudTh>Discount %</MudTh>
+                <MudTh>Assigned</MudTh>
+                @if (CanManage)
+                {
+                    <MudTh Class="table-actions-heading">Actions</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Plan">@context.PlanName</MudTd>
+                <MudTd DataLabel="Version">@context.VersionNumber</MudTd>
+                <MudTd DataLabel="Starts On">@Presentation.FormatDate(context.StartsOn)</MudTd>
+                <MudTd DataLabel="Discount %">@Presentation.Number(context.DiscountPercent, "0.####")</MudTd>
+                <MudTd DataLabel="Assigned">@Presentation.Format(context.AssignedAt)</MudTd>
+                @if (CanManage)
+                {
+                    <MudTd DataLabel="Actions">
+                        <TableRowActions CanView="false"
+                                         CanEdit="false"
+                                         CanDelete="true"
+                                         OnDelete="@(() => RemovePlanAsync(context))" />
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No price plan yet.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+</MudPaper>
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
+        <h2>Billing Periods</h2>
+    </div>
+    <BillingPeriodsPanel @ref="_periods"
+                         Account="detail.Account" />
+</MudPaper>
+@if (Session.HasPermission(PlatformPermissions.ViewBilling))
+{
+    <MudPaper Class="poc-panel mt-4"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>History</h2>
+        </div>
+        <BillingHistoryTab @key="_revision"
+                           AccountId="Id" />
+    </MudPaper>
+}

@@ -6,13 +6,17 @@
 
 <PageTitle>Control Panel | LlanEd</PageTitle>
 <section class="dashboard-page">
-    <div class="panel-heading"><h1 class="platform-page-title">Control Panel</h1></div>
+    <div class="panel-heading">
+        <h1 class="platform-page-title">Control Panel</h1>
+    </div>
     <MudText Class="mb-4">Manage customer onboarding, deployment stamps, modules, and platform operations.</MudText>
     <div class="control-panel-grid">
         @foreach (var tile in Tiles.Where(tile => AuthSession.HasPermission(tile.Permission)))
         {
-            <a class="control-panel-tile" href="@tile.Url">
-                <MudIcon Icon="@tile.Icon" Size="Size.Small" />
+            <a class="control-panel-tile"
+               href="@tile.Url">
+                <MudIcon Icon="@tile.Icon"
+                         Size="Size.Small" />
                 <span>@tile.Title</span>
             </a>
         }
@@ -29,6 +33,7 @@
         ("Tenants", "/control-panel/tenants", Icons.Material.Filled.Business, PlatformPermissions.ViewTenants),
         ("Modules", "/control-panel/modules", Icons.Material.Filled.Apps, PlatformPermissions.ViewModules),
         ("KYC Cases", "/control-panel/kyc", Icons.Material.Filled.FactCheck, PlatformPermissions.ViewKyc),
+        ("Billing", "/control-panel/billing", Icons.Material.Filled.ReceiptLong, PlatformPermissions.ViewBilling),
         ("Navigation", "/admin/menus", Icons.Material.Filled.Menu, "menus.view"),
         ("Identity & Access", "/admin/iam", Icons.Material.Filled.Security, "roles.view"),
         ("Access Catalog", "/admin/access-catalog", Icons.Material.Filled.List, "menus.view"),

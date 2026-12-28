@@ -1,0 +1,14 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="@Text"
+                    CanSave="@(DateLabel is null || _date is not null)">
+    @if (DateLabel is not null)
+    {
+        <BillingDateField @bind-Value="_date"
+                          Label="@DateLabel" />
+    }
+</BillingDialogFrame>
