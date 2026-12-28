@@ -50,14 +50,26 @@ internal sealed class BillingWriter(IControlPlaneUnitOfWork work, ICurrentActorP
             await work.CompleteAsync(cancellationToken).ConfigureAwait(false);
             return AppResponses.Success(result);
         }
-        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || IsDuplicate(exception))
+        catch (Exception exception) when (IsConflict(exception))
         {
             return AppResponses.Failure<T>("Someone else changed this at the same time. Reload and try again.");
         }
     }
 
-    internal static bool IsDuplicate(DbUpdateException exception)
+    /// <summary>
+    /// True when someone else's change got there first. PostgreSQL reports that as a duplicate key, or as a deadlock when both
+    /// sides add several rows, and EF Core wraps the deadlock once more because it counts as a passing fault.
+    /// </summary>
+    internal static bool IsConflict(Exception exception)
     {
-        return exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is DbUpdateConcurrencyException or PostgresException { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.DeadlockDetected })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

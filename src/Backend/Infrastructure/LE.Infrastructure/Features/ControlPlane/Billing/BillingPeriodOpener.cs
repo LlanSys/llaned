@@ -2,7 +2,6 @@ using LE.Domain.Features.ControlPlane.Billing;
 using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Domain.Features.ControlPlane.Billing.Enums;
 using LE.Domain.Features.ControlPlane.Contracts;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LE.Infrastructure.Features.ControlPlane.Billing;
@@ -70,7 +69,7 @@ internal sealed class BillingPeriodOpener(IServiceScopeFactory scopes, TimeProvi
             await work.CompleteAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
-        catch (DbUpdateException exception) when (BillingWriter.IsDuplicate(exception))
+        catch (Exception exception) when (BillingWriter.IsConflict(exception))
         {
             // Another host opened it first.
             return false;

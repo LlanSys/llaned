@@ -112,6 +112,23 @@ public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : IA
         Assert.Equal(1, (await GetAsync<BillingPage<UsageCostResponse>>("usage/costs?month=2023-05-01&needsAttention=true")).Total);
     }
 
+    /// <summary>A correction adds two rows, so rivals could each hold a key the other needs. Many rounds make that likely.</summary>
+    [Fact]
+    public async Task RivalCorrectionsGetAClearAnswerAndExactlyOneWins()
+    {
+        var tenant = Guid.CreateVersion7();
+        await factory.RegisterTenantAsync(tenant);
+
+        for (var round = 0; round < 25; round++)
+        {
+            var entry = await CallAsync(tenant, new DateOnly(2022, 3, 10), 4m);
+            var attempts = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+                SendAsync<bool>(HttpMethod.Post, $"usage/costs/{entry}/correct", new CorrectUsageCostRequest(3m, "USD", "race"))));
+
+            Assert.Single(attempts, attempt => attempt.IsSuccess);
+        }
+    }
+
     [Fact]
     public async Task ReversedScriptsAreNotChargedUntilTheyAreReversedAgain()
     {
