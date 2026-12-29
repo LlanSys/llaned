@@ -325,6 +325,10 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         await CreateTablesAsync(sp.GetRequiredService<ReportingDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
         await SeedUsageLedgerAsync(sp.GetRequiredService<ControlPlaneDBContext>());
+
+        // Every test class adds its own staff to the platform workspace, so a full run needs more than its 100 seats.
+        await sp.GetRequiredService<ControlPlaneDBContext>().Tenants.Where(tenant => tenant.Id == Tenant.PlatformTenantId)
+            .ExecuteUpdateAsync(update => update.SetProperty(tenant => tenant.MaxUsers, 10_000));
     }
 
     /// <summary>The model has no triggers, so the ones that protect issued invoices come from their migration.</summary>
