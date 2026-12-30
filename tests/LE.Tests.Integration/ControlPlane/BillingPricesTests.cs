@@ -22,24 +22,8 @@ namespace LE.Tests.Integration.ControlPlane;
 
 /// <summary>Each test prices its own past months, so the usage of other tests never reaches its figures.</summary>
 [Collection("Starter API")]
-public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : IAsyncLifetime
+public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : BillingApiTests(factory)
 {
-    private const string Root = "/api/v1/control-plane/billing/";
-    private static readonly Guid PlatformTenant = Guid.Parse("0194f700-0000-7000-8000-000000000001");
-
-    private HttpClient _staff = null!;
-
-    public async Task InitializeAsync()
-    {
-        _staff = await StaffAsync(PlatformPermissions.All);
-    }
-
-    public Task DisposeAsync()
-    {
-        _staff.Dispose();
-        return Task.CompletedTask;
-    }
-
     [Fact]
     public async Task APartMonthIsPricedFromThePlanTheScriptsAndTheTaxCode()
     {
@@ -72,7 +56,7 @@ public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : IA
         var tax = await TaxAsync(0m, new DateOnly(2023, 1, 1));
         await PlanAsync(account, new DateOnly(2023, 5, 1), new PricePlanAmounts(0m, 0, 0m, null, 100m, 60m, tax), BillingChoices.CostPlus);
         var other = Guid.CreateVersion7();
-        await factory.RegisterTenantAsync(other);
+        await Factory.RegisterTenantAsync(other);
 
         var settled = await CallAsync(tenant, day, 4m);
         await CallAsync(tenant, day, 1m, unknown: true);
@@ -117,7 +101,7 @@ public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : IA
     public async Task RivalCorrectionsGetAClearAnswerAndExactlyOneWins()
     {
         var tenant = Guid.CreateVersion7();
-        await factory.RegisterTenantAsync(tenant);
+        await Factory.RegisterTenantAsync(tenant);
 
         for (var round = 0; round < 25; round++)
         {
@@ -208,11 +192,11 @@ public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : IA
     {
         var (account, _) = await ClientAsync("KES", new DateOnly(2026, 1, 1));
         await PlanAsync(account, new DateOnly(2026, 1, 20), new PricePlanAmounts(1m, 0, 0m, null, null, null, null));
-        var opener = factory.Services.GetRequiredService<BillingPeriodOpener>();
+        var opener = Factory.Services.GetRequiredService<BillingPeriodOpener>();
         var today = BillingCalendar.DayOf(DateTimeOffset.UtcNow);
         var expected = ((today.Year - 2026) * 12) + today.Month;
 
-        await using (var scope = factory.Services.CreateAsyncScope())
+        await using (var scope = Factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>().BillingPeriods.Where(period => period.BillingAccountId == account).ExecuteDeleteAsync();
         }
@@ -318,125 +302,5 @@ public sealed class BillingPricesTests(LlanEdWebApplicationFactory factory) : IA
 
         using var workspaceAdmin = await StaffAsync(PlatformPermissions.All, isStaff: false);
         Assert.Equal(HttpStatusCode.Forbidden, (await workspaceAdmin.GetAsync(Root + "accounts")).StatusCode);
-    }
-
-    private async Task<HttpClient> StaffAsync(IEnumerable<string> permissions, bool isStaff = true)
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-        var name = $"billing-{Guid.CreateVersion7()}";
-        var actor = AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, PlatformTenant, name, $"{name}@example.test", "test-actor");
-        actor.IsActive = true;
-        actor.EmailConfirmed = true;
-        actor.TwoFactorEnabled = true;
-        Assert.True((await users.CreateAsync(actor)).Succeeded);
-        Assert.True((await users.AddClaimsAsync(actor, permissions.Select(key => new Claim("permission", key)).Append(new Claim("platform_staff", isStaff ? "true" : "false")))).Succeeded);
-
-        var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthenticationScheme);
-        client.DefaultRequestHeaders.Add("X-Test-UserId", actor.Id);
-        client.DefaultRequestHeaders.Add("X-Test-TenantId", PlatformTenant.ToString());
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", string.Join(',', permissions));
-        client.DefaultRequestHeaders.Add("X-Test-PlatformStaff", isStaff ? "true" : "false");
-        return client;
-    }
-
-    private async Task<(Guid Account, Guid Tenant)> ClientAsync(string currency, DateOnly from)
-    {
-        var tenant = Guid.CreateVersion7();
-        await factory.RegisterTenantAsync(tenant);
-        var account = await AccountAsync(currency, BillingChoices.Month);
-        await PostAsync<Guid>($"accounts/{account}/workspaces", new LinkBillingWorkspaceRequest(tenant, from, "new client"));
-        return (account, tenant);
-    }
-
-    private Task<Guid> AccountAsync(string currency, string periodKind)
-    {
-        return PostAsync<Guid>("accounts", new SaveBillingAccountRequest($"Client {Guid.CreateVersion7():N}", null, ["accounts@example.test"], currency, periodKind, 30, false, null, "new client"));
-    }
-
-    private async Task<string> TaxAsync(decimal percent, DateOnly from)
-    {
-        var code = $"T{Guid.CreateVersion7():N}"[..20];
-        await PostAsync<Guid>("rates/tax", new AddTaxRateRequest(code, "Test tax", percent, from, "test"));
-        return code;
-    }
-
-    private async Task<(Guid Id, string Name)> PlanAsync(Guid account, DateOnly from, PricePlanAmounts amounts, string model = BillingChoices.PerScript, decimal discount = 0m)
-    {
-        var name = $"Plan {Guid.CreateVersion7():N}";
-        var payer = (await GetAsync<BillingAccountDetailResponse>($"accounts/{account}")).Account;
-        var id = await PostAsync<Guid>("plans", new CreatePricePlanRequest(name, payer.Currency, payer.PeriodKind, model, amounts, "new plan"));
-        await PostAsync<Guid>($"accounts/{account}/plans", new AssignAccountPlanRequest(id, from, discount, "agreed"));
-        return (id, name);
-    }
-
-    private async Task<InvoiceCalculationResponse> CalculateAsync(Guid account, DateOnly start)
-    {
-        var periods = await GetAsync<BillingPage<BillingPeriodResponse>>($"accounts/{account}/periods?pageSize=100");
-        return await GetAsync<InvoiceCalculationResponse>($"accounts/{account}/periods/{periods.Items.Single(period => period.StartsOn == start).Id}/calculation");
-    }
-
-    private async Task<Guid> ScriptAsync(Guid tenant, DateTimeOffset at, bool historical = false)
-    {
-        var script = Guid.CreateVersion7();
-        await AddAsync(new BillableUnitEntry { TenantId = tenant, Unit = UsageUnits.ScriptGraded, SourceId = script, OccurredAt = at, RecordedAt = at, IsHistorical = historical });
-        return script;
-    }
-
-    private async Task<Guid> CallAsync(Guid tenant, DateOnly day, decimal cost, bool unknown = false)
-    {
-        var at = BillingCalendar.StartOf(day);
-        var price = new ProviderPrice { Provider = "AwsTextract", Model = "test", Unit = UsageUnits.Page, InputPrice = cost, PerQuantity = 1, Currency = "USD" };
-        var entry = UsageCostEntry.Start(tenant, "test", Guid.CreateVersion7(), $"test:{Guid.CreateVersion7()}", "AwsTextract", "test", UsageUnits.Page, 1, 0, price, at);
-
-        if (unknown)
-        {
-            entry.MarkUnknown(at);
-        }
-        else
-        {
-            entry.Settle(1, 0, null, at);
-        }
-
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
-        db.UsageCostEntries.Add(entry);
-        // The price was only needed for the arithmetic; the row does not exist.
-        db.Entry(entry).Property(item => item.ProviderPriceId).CurrentValue = null;
-        await db.SaveChangesAsync();
-        return entry.Id;
-    }
-
-    private async Task AddAsync<T>(T entity)
-        where T : class
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
-        db.Add(entity);
-        await db.SaveChangesAsync();
-    }
-
-    private async Task<T> GetAsync<T>(string path)
-    {
-        var response = await SendAsync<T>(HttpMethod.Get, path, null);
-        Assert.True(response.IsSuccess, $"{path}: {response.Message}");
-        return response.Data!;
-    }
-
-    private async Task<T> PostAsync<T>(string path, object body)
-    {
-        var response = await SendAsync<T>(HttpMethod.Post, path, body);
-        Assert.True(response.IsSuccess, $"{path}: {response.Message}");
-        return response.Data!;
-    }
-
-    private async Task<AppResponse<T>> SendAsync<T>(HttpMethod method, string path, object? body)
-    {
-        using var request = new HttpRequestMessage(method, Root + path) { Content = body is null ? null : JsonContent.Create(body) };
-        using var response = await _staff.SendAsync(request);
-        var text = await response.Content.ReadAsStringAsync();
-        Assert.True((int)response.StatusCode < 500, $"{path}: {(int)response.StatusCode} {text}");
-        return JsonSerializer.Deserialize<AppResponse<T>>(text, JsonSerializerOptions.Web)!;
     }
 }

@@ -25,6 +25,11 @@
                              Variant="Variant.Text"
                              Size="Size.Small"
                              Color="@BillingText.StateColor(context.State)">@context.State</MudChip>
+                    @if (context.WaitsForStaff)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">Not invoiced until staff create it</MudText>
+                    }
                 </MudTd>
                 <MudTd DataLabel="Actions">
                     <TableRowActions CanView="true"
@@ -32,7 +37,9 @@
                                      CanEdit="@(CanEditTerms && context.State == "Open")"
                                      OnEdit="@(() => EditAsync(context))"
                                      CanDelete="@(CanEditTerms && context.State == "Open")"
-                                     OnDelete="@(() => RemoveAsync(context))" />
+                                     OnDelete="@(() => RemoveAsync(context))"
+                                     ExtraActions="@(CanIssue && context.CanInvoice ? InvoiceAction : [])"
+                                     OnExtraAction="@(_ => InvoiceAsync(context))" />
                 </MudTd>
             </RowTemplate>
             <NoRecordsContent>

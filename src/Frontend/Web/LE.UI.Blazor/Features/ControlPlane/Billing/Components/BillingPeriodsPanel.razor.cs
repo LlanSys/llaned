@@ -9,6 +9,8 @@ namespace LE.UI.Blazor.Features.ControlPlane.Billing.Components;
 /// <summary>An account's billing periods, and what each would be charged. Terms are entered here.</summary>
 public partial class BillingPeriodsPanel
 {
+    private static readonly string[] InvoiceAction = ["Create Draft Invoice"];
+
     [Parameter]
     [EditorRequired]
     public BillingAccountResponse Account { get; set; } = default!;
@@ -20,6 +22,13 @@ public partial class BillingPeriodsPanel
     private bool IsTermly => string.Equals(Account.PeriodKind, BillingChoices.Term, StringComparison.Ordinal);
 
     private bool CanEditTerms => CanManage && IsTermly;
+
+    /// <summary>A period that got an invoice, for the page to show it.</summary>
+    [Parameter]
+    public EventCallback OnInvoiced
+    {
+        get; set;
+    }
 
     /// <summary>For the page, after a plan or contract date changed which periods exist.</summary>
     public async Task RefreshAsync()
@@ -35,6 +44,15 @@ public partial class BillingPeriodsPanel
             { dialog => dialog.AccountId, Account.Id },
             { dialog => dialog.PeriodId, period.Id }
         }, MaxWidth.Medium);
+    }
+
+    private async Task InvoiceAsync(BillingPeriodResponse period)
+    {
+        if (await ConfirmAsync("Create Draft Invoice", $"Calculate {Presentation.FormatDate(period.StartsOn)} to {Presentation.FormatDate(period.EndsOn)} and save it as a draft? Nothing is sent until the draft is approved.",
+            $"invoices/for-period/{period.Id}"))
+        {
+            await OnInvoiced.InvokeAsync();
+        }
     }
 
     private Task EditAsync(BillingPeriodResponse? term)

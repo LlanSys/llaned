@@ -11,6 +11,16 @@ public static class BillingChoices
     public const string Shared = "Shared";
     public const string ProviderBill = "ProviderBill";
 
+    public const string Invoice = "Invoice";
+    public const string CreditNote = "CreditNote";
+    public const string Draft = "Draft";
+    public const string Approved = "Approved";
+    public const string Discarded = "Discarded";
+    public const string Issued = "Issued";
+    public const string Credited = "Credited";
+
+    public static IReadOnlyList<string> InvoiceStates { get; } = [Draft, Approved, Issued, Credited, Discarded];
+
     public static IReadOnlyList<string> Currencies { get; } = ["KES", "USD"];
 
     public static IReadOnlyList<string> PeriodKinds { get; } = [Month, Term, Year];

@@ -30,6 +30,14 @@ internal sealed class BillingWriter(IControlPlaneUnitOfWork work, ICurrentActorP
         BillingAccount? account = null,
         bool showsCosts = false)
     {
+        return await TrySaveAsync(summary, reason, cancellationToken, account, showsCosts).ConfigureAwait(false)
+            ? AppResponses.Success(result)
+            : AppResponses.Failure<T>("Someone else changed this at the same time. Reload and try again.");
+    }
+
+    /// <summary>As <see cref="SaveAsync"/>, but false when someone else's change got there first, for callers that start again.</summary>
+    public async Task<bool> TrySaveAsync(string summary, string reason, CancellationToken cancellationToken, BillingAccount? account = null, bool showsCosts = false)
+    {
         account?.UpdatedAt = Now;
         var user = await users.FindByIdAsync(actor.ActorId).ConfigureAwait(false);
         var name = $"{user?.FirstName} {user?.LastName}".Trim();
@@ -42,17 +50,17 @@ internal sealed class BillingWriter(IControlPlaneUnitOfWork work, ICurrentActorP
             ShowsCosts = showsCosts,
             ChangedAt = Now,
             ChangedBy = actor.ActorId,
-            ChangedByName = name.Length > 0 ? name : "Platform staff"
+            ChangedByName = name.Length > 0 ? name : string.Equals(actor.ActorId, ICurrentActorProvider.SystemActor, StringComparison.Ordinal) ? "LlanEd" : "Platform staff"
         }, cancellationToken).ConfigureAwait(false);
 
         try
         {
             await work.CompleteAsync(cancellationToken).ConfigureAwait(false);
-            return AppResponses.Success(result);
+            return true;
         }
         catch (Exception exception) when (IsConflict(exception))
         {
-            return AppResponses.Failure<T>("Someone else changed this at the same time. Reload and try again.");
+            return false;
         }
     }
 

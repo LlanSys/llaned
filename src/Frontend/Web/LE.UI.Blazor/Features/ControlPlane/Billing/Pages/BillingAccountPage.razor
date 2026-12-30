@@ -164,7 +164,16 @@ return;
         <h2>Billing Periods</h2>
     </div>
     <BillingPeriodsPanel @ref="_periods"
-                         Account="detail.Account" />
+                         Account="detail.Account"
+                         OnInvoiced="@(() => _revision++)" />
+</MudPaper>
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
+        <h2>Invoices</h2>
+    </div>
+    <InvoicesTab @key="@($"invoices-{_revision}")"
+                 AccountId="Id" />
 </MudPaper>
 @if (Session.HasPermission(PlatformPermissions.ViewBilling))
 {

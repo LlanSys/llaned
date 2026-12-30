@@ -29,6 +29,10 @@ public class ControlPlaneUnitOfWork : IControlPlaneUnitOfWork
     public IRepository<ExchangeRate> ExchangeRates => new Repository<ExchangeRate>(_context);
     public IRepository<TaxRate> TaxRates => new Repository<TaxRate>(_context);
     public IRepository<MonthlyCost> MonthlyCosts => new Repository<MonthlyCost>(_context);
+    public IRepository<Invoice> Invoices => new Repository<Invoice>(_context);
+    public IRepository<InvoiceFile> InvoiceFiles => new Repository<InvoiceFile>(_context);
+    public IRepository<InvoiceCounter> InvoiceCounters => new Repository<InvoiceCounter>(_context);
+    public IRepository<InvoiceDelivery> InvoiceDeliveries => new Repository<InvoiceDelivery>(_context);
     public IRepository<BillingChange> BillingChanges => new Repository<BillingChange>(_context);
     public IRepository<ProviderPrice> ProviderPrices => new Repository<ProviderPrice>(_context);
     public IRepository<UsageCostEntry> UsageCostEntries => new Repository<UsageCostEntry>(_context);

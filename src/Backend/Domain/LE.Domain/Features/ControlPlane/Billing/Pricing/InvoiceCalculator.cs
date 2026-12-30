@@ -50,6 +50,8 @@ public static class InvoiceCalculator
             lines.Add(Line(InvoiceLineKind.Discount, input.DiscountPercent, 0m, -before * input.DiscountPercent / 100m));
         }
 
+        lines.AddRange((input.Adjustments ?? []).Select(amount => Line(InvoiceLineKind.Adjustment, 1, amount, amount)));
+
         if (input.TaxPercent is { } tax)
         {
             var net = lines.Sum(line => line.Amount);

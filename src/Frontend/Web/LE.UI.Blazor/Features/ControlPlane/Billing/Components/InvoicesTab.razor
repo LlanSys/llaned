@@ -1,0 +1,89 @@
+@inherits BillingListBase<InvoiceResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="@(AccountId is null ? "Search By Number Or Client" : "Search By Number")"
+                    Search="@Search"
+                    SearchChanged="SearchAsync">
+        <MudSelect T="string"
+                   Value="_state"
+                   ValueChanged="ChangeStateAsync"
+                   Label="Status"
+                   Clearable="true"
+                   Variant="Variant.Outlined"
+                   Margin="Margin.Dense"
+                   Style="max-width: 200px">
+            @foreach (var state in BillingChoices.InvoiceStates)
+            {
+                <MudSelectItem T="string"
+                               Value="state">@state</MudSelectItem>
+            }
+        </MudSelect>
+    </BillingToolbar>
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Number</MudTh>
+                @if (AccountId is null)
+                {
+                    <MudTh>Client</MudTh>
+                }
+                <MudTh>Period</MudTh>
+                <MudTh>Total</MudTh>
+                <MudTh>Due</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh Class="table-actions-heading">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Number">
+                    <MudLink Href="@Address(context)">@(context.Number ?? "Not Issued")</MudLink>
+                    @if (context.Kind == BillingChoices.CreditNote)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">Credit Note</MudText>
+                    }
+                </MudTd>
+                @if (AccountId is null)
+                {
+                    <MudTd DataLabel="Client">@context.ClientName</MudTd>
+                }
+                <MudTd DataLabel="Period">@Presentation.FormatDate(context.StartsOn) to @Presentation.FormatDate(context.EndsOn)</MudTd>
+                <MudTd DataLabel="Total">@context.Currency @Presentation.Number(context.Total)</MudTd>
+                <MudTd DataLabel="Due">@(context.DueOn is { } due ? Presentation.FormatDate(due) : "—")</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Size="Size.Small"
+                             Color="@BillingText.StateColor(context.State)">@context.State</MudChip>
+                    @if (context.NeedsCheck)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">Check before approving</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Email">@(context.EmailState is { } email ? BillingText.EmailState(email) : "—")</MudTd>
+                <MudTd DataLabel="Actions">
+                    <TableRowActions CanDelete="false"
+                                     CanView="true"
+                                     OnView="@(() => Navigation.NavigateTo(Address(context)))"
+                                     CanEdit="false" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No invoices match. A draft is made two days after a billing period ends.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

@@ -32,8 +32,10 @@ using LE.SharedKernel.Features.ControlPlane.Tenants;
 using LE.Application.Features.Shared.WorkTasks;
 using LE.Infrastructure.Features.Shared.WorkTasks;
 using LE.Application.Features.ControlPlane.Billing;
+using LE.Application.Features.ControlPlane.Billing.Contracts;
 using LE.Application.Features.ControlPlane.Kyc.Contracts;
 using LE.Infrastructure.Features.ControlPlane.Billing;
+using LE.Infrastructure.Features.ControlPlane.Billing.Invoices;
 using LE.Application.Features.ControlPlane.Kyc.Validators;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Infrastructure.Features.ControlPlane.Kyc.Storage;
@@ -183,10 +185,23 @@ public static class DependencyInjection
         services.AddOptions<BillingSettings>()
             .Bind(configuration.GetSection(BillingSettings.SectionName))
             .ValidateDataAnnotations()
+            .Validate<IHostEnvironment>((settings, environment) => string.Equals(settings.TaxProvider, BillingSettings.ManualTax, StringComparison.OrdinalIgnoreCase)
+                || (environment.IsDevelopment() && string.Equals(settings.TaxProvider, BillingSettings.NoTax, StringComparison.OrdinalIgnoreCase)),
+                "Billing:TaxProvider must be Manual. None is for Development only, because it registers no tax invoice.")
             .ValidateOnStart();
 
         services.AddScoped<BillingWriter>();
         services.AddSingleton<BillingPeriodOpener>();
+        services.AddScoped<InvoiceDrafter>();
+        services.AddSingleton<ITaxInvoiceProvider>(provider =>
+            string.Equals(provider.GetRequiredService<IOptions<BillingSettings>>().Value.TaxProvider, BillingSettings.NoTax, StringComparison.OrdinalIgnoreCase)
+                ? new NoTaxInvoiceProvider()
+                : new ManualTaxInvoiceProvider());
+
+        services.AddSingleton<InvoiceIssuer>();
+        services.AddSingleton<InvoiceRun>();
+        services.AddSingleton<InvoiceMailer>();
+        services.AddHostedService<InvoiceWorker>();
         services.AddScoped<IWorkTaskService, WorkTaskService>();
         services.AddScoped<WorkTaskSourceQuery>();
         services.AddScoped<TaskAssigneeEligibility>();

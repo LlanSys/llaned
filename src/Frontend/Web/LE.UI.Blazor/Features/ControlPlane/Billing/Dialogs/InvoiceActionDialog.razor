@@ -1,0 +1,21 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    @bind-Reason="Reason"
+                    AsksReason="AsksReason"
+                    SaveText="@SaveText"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="@Text"
+                    CanSave="@(!AsksReference || !string.IsNullOrWhiteSpace(_reference))">
+    @if (AsksReference)
+    {
+        <MudTextField @bind-Value="_reference"
+                      Immediate="true"
+                      Label="eTIMS Or Accounting Reference"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      MaxLength="100"
+                      Required="true" />
+    }
+</BillingDialogFrame>

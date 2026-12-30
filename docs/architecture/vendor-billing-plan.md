@@ -1,7 +1,7 @@
 # Plan: Vendor Billing And Automatic Suspension
 
 Status: **approved** (2026-12-25). Pull requests 1 (Payments module off), 2 (usage
-ledger) and 3 (prices and calculation) are built; the rest is not.
+ledger), 3 (prices and calculation) and 4 (invoices) are built; the rest is not.
 
 ## Context
 
@@ -189,22 +189,23 @@ And Margins holds the margin report, monthly costs, paid calls and provider pric
 - The plan in force on a period's first day prices the whole period. A client that joins part-way through uses its first plan.
   Any later plan that starts during a period applies from the next one.
 - Joining or leaving part-way reduces the base fee only. The included scripts and the minimum charge are not reduced.
-- Nothing closes a period yet, so every period is `Open` and its charge is a preview. Ending a contract removes the open months
-  or years after it. Changes that touch a closing or closed
-  period are already refused.
+- A period is `Open` until it has a draft, then `Closing`, and `Closed` once its invoice is issued. Changes to workspaces, plans
+  or dates that touch a closing or closed period are refused. Ending a contract removes the open months or years after it.
 
 **Prices**
 
 - A plan version is published when it is saved and never changes. Clients stay on their version until staff assign another.
 - An account and its plan share a currency and a kind of period. Both are fixed once the account has a plan.
 - A period uses the latest exchange rate and tax rate dated on or before its last day, or today while it is running. Rates are
-  fixed on the invoice in pull request 4.
+  fixed on the invoice.
 - Anything missing (plan, tax code, tax rate, exchange rate) is listed as a problem on the preview. It is never treated as zero.
 
 **Corrections**
 
 - Correcting a cost adds a reversal and the right cost, both dated when the call was made, so they stay in its period. Entering
   the real cost of an `Unknown` call settles it.
+- A correction in an invoiced period is charged or given back on the client's next invoice. It is refused once the period ended
+  more than 366 days ago.
 - Reversing a script stops it being charged; reversing it again charges it. Each entry is corrected at most once.
 - Rates, prices and monthly costs are never edited. A later entry for the same day or month replaces an earlier one, which stays
   readable. A provider price needs a new start date.
@@ -221,6 +222,8 @@ And Margins holds the margin report, monthly costs, paid calls and provider pric
 **Permissions:** `manage_billing_prices` also covers accounts, workspaces, terms and corrections. Only someone who holds a
 permission can grant it, so the migration gives the three new ones to staff who already manage platform staff. The last three
 permissions in the [Access](#access) table arrive with the pull requests that use them.
+
+The margin report calculates from the ledger, not from invoices, so it can differ from an invoice until late usage is charged.
 
 ## Pull request 4: invoices
 
@@ -262,6 +265,41 @@ Tax rates and codes are data with start dates, not constants. Issuing goes throu
 KRA offers system-to-system connection to eTIMS through OSCU or VSCU, and requires certification before integrating
 ([KRA](https://www.kra.go.ke/business/etims-electronic-tax-invoice-management-system/learn-about-etims/etims-system-to-system-integration)).
 `Manual` therefore comes first, so certification does not hold up billing.
+
+### As built
+
+**Screens:** Control Panel > Billing > Invoices lists every invoice and credit note; an account's page lists its own. An invoice's
+page shows its lines, what to check, its emails, and the actions open to staff with `control_plane.issue_invoices`.
+
+**Drafts**
+
+- `InvoiceWorker` makes the draft after two full days. Staff can make it as soon as the period has ended.
+- A draft can be calculated again. Approving it needs the version that was read, and is refused while something is missing (plan,
+  tax rate, exchange rate) or the total is below zero.
+- Discarding or crediting an invoice reopens its period, which then waits for staff: the worker does not invoice it again.
+- Late usage: every invoice of the last 366 days is calculated again at its own exchange rate. The difference is one adjustment
+  line on the next draft, taxed, without a discount or minimum. It is charged once, also when that period is credited and
+  invoiced again.
+- Usage that arrives after a client's last invoice is not billed by anything. Staff must invoice it outside LlanEd.
+
+**Issuing**
+
+- The number, PDF, emails to send and history are saved together with the `InvoiceCounters` row. When two hosts take the same
+  number, one starts again, so there are no gaps. Numbers look like `INV-000001` and `CN-000001`.
+- The PDF and its SHA-256 checksum are in the database, so they are saved, backed up and restored with the invoice.
+- Database triggers refuse to change or delete an issued invoice, its lines or its PDF, whatever the code does. Only its state
+  may move.
+- A credit note takes back the whole invoice. Part payments, and credit for a balance, come with pull request 5.
+- `None` marks the PDF as a test document, and the API refuses to start with it outside Development.
+- With `Manual`, an approved invoice waits until staff enter the reference, also for a client with automatic sending.
+- Nothing is issued until the seller's name and address are set (`Billing:Seller`).
+
+**Email**
+
+- One saved job per billing address. It is tried 7 times over about 33 hours, then shows as `Failed`; staff can send it again.
+- A host that stops between sending and saving causes that one email to be sent twice. The invoice is never duplicated.
+
+**Automatic sending** also holds a client's first invoice, and one with nothing to pay.
 
 ## Pull request 5: payments received
 
@@ -377,7 +415,7 @@ Before the first real invoice, compare one month of the ledger with the actual A
 
 ## Questions for the accountant
 
-These do not hold up pull requests 1 to 3. They must be answered before pull request 4 issues a real invoice.
+These do not hold up the build. They must be answered before the first real invoice is issued.
 
 1. Is LlanSys registered for VAT, and which rate applies to LlanEd for universities in Kenya and abroad?
 2. Must every invoice go through eTIMS, and is entering it manually acceptable at our volume?

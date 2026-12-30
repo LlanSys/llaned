@@ -11,26 +11,29 @@
                 <MudText Typo="Typo.body2">@Text</MudText>
             }
             @ChildContent
-            <MudTextField T="string"
-                          Value="Reason"
-                          ValueChanged="ReasonChanged"
-                          Immediate="true"
-                          Label="@ReasonLabel"
-                          Variant="Variant.Outlined"
-                          Margin="Margin.Dense"
-                          Lines="2"
-                          MaxLength="@(IsSource ? 300 : 500)"
-                          Required="true" />
+            @if (AsksReason)
+            {
+                <MudTextField T="string"
+                              Value="Reason"
+                              ValueChanged="ReasonChanged"
+                              Immediate="true"
+                              Label="@ReasonLabel"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Lines="2"
+                              MaxLength="@(IsSource ? 300 : 500)"
+                              Required="true" />
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
         <CancelButton OnClick="OnCancel"
                       Disabled="Saving" />
         <MudButton OnClick="OnSave"
-                   Disabled="@(Saving || !CanSave || string.IsNullOrWhiteSpace(Reason))"
+                   Disabled="@(Saving || !CanSave || (AsksReason && string.IsNullOrWhiteSpace(Reason)))"
                    Color="Color.Success"
                    Variant="Variant.Filled"
                    StartIcon="@Icons.Material.Filled.Save"
-                   Size="Size.Small">@(Saving ? "Saving..." : "Save")</MudButton>
+                   Size="Size.Small">@(Saving ? "Saving..." : SaveText)</MudButton>
     </DialogActions>
 </MudDialog>

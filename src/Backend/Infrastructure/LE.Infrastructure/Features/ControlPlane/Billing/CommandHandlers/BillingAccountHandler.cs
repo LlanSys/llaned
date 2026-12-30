@@ -340,12 +340,20 @@ internal sealed class BillingAccountHandler(IControlPlaneUnitOfWork work, Billin
             return AppResponses.Failure<bool>(Invoiced);
         }
 
+        if (await work.Invoices.AnyAsync(invoice => invoice.BillingPeriodId == term.Id, cancellationToken).ConfigureAwait(false))
+        {
+            return AppResponses.Failure<bool>("This term had an invoice, so it stays on record.");
+        }
+
         await work.BillingPeriods.DeleteAsync(term.Id, cancellationToken).ConfigureAwait(false);
         return await writer.SaveAsync(true, $"Removed the term {BillingBook.Day(term.StartsOn)} to {BillingBook.Day(term.EndsOn)}.", command.Request.Reason,
             cancellationToken, account).ConfigureAwait(false);
     }
 
-    /// <summary>Removes the open periods that start after a day. Terms stay, because staff entered them.</summary>
+    /// <summary>
+    /// Removes the open periods that start after a day. Terms stay, because staff entered them, and so do periods that had an
+    /// invoice, because it names them.
+    /// </summary>
     private async Task DropOpenPeriodsAsync(BillingAccount account, DateOnly after, CancellationToken cancellationToken)
     {
         if (account.PeriodKind == BillingPeriodKind.Term)
@@ -353,8 +361,11 @@ internal sealed class BillingAccountHandler(IControlPlaneUnitOfWork work, Billin
             return;
         }
 
+        var invoiced = await work.Invoices.ListAsync(query => query.Where(invoice => invoice.BillingAccountId == account.Id).Select(invoice => invoice.BillingPeriodId).Distinct(),
+            cancellationToken).ConfigureAwait(false);
+
         var ids = await work.BillingPeriods.ListAsync(query => query
-            .Where(period => period.BillingAccountId == account.Id && period.State == BillingPeriodState.Open && period.StartsOn > after)
+            .Where(period => period.BillingAccountId == account.Id && period.State == BillingPeriodState.Open && period.StartsOn > after && !invoiced.Contains(period.Id))
             .Select(period => period.Id), cancellationToken).ConfigureAwait(false);
 
         foreach (var id in ids)

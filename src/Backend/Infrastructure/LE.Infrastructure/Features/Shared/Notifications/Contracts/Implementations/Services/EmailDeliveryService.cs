@@ -98,10 +98,17 @@ internal sealed class EmailDeliveryService(
         message.From.Add(new MailboxAddress(_settings.DisplayName, fromAddress.Address));
         message.To.Add(toAddress);
         message.Subject = request.Subject ?? string.Empty;
-        message.Body = new BodyBuilder
+        var body = new BodyBuilder
         {
             HtmlBody = request.Body ?? string.Empty
-        }.ToMessageBody();
+        };
+
+        foreach (var attachment in request.Attachments)
+        {
+            body.Attachments.Add(attachment.FileName, attachment.Content, MimeKit.ContentType.Parse(attachment.ContentType));
+        }
+
+        message.Body = body.ToMessageBody();
 
         using var smtpClient = new SmtpClient();
         await smtpClient.ConnectAsync(
@@ -143,9 +150,9 @@ internal sealed class EmailDeliveryService(
         httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _settings.SendGrid.ApiKey);
 
-        var payload = new
+        var payload = new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            personalizations = new[]
+            ["personalizations"] = new[]
             {
                 new
                 {
@@ -153,12 +160,19 @@ internal sealed class EmailDeliveryService(
                     subject = request.Subject ?? string.Empty
                 }
             },
-            from = new { email = fromAddress.Address, name = _settings.DisplayName },
-            content = new[]
+            ["from"] = new { email = fromAddress.Address, name = _settings.DisplayName },
+            ["content"] = new[]
             {
                 new { type = "text/html", value = request.Body ?? string.Empty }
             }
         };
+
+        // SendGrid refuses an empty list.
+        if (request.Attachments.Count > 0)
+        {
+            payload["attachments"] = request.Attachments
+                .Select(attachment => new { content = Convert.ToBase64String(attachment.Content), type = attachment.ContentType, filename = attachment.FileName, disposition = "attachment" });
+        }
 
         using var response = await httpClient
             .PostAsJsonAsync(string.Empty, payload, cancellationToken)
@@ -202,9 +216,10 @@ internal sealed class EmailDeliveryService(
         }
 
         var emailClient = serviceProvider.GetService<EmailClient>();
+
         if (emailClient == null)
         {
-             return AppResponses.Failure<SendEmailResponse>("EmailClient is not registered.");
+            return AppResponses.Failure<SendEmailResponse>("EmailClient is not registered.");
         }
 
         var emailMessage = new EmailMessage(
@@ -214,6 +229,11 @@ internal sealed class EmailDeliveryService(
                 Html = request.Body ?? string.Empty
             },
             recipients: new EmailRecipients(new List<EmailAddress> { new EmailAddress(toAddress.Address, toAddress.Name) }));
+
+        foreach (var attachment in request.Attachments)
+        {
+            emailMessage.Attachments.Add(new Azure.Communication.Email.EmailAttachment(attachment.FileName, attachment.ContentType, BinaryData.FromBytes(attachment.Content)));
+        }
 
         try
         {
@@ -255,7 +275,8 @@ internal sealed class EmailDeliveryService(
             from = $"{_settings.DisplayName} <{fromAddress.Address}>",
             to = new[] { toAddress.Address },
             subject = request.Subject ?? string.Empty,
-            html = request.Body ?? string.Empty
+            html = request.Body ?? string.Empty,
+            attachments = request.Attachments.Select(attachment => new { filename = attachment.FileName, content = Convert.ToBase64String(attachment.Content), content_type = attachment.ContentType })
         };
 
         using var response = await httpClient
@@ -283,12 +304,14 @@ internal sealed class EmailDeliveryService(
 
     private sealed record ResendResponse(string Id);
 
-    private SendEmailResponse CreateResponse(string messageId, SendEmailRequest request) =>
-        new(
+    private SendEmailResponse CreateResponse(string messageId, SendEmailRequest request)
+    {
+        return new(
             messageId,
             timeProvider.GetUtcNow(),
             request.To ?? string.Empty,
             request.Subject ?? string.Empty);
+    }
 
     private static EmailProvider GetEmailProvider(EmailSettings settings)
     {
