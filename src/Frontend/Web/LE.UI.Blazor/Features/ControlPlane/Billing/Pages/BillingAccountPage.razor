@@ -53,6 +53,22 @@ return;
 <MudPaper Class="poc-panel mt-4"
           Elevation="0">
     <div class="panel-heading">
+        <h2>Balance</h2>
+        @if (Session.HasPermission(PlatformPermissions.RecordPayments))
+        {
+            <MudButton OnClick="SendStatementAsync"
+                       Color="Color.Primary"
+                       Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Email"
+                       Size="Size.Small">Send Statement</MudButton>
+        }
+    </div>
+    <BalancePanel @key="@($"balance-{_revision}")"
+                  AccountId="Id" />
+</MudPaper>
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
         <h2>Workspaces</h2>
         @if (CanManage)
         {
@@ -174,6 +190,15 @@ return;
     </div>
     <InvoicesTab @key="@($"invoices-{_revision}")"
                  AccountId="Id" />
+</MudPaper>
+<MudPaper Class="poc-panel mt-4"
+          Elevation="0">
+    <div class="panel-heading">
+        <h2>Payments</h2>
+    </div>
+    <PaymentsTab @key="@($"payments-{Id}")"
+                 AccountId="Id"
+                 OnChanged="@(() => _revision++)" />
 </MudPaper>
 @if (Session.HasPermission(PlatformPermissions.ViewBilling))
 {

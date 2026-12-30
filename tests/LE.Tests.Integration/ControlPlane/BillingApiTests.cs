@@ -94,6 +94,39 @@ public abstract class BillingApiTests(LlanEdWebApplicationFactory factory) : IAs
         return (id, name);
     }
 
+    /// <summary>A client on a plan with 16% tax.</summary>
+    protected async Task<(Guid Account, Guid Tenant)> PricedClientAsync(PricePlanAmounts amounts, DateOnly from, string model = BillingChoices.PerScript, decimal discount = 0m)
+    {
+        var client = await ClientAsync("KES", from);
+        var tax = await TaxAsync(16m, new DateOnly(2026, 1, 1));
+        await PlanAsync(client.Account, from, amounts with
+        {
+            TaxCode = tax
+        }, model, discount);
+
+        return client;
+    }
+
+    protected async Task<BillingPeriodResponse> PeriodAsync(Guid account, DateOnly start)
+    {
+        return (await GetAsync<BillingPage<BillingPeriodResponse>>($"accounts/{account}/periods?pageSize=100")).Items.Single(period => period.StartsOn == start);
+    }
+
+    protected async Task<InvoiceDetailResponse> DraftAsync(Guid account, DateOnly start)
+    {
+        return await InvoiceAsync(await PostAsync<Guid>($"invoices/for-period/{(await PeriodAsync(account, start)).Id}", new BillingReasonRequest("test")));
+    }
+
+    protected Task<InvoiceDetailResponse> InvoiceAsync(Guid id)
+    {
+        return GetAsync<InvoiceDetailResponse>($"invoices/{id}");
+    }
+
+    protected Task<string> ApproveAsync(InvoiceDetailResponse draft)
+    {
+        return PostAsync<string>($"invoices/{draft.Invoice.Id}/approve", new ApproveInvoiceRequest(draft.Version));
+    }
+
     protected async Task<InvoiceCalculationResponse> CalculateAsync(Guid account, DateOnly start)
     {
         var periods = await GetAsync<BillingPage<BillingPeriodResponse>>($"accounts/{account}/periods?pageSize=100");

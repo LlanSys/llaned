@@ -133,7 +133,7 @@ internal sealed class InvoiceDrafter(IControlPlaneUnitOfWork work, BillingWriter
         var periods = (await work.BillingPeriods.ListAsync(query => query.Where(item => periodIds.Contains(item.Id)), cancellationToken).ConfigureAwait(false)).ToDictionary(item => item.Id);
         var found = new List<Adjustment>();
 
-        foreach (var invoice in invoices.Where(invoice => invoice.State == InvoiceState.Issued))
+        foreach (var invoice in invoices.Where(invoice => invoice.IsCharged))
         {
             var rate = invoice.ExchangeRateId is { } id ? rates[id] : null;
 

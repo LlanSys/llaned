@@ -1,0 +1,30 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    AsksReason="false"
+                    SaveText="Send"
+                    OnSave="SendAsync"
+                    OnCancel="Cancel"
+                    Text="@Hint"
+                    CanSave="@(_startsOn is not null && _endsOn is not null)">
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_startsOn"
+                              Label="First Day" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_endsOn"
+                              Label="Last Day" />
+        </MudItem>
+    </MudGrid>
+    <div>
+        <MudButton OnClick="PreviewAsync"
+                   Disabled="@(_previewing || _startsOn is null || _endsOn is null)"
+                   Color="Color.Primary"
+                   Variant="Variant.Outlined"
+                   StartIcon="@Icons.Material.Filled.Download"
+                   Size="Size.Small">Download Preview</MudButton>
+    </div>
+</BillingDialogFrame>

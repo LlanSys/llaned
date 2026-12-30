@@ -20,6 +20,12 @@ public partial class InvoiceActionDialog
     public string SaveText { get; set; } = string.Empty;
 
     [Parameter]
+    public string? Warning
+    {
+        get; set;
+    }
+
+    [Parameter]
     public bool AsksReason
     {
         get; set;

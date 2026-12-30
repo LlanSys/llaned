@@ -332,39 +332,6 @@ public sealed class InvoiceTests(LlanEdWebApplicationFactory factory) : BillingA
         return BillingCalendar.StartOf(April.AddDays(day - 1));
     }
 
-    /// <summary>A client on a plan with 16% tax.</summary>
-    private async Task<(Guid Account, Guid Tenant)> PricedClientAsync(PricePlanAmounts amounts, DateOnly from, string model = BillingChoices.PerScript, decimal discount = 0m)
-    {
-        var client = await ClientAsync("KES", from);
-        var tax = await TaxAsync(16m, new DateOnly(2026, 1, 1));
-        await PlanAsync(client.Account, from, amounts with
-        {
-            TaxCode = tax
-        }, model, discount);
-
-        return client;
-    }
-
-    private async Task<BillingPeriodResponse> PeriodAsync(Guid account, DateOnly start)
-    {
-        return (await GetAsync<BillingPage<BillingPeriodResponse>>($"accounts/{account}/periods?pageSize=100")).Items.Single(period => period.StartsOn == start);
-    }
-
-    private async Task<InvoiceDetailResponse> DraftAsync(Guid account, DateOnly start)
-    {
-        return await InvoiceAsync(await PostAsync<Guid>($"invoices/for-period/{(await PeriodAsync(account, start)).Id}", new BillingReasonRequest("test")));
-    }
-
-    private Task<InvoiceDetailResponse> InvoiceAsync(Guid id)
-    {
-        return GetAsync<InvoiceDetailResponse>($"invoices/{id}");
-    }
-
-    private Task<string> ApproveAsync(InvoiceDetailResponse draft)
-    {
-        return PostAsync<string>($"invoices/{draft.Invoice.Id}/approve", new ApproveInvoiceRequest(draft.Version));
-    }
-
     private async Task ChangeAsync(Guid id, Action<Invoice> change)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

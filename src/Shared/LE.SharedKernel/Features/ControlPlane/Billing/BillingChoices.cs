@@ -18,8 +18,17 @@ public static class BillingChoices
     public const string Discarded = "Discarded";
     public const string Issued = "Issued";
     public const string Credited = "Credited";
+    public const string PartlyPaid = "PartlyPaid";
+    public const string Paid = "Paid";
 
-    public static IReadOnlyList<string> InvoiceStates { get; } = [Draft, Approved, Issued, Credited, Discarded];
+    public const string BankTransfer = "BankTransfer";
+    public const string MobileMoney = "MobileMoney";
+    public const string Cheque = "Cheque";
+    public const string TaxWithheld = "TaxWithheld";
+
+    public static IReadOnlyList<string> InvoiceStates { get; } = [Draft, Approved, Issued, PartlyPaid, Paid, Credited, Discarded];
+
+    public static IReadOnlyList<string> PaymentMethods { get; } = [BankTransfer, MobileMoney, Cheque, TaxWithheld];
 
     public static IReadOnlyList<string> Currencies { get; } = ["KES", "USD"];
 

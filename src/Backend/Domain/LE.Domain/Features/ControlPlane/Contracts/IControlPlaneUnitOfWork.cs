@@ -67,6 +67,18 @@ public interface IControlPlaneUnitOfWork : IDisposable, IAsyncDisposable
     {
         get;
     }
+    IRepository<BillingPayment> BillingPayments
+    {
+        get;
+    }
+    IRepository<PaymentAllocation> PaymentAllocations
+    {
+        get;
+    }
+    IRepository<BillingStatement> BillingStatements
+    {
+        get;
+    }
     IRepository<BillingChange> BillingChanges
     {
         get;

@@ -1,6 +1,7 @@
 using LE.SharedKernel.Features.ControlPlane;
 using LE.SharedKernel.Features.ControlPlane.Billing;
 using LE.SharedKernel.Features.ControlPlane.Billing.Dtos;
+using LE.UI.Blazor.Features.ControlPlane.Billing.Components;
 using LE.UI.Blazor.Features.ControlPlane.Billing.Dialogs;
 using LE.UI.Blazor.Features.IAM.Users.Contracts.Interfaces;
 using LE.UI.Blazor.Features.Shared.BackendApi.Contracts.Interfaces;
@@ -39,6 +40,8 @@ public partial class InvoicePage : IDisposable
 
     private bool CanIssue => Session.HasPermission(PlatformPermissions.IssueInvoices);
 
+    private bool CanRecord => Session.HasPermission(PlatformPermissions.RecordPayments);
+
     private bool IsCreditNote => _detail?.Invoice.Kind == BillingChoices.CreditNote;
 
     private string Title => _detail is null ? "Invoice" : $"{(IsCreditNote ? "Credit Note" : "Invoice")} {_detail.Invoice.Number ?? "(Not Issued)"}";
@@ -73,7 +76,7 @@ public partial class InvoicePage : IDisposable
     private IEnumerable<(string Label, string Value)> Facts(InvoiceDetailResponse detail)
     {
         var invoice = detail.Invoice;
-        yield return ("Status", invoice.State);
+        yield return ("Status", BillingText.InvoiceState(invoice.State));
         yield return ("Client", invoice.ClientName);
         yield return ("KRA PIN", detail.ClientTaxPin ?? "Not Set");
         yield return ("Period", $"{Presentation.FormatDate(invoice.StartsOn)} to {Presentation.FormatDate(invoice.EndsOn)}");
@@ -96,6 +99,17 @@ public partial class InvoicePage : IDisposable
             yield return ("Due", Presentation.FormatDate(due));
         }
 
+        if (invoice.LeftToPay is { } left)
+        {
+            yield return ("Left To Pay", $"{invoice.Currency} {Presentation.Number(left)}");
+            yield return ("Paid", Presentation.Number(detail.Paid));
+
+            if (detail.Credited > 0)
+            {
+                yield return ("Credited", Presentation.Number(detail.Credited));
+            }
+        }
+
         if (detail.TaxReference is { } reference)
         {
             yield return ("Tax Reference", reference);
@@ -104,6 +118,24 @@ public partial class InvoicePage : IDisposable
         if (detail.RelatedNumber is { } related)
         {
             yield return (IsCreditNote ? "Credits Invoice" : "Credited By", related);
+        }
+    }
+
+    private IEnumerable<InvoiceAction> PaymentActions(InvoiceDetailResponse detail)
+    {
+        if (detail.Invoice.LeftToPay > 0)
+        {
+            yield return new InvoiceAction("Record Payment", Icons.Material.Filled.Payments, Color.Success, true, RecordPaymentAsync);
+
+            if (detail.AvailableCredit > 0)
+            {
+                yield return new InvoiceAction("Use Credit", Icons.Material.Filled.Savings, Color.Primary, false, UseCreditAsync);
+            }
+        }
+
+        if (detail.Payments.Count > 0)
+        {
+            yield return new InvoiceAction("Take Payments Off", Icons.Material.Filled.LinkOff, Color.Primary, false, ReleaseAsync);
         }
     }
 
@@ -136,7 +168,7 @@ public partial class InvoicePage : IDisposable
             yield return new InvoiceAction("Send Again", Icons.Material.Filled.Email, Color.Primary, false, SendAsync);
         }
 
-        if (state == BillingChoices.Issued && !IsCreditNote)
+        if (state is BillingChoices.Issued or BillingChoices.PartlyPaid && !IsCreditNote)
         {
             yield return new InvoiceAction("Credit", Icons.Material.Filled.Undo, Color.Error, false, CreditAsync);
         }
@@ -168,8 +200,43 @@ public partial class InvoicePage : IDisposable
 
     private Task CreditAsync()
     {
-        return OpenAsync("Credit Invoice", $"Take back {_detail!.Invoice.Number} in full? A credit note for {Amount} is issued and emailed to the client. The period opens again, so staff can create a corrected invoice.",
-            "credit", "Issue Credit Note", asksReason: true, asksReference: _detail.NeedsTaxReference, body: (reason, reference) => new CreditInvoiceRequest(reason, reference));
+        var isWhole = _detail!.Paid == 0;
+        var amount = $"{_detail.Invoice.Currency} {Presentation.Number(_detail.Invoice.LeftToPay ?? 0m)}";
+        var next = isWhole
+            ? "The period opens again, so staff can create a corrected invoice."
+            : "What was paid stays charged and the balance is not charged again. To correct the whole invoice, take its payments off first.";
+
+        return OpenAsync("Credit Invoice", $"Take back {(isWhole ? $"{_detail.Invoice.Number} in full" : $"the balance of {_detail.Invoice.Number}")}? A credit note for {amount} is issued and emailed to the client. {next}",
+            "credit", "Issue Credit Note", asksReason: true, asksReference: _detail.NeedsTaxReference, body: (reason, reference) => new CreditInvoiceRequest(reason, reference),
+            warning: _detail.RecordedPayments ? "You also recorded payments for this client. If you can, ask a colleague to issue its credit notes." : null);
+    }
+
+    private async Task RecordPaymentAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<RecordPaymentDialog>("Record Payment", new DialogParameters<RecordPaymentDialog>
+        {
+            { dialog => dialog.AccountId, _detail!.Invoice.AccountId },
+            { dialog => dialog.InvoiceId, Id }
+        }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+
+        await dialog.Result;
+
+        if (!_lifetime.IsCancellationRequested)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private Task UseCreditAsync()
+    {
+        return OpenAsync("Use Credit", $"Pay {_detail!.Invoice.Number} from the client's credit of {_detail.Invoice.Currency} {Presentation.Number(_detail.AvailableCredit)}?", $"payments/use-credit/{Id}", "Use Credit",
+            asksReason: true, body: (reason, _) => new BillingReasonRequest(reason));
+    }
+
+    private Task ReleaseAsync()
+    {
+        return OpenAsync("Take Payments Off", $"Take every payment off {_detail!.Invoice.Number}? The invoice is owed again and the money is kept as the client's credit. Do this before crediting an invoice that was paid.",
+            $"payments/release/{Id}", "Take Off", asksReason: true, body: (reason, _) => new BillingReasonRequest(reason));
     }
 
     private Task SendAsync()
@@ -177,13 +244,14 @@ public partial class InvoicePage : IDisposable
         return OpenAsync("Send Again", $"Email {_detail!.Invoice.Number} again to the account's billing addresses?", "send", "Send");
     }
 
-    private async Task OpenAsync(string title, string text, string path, string saveText, bool asksReason = false, bool asksReference = false, Func<string, string?, object>? body = null)
+    private async Task OpenAsync(string title, string text, string path, string saveText, bool asksReason = false, bool asksReference = false, Func<string, string?, object>? body = null, string? warning = null)
     {
         var parameters = new DialogParameters<InvoiceActionDialog>
         {
             { dialog => dialog.Text, text },
-            { dialog => dialog.Path, $"invoices/{Id}/{path}" },
+            { dialog => dialog.Path, path.StartsWith("payments/", StringComparison.Ordinal) ? path : $"invoices/{Id}/{path}" },
             { dialog => dialog.SaveText, saveText },
+            { dialog => dialog.Warning, warning },
             { dialog => dialog.AsksReason, asksReason },
             { dialog => dialog.AsksReference, asksReference }
         };
@@ -206,30 +274,10 @@ public partial class InvoicePage : IDisposable
     private async Task DownloadAsync()
     {
         _downloading = true;
-        _error = null;
 
         try
         {
-            var result = await Api.SendFileAsync($"api/v1/control-plane/billing/invoices/{Id}/pdf", cancellationToken: _lifetime.Token);
-
-            if (result is not { IsSuccess: true, Data: { } file })
-            {
-                _error = UserMessageSanitizer.Normalize(result.Message, "The PDF could not be downloaded.");
-                return;
-            }
-
-            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", _lifetime.Token, "./js/documentDownload.js");
-            using var stream = new MemoryStream(file.Content, writable: false);
-            using var reference = new DotNetStreamReference(stream);
-            await module.InvokeVoidAsync("download", _lifetime.Token, $"{_detail!.Invoice.Number}.pdf", file.ContentType, reference);
-        }
-        catch (JSException)
-        {
-            _error = "The download could not start. Please try again.";
-        }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
-        {
-            // The page was closed during the download.
+            _error = await BillingPdf.DownloadAsync(Api, JS, $"invoices/{Id}/pdf", $"{_detail!.Invoice.Number}.pdf", _lifetime.Token);
         }
         finally
         {

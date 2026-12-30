@@ -1,7 +1,7 @@
 # Plan: Vendor Billing And Automatic Suspension
 
 Status: **approved** (2026-12-25). Pull requests 1 (Payments module off), 2 (usage
-ledger), 3 (prices and calculation) and 4 (invoices) are built; the rest is not.
+ledger), 3 (prices and calculation), 4 (invoices) and 5 (payments received) are built; the rest is not.
 
 ## Context
 
@@ -237,7 +237,8 @@ stateDiagram-v2
     Issued --> Paid
     PartlyPaid --> Paid
     Issued --> Credited: Full credit note
-    PartlyPaid --> Credited: Credit note for the balance
+    PartlyPaid --> Paid: Credit note for the balance
+    Paid --> Issued: Payments reversed or taken off
 ```
 
 - **Closing a period:** a worker waits two days after the period ends for late records, then calculates and creates the draft.
@@ -289,7 +290,7 @@ page shows its lines, what to check, its emails, and the actions open to staff w
 - The PDF and its SHA-256 checksum are in the database, so they are saved, backed up and restored with the invoice.
 - Database triggers refuse to change or delete an issued invoice, its lines or its PDF, whatever the code does. Only its state
   may move.
-- A credit note takes back the whole invoice. Part payments, and credit for a balance, come with pull request 5.
+- A credit note takes back what is left to pay. That is the whole invoice unless part of it was paid (see pull request 5).
 - `None` marks the PDF as a test document, and the API refuses to start with it outside Development.
 - With `Manual`, an approved invoice waits until staff enter the reference, also for a client with automatic sending.
 - Nothing is issued until the seller's name and address are set (`Billing:Seller`).
@@ -310,6 +311,42 @@ page shows its lines, what to check, its emails, and the actions open to staff w
   tax would look overdue and be suspended.
 - A wrong entry is reversed by a new entry with a reason, never deleted.
 - Clients can be sent a statement. A billing page inside the client's workspace is left out for now.
+
+### As built
+
+**Screens:** Control Panel > Billing > Payments lists every entry. An account's page shows what the client owes, how much of it is
+overdue, its credit, its payments and the last five statements. An invoice's page shows what is paid and left to pay. Recording needs
+`control_plane.record_payments`.
+
+**Payments**
+
+- Methods: bank transfer, M-Pesa, cheque, and tax withheld. The amount is in the account's currency.
+- A reference is compared without spaces and without regard to case, across all clients. A cheque needs the bank's name with its
+  number, because two banks can use the same number.
+- What an invoice was paid is always added up from the entries. No total is stored, because an issued invoice cannot change.
+- Tax withheld must be shared in full between the invoices it was withheld from.
+- A reversal is a second entry with the opposite amount, dated the day it is made. The invoices are owed again, and the reference
+  can be recorded once more.
+- Every change gives the account a new version, so two people cannot spend the same money twice. Database triggers refuse to edit
+  or delete payments, their shares and statements.
+
+**Credit**
+
+- Unused money pays the client's next invoice when it is issued, oldest payment first. The PDF and email then show what is left.
+  Staff can also use it on an open invoice.
+- LlanEd does not record refunds. Money sent back to a client must be handled outside it for now.
+
+**Credit notes after a payment**
+
+- On a partly paid invoice the credit note takes back only the balance, with its share of the tax. The invoice becomes `Paid`, not
+  `Credited`: the paid part is still a charge. Its period stays closed and the balance is not charged again.
+- To correct a paid invoice, staff first take its payments off. The money becomes credit, and it pays the corrected invoice when
+  that one is issued.
+
+**Statements** list invoices, credit notes and payments between two days, with the balance before and after, and what is still to
+pay. The PDF that was emailed is kept.
+
+**Two people:** the dialogs warn someone who records a payment after issuing that client's credit notes, or the reverse.
 
 ## Pull request 6: reminders and automatic suspension
 
@@ -369,7 +406,7 @@ New platform permissions, held only by LlanSys staff. Workspace roles can never 
 | `control_plane.view_billing_margins` | See costs, markups and margins |
 | `control_plane.manage_billing_prices` | Change accounts, plans, provider prices, tax codes and exchange rates, and correct the ledger |
 | `control_plane.issue_invoices` | Approve, issue, credit and send |
-| `control_plane.record_payments` | Record and reverse payments |
+| `control_plane.record_payments` | Record and reverse payments, use credit and send statements |
 | `control_plane.manage_billing_enforcement` | Extensions, holds and confirming suspension |
 
 Every change stores who, when and why. The person who records a payment should not be the one who issues credit notes; a

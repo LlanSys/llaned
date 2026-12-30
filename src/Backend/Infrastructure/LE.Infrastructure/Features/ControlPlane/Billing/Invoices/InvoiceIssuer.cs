@@ -4,6 +4,7 @@ using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Domain.Features.ControlPlane.Billing.Enums;
 using LE.Domain.Features.ControlPlane.Contracts;
 using LE.Infrastructure.Configuration;
+using LE.Infrastructure.Features.ControlPlane.Billing.Payments;
 using LE.SharedKernel.Dtos.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +26,10 @@ internal sealed class InvoiceIssuer(IServiceScopeFactory scopes, ITaxInvoiceProv
         return RepeatAsync(services => IssueOnceAsync(services, invoiceId, taxReference, reason, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Takes an issued invoice back in full and opens its period again, so staff can put the mistake right and invoice it anew.</summary>
+    /// <summary>
+    /// Takes back what is left to pay. When that is the whole invoice, its period opens again, so staff can put the mistake
+    /// right and invoice it anew. The credited balance of a partly paid invoice is not charged again.
+    /// </summary>
     public Task<AppResponse<string>> CreditAsync(Guid invoiceId, string? taxReference, string reason, CancellationToken cancellationToken)
     {
         return RepeatAsync(services => CreditOnceAsync(services, invoiceId, taxReference, reason, cancellationToken), cancellationToken);
@@ -59,11 +63,12 @@ internal sealed class InvoiceIssuer(IServiceScopeFactory scopes, ITaxInvoiceProv
         var client = await services.GetRequiredService<InvoiceDrafter>().ClientAsync(account, period.Range, cancellationToken).ConfigureAwait(false);
         var counter = await CounterAsync(work, InvoiceCounter.Invoices, cancellationToken).ConfigureAwait(false);
 
-        invoice.Issue(counter.Next(settings.Value.InvoicePrefix), reference, client, BillingCalendar.DayOf(writer.Now), account.PaymentDays, writer.Now);
+        invoice.Issue(counter.Next(settings.Value.InvoicePrefix), reference, client, BillingCalendar.DayOf(writer.Now), account.PaymentDays, writer.Now, writer.ActorId);
         period.Finish();
-        await FileAndSendAsync(work, invoice, null, account, writer.Now, cancellationToken).ConfigureAwait(false);
+        var fromCredit = await services.GetRequiredService<PaymentBook>().UseCreditAsync(invoice, cancellationToken).ConfigureAwait(false);
+        await FileAndSendAsync(work, invoice, null, fromCredit, account, writer.Now, cancellationToken).ConfigureAwait(false);
 
-        return await SaveAsync(writer, invoice, $"Issued invoice {invoice.Number} for {invoice.Currency} {InvoiceWording.Money(invoice.Total)}.", reason, account, cancellationToken)
+        return await SaveAsync(writer, invoice, $"Issued invoice {invoice.Number} for {invoice.Currency} {InvoiceWording.Money(invoice.Total)}{(fromCredit > 0 ? $", with {InvoiceWording.Money(fromCredit)} paid from credit" : string.Empty)}.", reason, account, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -78,7 +83,12 @@ internal sealed class InvoiceIssuer(IServiceScopeFactory scopes, ITaxInvoiceProv
             return AppResponses.NotFound<string>(NoInvoice);
         }
 
-        if (invoice is not { State: InvoiceState.Issued, Kind: InvoiceKind.Invoice })
+        if (invoice is { State: InvoiceState.Paid, Kind: InvoiceKind.Invoice })
+        {
+            return AppResponses.Failure<string>("Nothing is left to pay on this invoice. Take its payments off first, then credit it.");
+        }
+
+        if (invoice is not { State: InvoiceState.Issued or InvoiceState.PartlyPaid, Kind: InvoiceKind.Invoice })
         {
             return AppResponses.Failure<string>("Only an issued invoice can be credited.");
         }
@@ -93,12 +103,17 @@ internal sealed class InvoiceIssuer(IServiceScopeFactory scopes, ITaxInvoiceProv
         var account = (await work.BillingAccounts.FindByIdAsync(invoice.BillingAccountId, cancellationToken).ConfigureAwait(false))!;
         var period = (await work.BillingPeriods.FindByIdAsync(invoice.BillingPeriodId, cancellationToken).ConfigureAwait(false))!;
         var counter = await CounterAsync(work, InvoiceCounter.CreditNotes, cancellationToken).ConfigureAwait(false);
-        var note = invoice.Credit(counter.Next(settings.Value.CreditNotePrefix), reference, BillingCalendar.DayOf(writer.Now), writer.Now);
+        var (paid, credited) = await services.GetRequiredService<PaymentBook>().MoneyAsync(invoice.Id, cancellationToken).ConfigureAwait(false);
+        var note = invoice.Credit(counter.Next(settings.Value.CreditNotePrefix), reference, BillingCalendar.DayOf(writer.Now), writer.Now, writer.ActorId, paid, credited);
 
-        period.Reopen();
+        if (invoice.State == InvoiceState.Credited)
+        {
+            period.Reopen();
+        }
+
         await work.Invoices.CreateAsync(note, cancellationToken).ConfigureAwait(false);
-        await FileAndSendAsync(work, note, invoice.Number, account, writer.Now, cancellationToken).ConfigureAwait(false);
-        return await SaveAsync(writer, note, $"Credited invoice {invoice.Number} with {note.Number}.", reason, account, cancellationToken).ConfigureAwait(false);
+        await FileAndSendAsync(work, note, invoice.Number, 0m, account, writer.Now, cancellationToken).ConfigureAwait(false);
+        return await SaveAsync(writer, note, $"Credited {invoice.Currency} {InvoiceWording.Money(-note.Total)} of invoice {invoice.Number} with {note.Number}.", reason, account, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<AppResponse<string>> RepeatAsync(Func<IServiceProvider, Task<AppResponse<string>?>> attempt, CancellationToken cancellationToken)
@@ -146,11 +161,12 @@ internal sealed class InvoiceIssuer(IServiceScopeFactory scopes, ITaxInvoiceProv
         IControlPlaneUnitOfWork work,
         Invoice document,
         string? creditedNumber,
+        decimal fromCredit,
         BillingAccount account,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var file = InvoicePdf.Render(document, settings.Value.Seller, creditedNumber, tax.IsReal);
+        var file = InvoicePdf.Render(document, settings.Value.Seller, creditedNumber, fromCredit, tax.IsReal);
         await work.InvoiceFiles.CreateAsync(InvoiceFile.Create(document.Id, file), cancellationToken).ConfigureAwait(false);
 
         foreach (var email in account.BillingEmails)

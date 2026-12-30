@@ -344,7 +344,8 @@ How LlanSys charges institutions, planned in [vendor-billing-plan.md](vendor-bil
 - [x] Usage ledger: the cost of every paid AI and OCR call, and scripts counted for billing.
 - [x] Prices and calculation: billing accounts, price plans, the calculation engine and the margin report.
 - [x] Invoices: drafts, approval, numbered PDFs, email and credit notes.
-- [ ] Payments received, reminders and suspension, automatic matching.
+- [x] Payments received: part payments, withheld tax, credit, reversals and statements.
+- [ ] Reminders and suspension, automatic matching.
 
 ## 9. Open Decisions
 
