@@ -1944,6 +1944,22 @@ namespace LE.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f700-0000-7000-8000-0000000001b8"),
+                            Action = "record_payments",
+                            Context = "ControlPlane",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "00000000-0000-0000-0000-000000000001",
+                            Description = "Platform operation: record and reverse payments and send statements.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "control_plane.record_payments",
+                            ModuleKey = "iam",
+                            Resource = "control_plane",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9b12001"),
                             Action = "view_tenants",
                             Context = "ControlPlane",

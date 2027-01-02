@@ -317,6 +317,75 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.ToTable("BillingChanges", (string)null);
                 });
 
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillingPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("BillingAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ReferenceKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("ReversedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReversesPaymentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReversesPaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("BillingAccountId", "ReceivedOn");
+
+                    b.HasIndex("Method", "ReferenceKey")
+                        .IsUnique()
+                        .HasFilter("\"ReversesPaymentId\" IS NULL AND \"ReversedAt\" IS NULL");
+
+                    b.ToTable("BillingPayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BillingPayments_Sign", "(\"ReversesPaymentId\" IS NULL AND \"Amount\" > 0) OR (\"ReversesPaymentId\" IS NOT NULL AND \"Amount\" < 0)");
+                        });
+                });
+
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillingPeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -347,6 +416,44 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasIndex("StartsOn", "EndsOn");
 
                     b.ToTable("BillingPeriods", (string)null);
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillingStatement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BillingAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Checksum")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillingAccountId", "CreatedAt");
+
+                    b.ToTable("BillingStatements", (string)null);
                 });
 
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.ExchangeRate", b =>
@@ -449,6 +556,10 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.Property<DateTimeOffset?>("IssuedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("IssuedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<DateOnly?>("IssuedOn")
                         .HasColumnType("date");
 
@@ -506,8 +617,7 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
 
                     b.HasIndex("CreatedAt");
 
-                    b.HasIndex("CreditsInvoiceId")
-                        .IsUnique();
+                    b.HasIndex("CreditsInvoiceId");
 
                     b.HasIndex("ExchangeRateId");
 
@@ -559,7 +669,7 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("InvoiceId")
+                    b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("NextAttemptAt")
@@ -576,6 +686,9 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.Property<int>("State")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("StatementId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceId");
@@ -583,7 +696,12 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasIndex("NextAttemptAt")
                         .HasFilter("\"State\" = 1");
 
-                    b.ToTable("InvoiceDeliveries", (string)null);
+                    b.HasIndex("StatementId");
+
+                    b.ToTable("InvoiceDeliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InvoiceDeliveries_OneDocument", "(\"InvoiceId\" IS NULL) <> (\"StatementId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.InvoiceFile", b =>
@@ -688,6 +806,38 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasIndex("Month", "Kind");
 
                     b.ToTable("MonthlyCosts", (string)null);
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.PaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PaymentId");
+
+                    b.ToTable("PaymentAllocations", (string)null);
                 });
 
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.PricePlan", b =>
@@ -4520,7 +4670,30 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillingPayment", b =>
+                {
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.BillingAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BillingAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.BillingPayment", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillingPeriod", b =>
+                {
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.BillingAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BillingAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.BillingStatement", b =>
                 {
                     b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.BillingAccount", null)
                         .WithMany()
@@ -4559,8 +4732,12 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.Invoice", null)
                         .WithMany()
                         .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.BillingStatement", null)
+                        .WithMany()
+                        .HasForeignKey("StatementId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.InvoiceFile", b =>
@@ -4578,6 +4755,21 @@ namespace LE.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         .WithMany("Items")
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LE.Domain.Features.ControlPlane.Billing.Entities.PaymentAllocation", b =>
+                {
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LE.Domain.Features.ControlPlane.Billing.Entities.BillingPayment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

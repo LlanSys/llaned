@@ -110,12 +110,13 @@ public static class PlatformStaffProfiles
         new(
             "billing",
             "Billing Officer",
-            "Manage client billing accounts, prices and rates, issue invoices, and read costs and margins.",
+            "Manage client billing accounts, prices and rates, issue invoices, record payments, and read costs and margins.",
             [
                 PlatformPermissions.ViewBilling,
                 PlatformPermissions.ViewBillingMargins,
                 PlatformPermissions.ManageBillingPrices,
-                PlatformPermissions.IssueInvoices
+                PlatformPermissions.IssueInvoices,
+                PlatformPermissions.RecordPayments
             ]
         ),
     ];

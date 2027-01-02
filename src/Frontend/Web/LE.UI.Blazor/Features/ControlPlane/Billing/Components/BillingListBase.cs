@@ -48,6 +48,8 @@ public abstract class BillingListBase<TItem> : ComponentBase, IDisposable
 
     protected bool CanIssue => Session.HasPermission(PlatformPermissions.IssueInvoices);
 
+    protected bool CanRecord => Session.HasPermission(PlatformPermissions.RecordPayments);
+
     protected IReadOnlyList<TItem> Items { get; private set; } = [];
 
     protected string Search { get; private set; } = string.Empty;
@@ -189,7 +191,7 @@ public abstract class BillingListBase<TItem> : ComponentBase, IDisposable
                 Loading = false;
             }
 
-            if (!CanManage && !CanIssue)
+            if (!CanManage && !CanIssue && !CanRecord)
             {
                 _openDialog?.Close(DialogResult.Cancel());
             }

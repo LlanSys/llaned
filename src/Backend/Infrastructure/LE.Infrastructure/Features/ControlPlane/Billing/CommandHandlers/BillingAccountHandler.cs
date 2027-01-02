@@ -52,6 +52,11 @@ internal sealed class BillingAccountHandler(IControlPlaneUnitOfWork work, Billin
 
             var fixedTerms = !string.Equals(account.Currency, request.Currency, StringComparison.Ordinal) || account.PeriodKind != kind;
 
+            if (!string.Equals(account.Currency, request.Currency, StringComparison.Ordinal) && await work.BillingPayments.AnyAsync(payment => payment.BillingAccountId == id, cancellationToken).ConfigureAwait(false))
+            {
+                return AppResponses.Failure<Guid>("The currency cannot change once a payment is recorded in it.");
+            }
+
             if (fixedTerms && (await work.AccountPlans.AnyAsync(plan => plan.BillingAccountId == id, cancellationToken).ConfigureAwait(false)
                 || await work.BillingPeriods.AnyAsync(period => period.BillingAccountId == id, cancellationToken).ConfigureAwait(false)))
             {

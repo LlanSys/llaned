@@ -3,7 +3,7 @@ using LE.Domain.Features.ControlPlane.Billing.Enums;
 namespace LE.Domain.Features.ControlPlane.Billing.Entities;
 
 /// <summary>
-/// One invoice to one address, retried until it is sent. It is separate from issuing, so a failed email never makes a second
+/// One invoice or statement to one address, retried until it is sent. It is separate from issuing, so a failed email never makes a second
 /// invoice. The lease is saved before the email leaves, so two hosts do not send it together.
 /// </summary>
 public sealed class InvoiceDelivery
@@ -28,7 +28,13 @@ public sealed class InvoiceDelivery
 
     public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public Guid InvoiceId
+    /// <summary>The invoice it carries, or null when it carries a statement.</summary>
+    public Guid? InvoiceId
+    {
+        get; private set;
+    }
+
+    public Guid? StatementId
     {
         get; private set;
     }
@@ -64,6 +70,11 @@ public sealed class InvoiceDelivery
     public static InvoiceDelivery Create(Guid invoiceId, string recipient, DateTimeOffset now)
     {
         return new InvoiceDelivery { InvoiceId = invoiceId, Recipient = recipient, State = InvoiceDeliveryState.Pending, CreatedAt = now, NextAttemptAt = now };
+    }
+
+    public static InvoiceDelivery ForStatement(Guid statementId, string recipient, DateTimeOffset now)
+    {
+        return new InvoiceDelivery { StatementId = statementId, Recipient = recipient, State = InvoiceDeliveryState.Pending, CreatedAt = now, NextAttemptAt = now };
     }
 
     public bool TryStart(DateTimeOffset now)

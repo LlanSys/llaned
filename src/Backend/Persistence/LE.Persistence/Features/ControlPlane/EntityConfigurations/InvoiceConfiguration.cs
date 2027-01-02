@@ -12,6 +12,7 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.ToTable("Invoices");
         builder.HasKey(item => item.Id);
         builder.Ignore(item => item.ApprovalProblem);
+        builder.Ignore(item => item.IsCharged);
         builder.Property(item => item.Kind).HasConversion<int>();
         builder.Property(item => item.State).HasConversion<int>();
         builder.Property(item => item.Currency).HasMaxLength(3).IsRequired();
@@ -25,12 +26,14 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(item => item.Net).HasPrecision(18, 2);
         builder.Property(item => item.Tax).HasPrecision(18, 2);
         builder.Property(item => item.Total).HasPrecision(18, 2);
+        builder.Property(item => item.IssuedBy).HasMaxLength(100);
         builder.Property(item => item.RowVersion).IsRowVersion();
         builder.HasMany(item => item.Items).WithOne().HasForeignKey(item => item.InvoiceId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(item => item.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(item => item.Number).IsUnique();
-        builder.HasIndex(item => item.CreditsInvoiceId).IsUnique();
+        // Not unique: a balance can be credited, and credited again after a payment that covered the rest is reversed.
+        builder.HasIndex(item => item.CreditsInvoiceId);
         builder.HasIndex(item => new { item.BillingAccountId, item.EndsOn });
         builder.HasIndex(item => item.CreatedAt);
 

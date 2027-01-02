@@ -73,6 +73,11 @@ public partial class BillingAccountPage : IDisposable
         return OpenAsync("Edit Billing Account", new DialogParameters<BillingAccountDialog> { { dialog => dialog.Account, _detail!.Account } }, MaxWidth.Medium);
     }
 
+    private Task SendStatementAsync()
+    {
+        return OpenAsync("Send Statement", new DialogParameters<StatementDialog> { { dialog => dialog.Account, _detail!.Account } });
+    }
+
     private Task LinkAsync()
     {
         return OpenAsync("Add Workspace", new DialogParameters<BillingWorkspaceDialog> { { dialog => dialog.AccountId, Id } });

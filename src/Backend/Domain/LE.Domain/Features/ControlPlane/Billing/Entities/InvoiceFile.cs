@@ -26,7 +26,7 @@ public sealed class InvoiceFile
         return new InvoiceFile { InvoiceId = invoiceId, Content = content, Checksum = Sum(content) };
     }
 
-    private static string Sum(byte[] content)
+    internal static string Sum(byte[] content)
     {
         return Convert.ToHexStringLower(SHA256.HashData(content));
     }

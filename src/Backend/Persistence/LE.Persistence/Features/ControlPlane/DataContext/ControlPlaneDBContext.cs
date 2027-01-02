@@ -102,6 +102,18 @@ public class ControlPlaneDBContext : DbContext
     {
         get; set;
     }
+    public DbSet<BillingPayment> BillingPayments
+    {
+        get; set;
+    }
+    public DbSet<PaymentAllocation> PaymentAllocations
+    {
+        get; set;
+    }
+    public DbSet<BillingStatement> BillingStatements
+    {
+        get; set;
+    }
     public DbSet<BillingChange> BillingChanges
     {
         get; set;

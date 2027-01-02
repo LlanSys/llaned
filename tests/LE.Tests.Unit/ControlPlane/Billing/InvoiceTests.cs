@@ -38,17 +38,77 @@ public sealed class InvoiceTests
     public void ACreditNoteTakesEveryLineBackOnce()
     {
         var invoice = Draft(100m);
-        Assert.Throws<InvalidOperationException>(() => invoice.Credit("CN-1", null, Today, Now));
+        Assert.Throws<InvalidOperationException>(() => invoice.Credit("CN-1", null, Today, Now, "staff", 0m, 0m));
         invoice.Approve(Now);
         Issue(invoice);
 
-        var note = invoice.Credit("CN-1", null, Today, Now);
+        var note = invoice.Credit("CN-1", null, Today, Now, "staff", 0m, 0m);
 
         Assert.Equal((InvoiceKind.CreditNote, InvoiceState.Issued, invoice.Id, null), (note.Kind, note.State, note.CreditsInvoiceId, note.DueOn));
         Assert.Equal((-100m, -16m, -116m), (note.Net, note.Tax, note.Total));
         Assert.Equal(InvoiceState.Credited, invoice.State);
-        Assert.Throws<InvalidOperationException>(() => invoice.Credit("CN-2", null, Today, Now));
-        Assert.Throws<InvalidOperationException>(() => note.Credit("CN-2", null, Today, Now));
+        Assert.Throws<InvalidOperationException>(() => invoice.Credit("CN-2", null, Today, Now, "staff", 0m, 0m));
+        Assert.Throws<InvalidOperationException>(() => note.Credit("CN-2", null, Today, Now, "staff", 0m, 0m));
+    }
+
+    [Fact]
+    public void PaymentsMoveAnInvoiceBetweenIssuedPartlyPaidAndPaid()
+    {
+        var invoice = Issued(100m);
+
+        invoice.Settle(40m, 0m);
+        Assert.Equal(InvoiceState.PartlyPaid, invoice.State);
+        invoice.Settle(116m, 0m);
+        Assert.Equal(InvoiceState.Paid, invoice.State);
+        Assert.Throws<InvalidOperationException>(() => invoice.Credit("CN-1", null, Today, Now, "staff", 116m, 0m));
+        invoice.Settle(0m, 0m);
+        Assert.Equal(InvoiceState.Issued, invoice.State);
+
+        Assert.Throws<InvalidOperationException>(() => invoice.Settle(116.01m, 0m));
+        Assert.Throws<InvalidOperationException>(() => invoice.Settle(-1m, 0m));
+        Assert.Throws<InvalidOperationException>(() => Draft(100m).Settle(1m, 0m));
+    }
+
+    [Fact]
+    public void CreditingAPartlyPaidInvoiceTakesBackOnlyTheBalanceWithItsShareOfTax()
+    {
+        var invoice = Issued(100m);
+        invoice.Settle(50m, 0m);
+
+        var note = invoice.Credit("CN-1", null, Today, Now, "staff", 50m, 0m);
+
+        // 66.00 of 116.00 is left, and 16 of every 116 is tax: 9.10.
+        Assert.Equal((-56.90m, -9.10m, -66m), (note.Net, note.Tax, note.Total));
+        Assert.Equal((InvoiceState.Paid, true), (invoice.State, invoice.IsCharged));
+
+        // The payment bounces, so 50.00 is owed again. Crediting that too leaves nothing charged.
+        invoice.Settle(0m, 66m);
+        Assert.Equal(InvoiceState.PartlyPaid, invoice.State);
+        Assert.Equal(-50m, invoice.Credit("CN-2", null, Today, Now, "staff", 0m, 66m).Total);
+        Assert.Equal((InvoiceState.Credited, false), (invoice.State, invoice.IsCharged));
+    }
+
+    [Fact]
+    public void AnInvoiceForNothingCanStillBeCredited()
+    {
+        var invoice = Issued(0m);
+
+        Assert.Equal(0m, invoice.Credit("CN-1", null, Today, Now, "staff", 0m, 0m).Total);
+        Assert.Equal(InvoiceState.Credited, invoice.State);
+    }
+
+    [Fact]
+    public void APaymentIsReversedOnceByAnOppositeEntry()
+    {
+        var account = new BillingAccount { LegalName = "Client", Currency = "KES" };
+        var payment = BillingPayment.Record(account, PaymentMethod.MobileMoney, " QX 12ab ", 100m, Today, "staff", Now);
+        var reversal = payment.Reverse("wrong client", Today.AddDays(1), "other", Now);
+
+        Assert.Equal(("QX 12ab", "qx12ab"), (payment.Reference, payment.ReferenceKey));
+        Assert.Equal((-100m, payment.Id, "wrong client", "other"), (reversal.Amount, reversal.ReversesPaymentId, reversal.Reason, reversal.CreatedBy));
+        Assert.Throws<InvalidOperationException>(() => payment.Reverse("again", Today, "staff", Now));
+        Assert.Throws<InvalidOperationException>(() => reversal.Reverse("again", Today, "staff", Now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => BillingPayment.Record(account, PaymentMethod.Cheque, "1", 0m, Today, "staff", Now));
     }
 
     [Fact]
@@ -123,8 +183,16 @@ public sealed class InvoiceTests
         return Invoice.Create(period, "KES", Content(net, isComplete), Now);
     }
 
+    private static Invoice Issued(decimal net)
+    {
+        var invoice = Draft(net);
+        invoice.Approve(Now);
+        Issue(invoice);
+        return invoice;
+    }
+
     private static void Issue(Invoice invoice)
     {
-        invoice.Issue("INV-1", null, Client, Today, 30, Now);
+        invoice.Issue("INV-1", null, Client, Today, 30, Now, "staff");
     }
 }

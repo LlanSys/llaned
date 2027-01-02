@@ -1,0 +1,91 @@
+@inherits BillingListBase<BillingPaymentResponse>
+    <BillingToolbar Error="@Error"
+                    SearchLabel="Search By Reference"
+                    Search="@Search"
+                    SearchChanged="SearchAsync">
+        @if (AccountId is not null && CanRecord)
+        {
+            <MudButton OnClick="RecordAsync"
+                       Color="Color.Primary"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Size="Size.Small">Record Payment</MudButton>
+        }
+    </BillingToolbar>
+    <div class="st-table-scroll">
+        <MudTable Items="Items"
+                  RowsPerPage="Presentation.PageSize"
+                  Loading="Loading"
+                  Dense="true"
+                  Hover="true"
+                  Bordered="true"
+                  Elevation="0"
+                  Breakpoint="Breakpoint.None">
+            <HeaderContent>
+                <MudTh>Date</MudTh>
+                @if (AccountId is null)
+                {
+                    <MudTh>Client</MudTh>
+                }
+                <MudTh>Method</MudTh>
+                <MudTh>Reference</MudTh>
+                <MudTh>Amount</MudTh>
+                <MudTh>Invoices</MudTh>
+                <MudTh>Kept As Credit</MudTh>
+                <MudTh>Recorded</MudTh>
+                @if (CanRecord)
+                {
+                    <MudTh Class="table-actions-heading">Actions</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Date">@Presentation.FormatDate(context.ReceivedOn)</MudTd>
+                @if (AccountId is null)
+                {
+                    <MudTd DataLabel="Client">
+                        <MudLink Href="@($"/control-panel/billing/accounts/{context.AccountId}")">@context.ClientName</MudLink>
+                    </MudTd>
+                }
+                <MudTd DataLabel="Method">@BillingText.PaymentMethod(context.Method)</MudTd>
+                <MudTd DataLabel="Reference">
+                    @context.Reference
+                    @if (context.IsReversal || context.IsReversed)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="d-block">@(context.IsReversal ? $"Reversal: {context.Reason}" : "Reversed")</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Amount">@context.Currency @Presentation.Number(context.Amount)</MudTd>
+                <MudTd DataLabel="Invoices">@(context.Invoices.Count > 0 ? string.Join(", ", context.Invoices) : "—")</MudTd>
+                <MudTd DataLabel="Kept As Credit">@(context.Unused > 0 ? Presentation.Number(context.Unused) : "—")</MudTd>
+                <MudTd DataLabel="Recorded">
+                    @Presentation.Format(context.RecordedAt)
+                    <MudText Typo="Typo.caption"
+                             Class="d-block">@context.RecordedBy</MudText>
+                </MudTd>
+                @if (CanRecord)
+                {
+                    <MudTd DataLabel="Actions">
+                        @if (!context.IsReversal && !context.IsReversed)
+                        {
+                            <TableRowActions CanView="false"
+                                             CanEdit="false"
+                                             CanDelete="false"
+                                             ExtraActions="ReverseAction"
+                                             OnExtraAction="@(_ => ReverseAsync(context))" />
+                        }
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No payments match.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <GlobalTablePager CurrentPage="Page"
+                                  TotalRecords="Total"
+                                  PageSize="Presentation.PageSize"
+                                  IsLoading="Loading"
+                                  PageChanged="PageAsync" />
+            </PagerContent>
+        </MudTable>
+    </div>

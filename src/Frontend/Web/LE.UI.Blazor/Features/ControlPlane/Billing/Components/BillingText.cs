@@ -32,6 +32,22 @@ internal static class BillingText
         return string.Equals(value, BillingChoices.ProviderBill, StringComparison.Ordinal) ? "Provider Bill" : "Shared Cost";
     }
 
+    public static string PaymentMethod(string value)
+    {
+        return value switch
+        {
+            BillingChoices.BankTransfer => "Bank Transfer",
+            BillingChoices.MobileMoney => "M-Pesa",
+            BillingChoices.TaxWithheld => "Tax Withheld",
+            _ => value
+        };
+    }
+
+    public static string InvoiceState(string value)
+    {
+        return string.Equals(value, BillingChoices.PartlyPaid, StringComparison.Ordinal) ? "Partly Paid" : value;
+    }
+
     public static string EmailState(string value)
     {
         return string.Equals(value, "Pending", StringComparison.Ordinal) ? "Waiting" : value;
@@ -41,9 +57,9 @@ internal static class BillingText
     {
         return state switch
         {
-            "Open" or "Settled" or "Issued" or "Sent" => Color.Success,
+            "Open" or "Settled" or "Issued" or "Sent" or "Paid" => Color.Success,
             "Closing" or "Unknown" or "Draft" or "Pending" => Color.Warning,
-            "Approved" => Color.Info,
+            "Approved" or "PartlyPaid" => Color.Info,
             "Failed" => Color.Error,
             _ => Color.Default
         };

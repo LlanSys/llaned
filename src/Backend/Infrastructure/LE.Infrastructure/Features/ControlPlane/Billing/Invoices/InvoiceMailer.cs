@@ -5,6 +5,7 @@ using LE.Domain.Features.ControlPlane.Billing.Entities;
 using LE.Domain.Features.ControlPlane.Billing.Enums;
 using LE.Domain.Features.ControlPlane.Contracts;
 using LE.Infrastructure.Configuration;
+using LE.Infrastructure.Features.ControlPlane.Billing.Payments;
 using LE.SharedKernel.Features.Shared.Notifications.Dtos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ namespace LE.Infrastructure.Features.ControlPlane.Billing.Invoices;
 internal sealed partial class InvoiceMailer(IServiceScopeFactory scopes, IOptions<EmailSettings> email, IOptions<BillingSettings> billing, TimeProvider clock, ILogger<InvoiceMailer> logger)
 {
     private const int Batch = 50;
+    private const string Damaged = "The stored PDF is missing or does not match its checksum";
 
     public async Task<int> SendDueAsync(CancellationToken cancellationToken)
     {
@@ -72,11 +74,11 @@ internal sealed partial class InvoiceMailer(IServiceScopeFactory scopes, IOption
 
         try
         {
-            sent = await SendAsync(work, scope.ServiceProvider.GetRequiredService<IEmailService>(), delivery, cancellationToken).ConfigureAwait(false);
+            sent = await SendAsync(work, scope.ServiceProvider.GetRequiredService<PaymentBook>(), scope.ServiceProvider.GetRequiredService<IEmailService>(), delivery, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            LogFailure(logger, delivery.InvoiceId, exception.GetType().Name);
+            LogFailure(logger, delivery.Id, exception.GetType().Name);
         }
 
         delivery.Report(sent, clock.GetUtcNow());
@@ -85,13 +87,27 @@ internal sealed partial class InvoiceMailer(IServiceScopeFactory scopes, IOption
         return sent;
     }
 
-    private async Task<bool> SendAsync(IControlPlaneUnitOfWork work, IEmailService sender, InvoiceDelivery delivery, CancellationToken cancellationToken)
+    private async Task<bool> SendAsync(IControlPlaneUnitOfWork work, PaymentBook book, IEmailService sender, InvoiceDelivery delivery, CancellationToken cancellationToken)
     {
         // Without a mail provider nothing would leave, so it must not count as sent.
         if (string.IsNullOrWhiteSpace(email.Value.Provider) || string.Equals(email.Value.Provider, "NoOp", StringComparison.OrdinalIgnoreCase))
         {
-            LogNoProvider(logger, delivery.InvoiceId);
+            LogNoProvider(logger, delivery.Id);
             return false;
+        }
+
+        if (delivery.StatementId is { } statementId)
+        {
+            var statement = await work.BillingStatements.FirstOrDefaultAsync(item => item.Id == statementId, cancellationToken).ConfigureAwait(false);
+
+            if (statement is not { IsIntact: true })
+            {
+                LogFailure(logger, delivery.Id, Damaged);
+                return false;
+            }
+
+            var account = await work.BillingAccounts.FirstOrDefaultAsync(item => item.Id == statement.BillingAccountId, cancellationToken).ConfigureAwait(false);
+            return (await sender.SendEmailAsync(Compose(statement, account!.LegalName, delivery.Recipient), cancellationToken).ConfigureAwait(false)).IsSuccess;
         }
 
         var invoice = await work.Invoices.FirstOrDefaultAsync(item => item.Id == delivery.InvoiceId, cancellationToken).ConfigureAwait(false);
@@ -99,15 +115,16 @@ internal sealed partial class InvoiceMailer(IServiceScopeFactory scopes, IOption
 
         if (invoice is null || file is not { IsIntact: true })
         {
-            LogFailure(logger, delivery.InvoiceId, "The stored PDF is missing or does not match its checksum");
+            LogFailure(logger, delivery.Id, Damaged);
             return false;
         }
 
-        var result = await sender.SendEmailAsync(Compose(invoice, file, delivery.Recipient), cancellationToken).ConfigureAwait(false);
+        var left = (await book.MoneyAsync(invoice.Id, cancellationToken).ConfigureAwait(false)).Left(invoice);
+        var result = await sender.SendEmailAsync(Compose(invoice, file, left, delivery.Recipient), cancellationToken).ConfigureAwait(false);
         return result.IsSuccess;
     }
 
-    private SendEmailRequest Compose(Invoice invoice, InvoiceFile file, string recipient)
+    private SendEmailRequest Compose(Invoice invoice, InvoiceFile file, decimal left, string recipient)
     {
         var isCredit = invoice.Kind == InvoiceKind.CreditNote;
         var name = isCredit ? "credit note" : "invoice";
@@ -116,20 +133,44 @@ internal sealed partial class InvoiceMailer(IServiceScopeFactory scopes, IOption
         var period = InvoiceWording.Period(new BillingRange(invoice.StartsOn, invoice.EndsOn));
         var sentence = isCredit
             ? $"Attached is credit note {invoice.Number} for {amount}, for LlanEd from {period}. It cancels the invoice it names, so there is nothing to pay on that invoice."
-            : $"Attached is invoice {invoice.Number} for {amount}, for LlanEd from {period}. Payment is due by {BillingBook.Day(invoice.DueOn!.Value)}. Please give {invoice.Number} as the payment reference.";
+            : $"Attached is invoice {invoice.Number} for {amount}, for LlanEd from {period}. {Payment(invoice, left)}";
 
+        return Compose(recipient, $"{seller}: {name} {invoice.Number}", invoice.ClientName, sentence, $"{invoice.Number}.pdf", file.Content);
+    }
+
+    private SendEmailRequest Compose(BillingStatement statement, string client, string recipient)
+    {
+        var days = new BillingRange(statement.StartsOn, statement.EndsOn);
+        return Compose(recipient, $"{billing.Value.Seller.LegalName}: statement", client,
+            $"Attached is your statement for LlanEd from {InvoiceWording.Period(days)}. It lists your invoices and payments, and your balance.", StatementMaker.FileName(days), statement.Content);
+    }
+
+    /// <summary>What is left to pay when the email leaves, so an invoice sent again never asks for money already received.</summary>
+    private static string Payment(Invoice invoice, decimal left)
+    {
+        if (left <= 0)
+        {
+            return "There is nothing left to pay on it.";
+        }
+
+        var covered = left < invoice.Total ? $"{invoice.Currency} {InvoiceWording.Money(left)} is left to pay. " : string.Empty;
+        return $"{covered}Payment is due by {BillingBook.Day(invoice.DueOn!.Value)}. Please give {invoice.Number} as the payment reference.";
+    }
+
+    private SendEmailRequest Compose(string recipient, string subject, string client, string sentence, string fileName, byte[] file)
+    {
         return new SendEmailRequest
         {
             To = recipient,
-            Subject = $"{seller}: {name} {invoice.Number}",
-            Body = $"<p>Hello {WebUtility.HtmlEncode(invoice.ClientName)},</p><p>{WebUtility.HtmlEncode(sentence)}</p><p>{WebUtility.HtmlEncode(seller)}</p>",
-            Attachments = [new EmailAttachment($"{invoice.Number}.pdf", "application/pdf", file.Content)]
+            Subject = subject,
+            Body = $"<p>Hello {WebUtility.HtmlEncode(client)},</p><p>{WebUtility.HtmlEncode(sentence)}</p><p>{WebUtility.HtmlEncode(billing.Value.Seller.LegalName)}</p>",
+            Attachments = [new EmailAttachment(fileName, "application/pdf", file)]
         };
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Emailing invoice {InvoiceId} failed ({Cause}). It is tried again later.")]
-    private static partial void LogFailure(ILogger logger, Guid invoiceId, string cause);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Billing email {DeliveryId} failed ({Cause}). It is tried again later.")]
+    private static partial void LogFailure(ILogger logger, Guid deliveryId, string cause);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Invoice {InvoiceId} was not emailed because no email provider is configured.")]
-    private static partial void LogNoProvider(ILogger logger, Guid invoiceId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Billing email {DeliveryId} was not sent because no email provider is configured.")]
+    private static partial void LogNoProvider(ILogger logger, Guid deliveryId);
 }

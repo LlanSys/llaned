@@ -145,9 +145,18 @@ public sealed class Invoice
         get; private set;
     }
 
+    /// <summary>Who issued it. Null on invoices from before this was kept.</summary>
+    public string? IssuedBy
+    {
+        get; private set;
+    }
+
     public byte[] RowVersion { get; private set; } = [];
 
     public IReadOnlyList<InvoiceItem> Items => _items;
+
+    /// <summary>True for an invoice the client has received and that still charges for its period.</summary>
+    public bool IsCharged => Kind == InvoiceKind.Invoice && State is InvoiceState.Issued or InvoiceState.PartlyPaid or InvoiceState.Paid;
 
     /// <summary>Why it cannot be approved, or null.</summary>
     public string? ApprovalProblem => State != InvoiceState.Draft ? "Only a draft can be approved."
@@ -201,23 +210,46 @@ public sealed class Invoice
         State = InvoiceState.Discarded;
     }
 
-    public void Issue(string number, string? taxReference, InvoiceClient client, DateOnly today, int paymentDays, DateTimeOffset now)
+    public void Issue(string number, string? taxReference, InvoiceClient client, DateOnly today, int paymentDays, DateTimeOffset now, string actor)
     {
         Require(InvoiceState.Approved);
         Address(client);
-        Stamp(number, taxReference, today, now);
+        Stamp(number, taxReference, today, now, actor);
         DueOn = today.AddDays(paymentDays);
     }
 
-    /// <summary>Takes the whole invoice back with an issued credit note.</summary>
-    public Invoice Credit(string number, string? taxReference, DateOnly today, DateTimeOffset now)
+    /// <summary>Sets the state from what was paid and credited so far.</summary>
+    public void Settle(decimal paid, decimal credited)
+    {
+        if (!IsCharged)
+        {
+            throw new InvalidOperationException("Only an issued invoice can be paid.");
+        }
+
+        var left = Total - paid - credited;
+
+        if (left < 0 || paid < 0)
+        {
+            throw new InvalidOperationException("An invoice cannot be paid with more than its balance, or less than nothing.");
+        }
+
+        State = left == 0 ? InvoiceState.Paid : left < Total ? InvoiceState.PartlyPaid : InvoiceState.Issued;
+    }
+
+    /// <summary>
+    /// Takes back what is left to pay with an issued credit note. When nothing was paid that is the whole invoice, and it then
+    /// charges nothing.
+    /// </summary>
+    public Invoice Credit(string number, string? taxReference, DateOnly today, DateTimeOffset now, string actor, decimal paid, decimal credited)
     {
         if (Kind != InvoiceKind.Invoice)
         {
             throw new InvalidOperationException("A credit note cannot be credited.");
         }
 
-        Require(InvoiceState.Issued);
+        Require(InvoiceState.Issued, InvoiceState.PartlyPaid);
+        var left = Total - paid - credited;
+        var isWhole = left == Total;
 
         var note = new Invoice
         {
@@ -232,14 +264,28 @@ public sealed class Invoice
             CalculatedAt = now
         };
 
-        note.Fill(new InvoiceDraft(new InvoiceClient(ClientName, ClientTaxPin, Workspaces), PlanName, Scripts, ExchangeRateId, true, [], [.. _items.Select(item => item.Negate())]));
-        note.Stamp(number, taxReference, today, now);
-        State = InvoiceState.Credited;
+        note.Fill(new InvoiceDraft(new InvoiceClient(ClientName, ClientTaxPin, Workspaces), PlanName, Scripts, ExchangeRateId, true, [],
+            isWhole ? [.. _items.Select(item => item.Negate())] : BalanceLines(left)));
+
+        note.Stamp(number, taxReference, today, now, actor);
+        State = paid == 0 ? InvoiceState.Credited : InvoiceState.Paid;
         return note;
     }
 
-    private void Stamp(string number, string? taxReference, DateOnly today, DateTimeOffset now)
+    /// <summary>The balance taken back, with its share of the invoice's tax.</summary>
+    private InvoiceItem[] BalanceLines(decimal left)
     {
+        var tax = Math.Round(left * Tax / Total, 2, MidpointRounding.AwayFromZero);
+        var net = new InvoiceItem { Position = 1, Kind = InvoiceLineKind.Adjustment, Description = $"Balance of invoice {Number}", Amount = tax - left };
+
+        return tax == 0
+            ? [net]
+            : [net, new InvoiceItem { Position = 2, Kind = InvoiceLineKind.Tax, Description = _items.First(item => item.Kind == InvoiceLineKind.Tax).Description, Amount = -tax }];
+    }
+
+    private void Stamp(string number, string? taxReference, DateOnly today, DateTimeOffset now, string actor)
+    {
+        IssuedBy = actor;
         Number = number;
         TaxReference = taxReference;
         IssuedOn = today;

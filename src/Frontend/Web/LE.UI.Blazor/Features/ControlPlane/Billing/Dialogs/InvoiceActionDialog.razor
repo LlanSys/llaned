@@ -8,6 +8,11 @@
                     OnCancel="Cancel"
                     Text="@Text"
                     CanSave="@(!AsksReference || !string.IsNullOrWhiteSpace(_reference))">
+    @if (Warning is not null)
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true">@Warning</MudAlert>
+    }
     @if (AsksReference)
     {
         <MudTextField @bind-Value="_reference"

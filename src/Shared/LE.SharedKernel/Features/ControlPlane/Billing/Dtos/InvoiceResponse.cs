@@ -1,6 +1,6 @@
 namespace LE.SharedKernel.Features.ControlPlane.Billing.Dtos;
 
-/// <summary>An invoice or credit note in a list. Number is null until it is issued. EmailState is null before that too.</summary>
+/// <summary>An invoice or credit note in a list. Number is null until it is issued. EmailState and LeftToPay are null before that too, and a credit note has nothing to pay.</summary>
 public sealed record InvoiceResponse(
     Guid Id,
     string Kind,
@@ -12,6 +12,7 @@ public sealed record InvoiceResponse(
     DateOnly EndsOn,
     string Currency,
     decimal Total,
+    decimal? LeftToPay,
     DateOnly? IssuedOn,
     DateOnly? DueOn,
     bool NeedsCheck,

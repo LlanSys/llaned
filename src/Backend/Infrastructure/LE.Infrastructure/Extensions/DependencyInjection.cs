@@ -36,6 +36,7 @@ using LE.Application.Features.ControlPlane.Billing.Contracts;
 using LE.Application.Features.ControlPlane.Kyc.Contracts;
 using LE.Infrastructure.Features.ControlPlane.Billing;
 using LE.Infrastructure.Features.ControlPlane.Billing.Invoices;
+using LE.Infrastructure.Features.ControlPlane.Billing.Payments;
 using LE.Application.Features.ControlPlane.Kyc.Validators;
 using LE.Infrastructure.Features.ControlPlane.Kyc;
 using LE.Infrastructure.Features.ControlPlane.Kyc.Storage;
@@ -193,6 +194,8 @@ public static class DependencyInjection
         services.AddScoped<BillingWriter>();
         services.AddSingleton<BillingPeriodOpener>();
         services.AddScoped<InvoiceDrafter>();
+        services.AddScoped<PaymentBook>();
+        services.AddScoped<StatementMaker>();
         services.AddSingleton<ITaxInvoiceProvider>(provider =>
             string.Equals(provider.GetRequiredService<IOptions<BillingSettings>>().Value.TaxProvider, BillingSettings.NoTax, StringComparison.OrdinalIgnoreCase)
                 ? new NoTaxInvoiceProvider()

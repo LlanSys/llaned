@@ -37,6 +37,7 @@ public static class PlatformPermissions
     public const string ViewBillingMargins = "control_plane.view_billing_margins";
     public const string ManageBillingPrices = "control_plane.manage_billing_prices";
     public const string IssueInvoices = "control_plane.issue_invoices";
+    public const string RecordPayments = "control_plane.record_payments";
 
     public static IReadOnlySet<string> All
     {
@@ -75,6 +76,7 @@ public static class PlatformPermissions
         ViewBillingMargins,
         ManageBillingPrices,
         IssueInvoices,
+        RecordPayments,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     public static bool IsDefined(string permission)

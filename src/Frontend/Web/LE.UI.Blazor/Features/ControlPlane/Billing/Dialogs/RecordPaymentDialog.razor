@@ -1,0 +1,111 @@
+@inherits BillingDialogBase
+<BillingDialogFrame Error="@Error"
+                    Saving="Saving"
+                    AsksReason="false"
+                    OnSave="SaveAsync"
+                    OnCancel="Cancel"
+                    Text="@Hint"
+                    CanSave="CanSave">
+    @if (_balance is { IssuedCreditNotes: true })
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true">You also issued credit notes for this client. If you can, ask a colleague to record its payments.</MudAlert>
+    }
+    <MudGrid Spacing="2">
+        <MudItem xs="12"
+                 sm="6">
+            <MudSelect T="string"
+                       Value="_method"
+                       ValueChanged="ChangeMethod"
+                       Label="Method"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var method in BillingChoices.PaymentMethods)
+                {
+                    <MudSelectItem T="string"
+                                   Value="method">@BillingText.PaymentMethod(method)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <BillingDateField @bind-Value="_receivedOn"
+                              Label="@(IsTax ? "Certificate Date" : "Received On")" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudNumericField T="decimal?"
+                             Value="_amount"
+                             ValueChanged="ChangeAmount"
+                             Label="@($"Amount, {_balance?.Currency}")"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Culture="@Presentation.Culture"
+                             Format="#,##0.00"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"
+                 sm="6">
+            <MudTextField @bind-Value="_reference"
+                          Immediate="true"
+                          Label="@ReferenceLabel"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          MaxLength="100"
+                          Required="true" />
+        </MudItem>
+    </MudGrid>
+    @if (_rows.Count > 0)
+    {
+        <div class="st-table-scroll">
+            <MudSimpleTable Dense="true"
+                            Elevation="0"
+                            Bordered="true">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th class="d-none d-sm-table-cell">Due</th>
+                        <th class="d-none d-sm-table-cell text-end">Left To Pay</th>
+                        <th class="text-end">Paid By This</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _rows)
+                    {
+                        <tr>
+                            <td>
+                                @row.Invoice.Number
+                                <div class="d-sm-none">@Presentation.Number(row.Invoice.LeftToPay) left</div>
+                            </td>
+                            <td class="d-none d-sm-table-cell">@Presentation.FormatDate(row.Invoice.DueOn)@(row.Invoice.IsOverdue ? ", overdue" : string.Empty)</td>
+                            <td class="d-none d-sm-table-cell text-end">@Presentation.Number(row.Invoice.LeftToPay)</td>
+                            <td>
+                                <MudNumericField T="decimal?"
+                                                 Value="row.Amount"
+                                                 ValueChanged="@(value => ChangeShare(row, value))"
+                                                 aria-label="@($"Paid by this, {row.Invoice.Number}")"
+                                                 Min="0"
+                                                 Max="row.Invoice.LeftToPay"
+                                                 HideSpinButtons="true"
+                                                 Culture="@Presentation.Culture"
+                                                 Format="#,##0.00"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </div>
+    }
+    else if (_balance is not null)
+    {
+        <MudText Typo="Typo.body2">No invoice is waiting for payment.</MudText>
+    }
+    @if (_amount > 0)
+    {
+        <MudText Typo="Typo.body2"
+                 Color="@(Rest < 0 || (IsTax && Rest != 0) ? Color.Error : Color.Default)">@RestText</MudText>
+    }
+</BillingDialogFrame>

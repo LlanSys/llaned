@@ -314,7 +314,7 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         // Order matters: ControlPlane first — TenantConnectionInterceptor queries [Tenants] on
         // every connection open before any other table can be touched.
         await sp.GetRequiredService<ControlPlaneDBContext>().Database.EnsureCreatedAsync();
-        await AddInvoiceSafeguardsAsync(sp.GetRequiredService<ControlPlaneDBContext>());
+        await AddBillingSafeguardsAsync(sp.GetRequiredService<ControlPlaneDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<IamDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<AcademicRegistryDBContext>());
@@ -331,13 +331,14 @@ public class LlanEdWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             .ExecuteUpdateAsync(update => update.SetProperty(tenant => tenant.MaxUsers, 10_000));
     }
 
-    /// <summary>The model has no triggers, so the ones that protect issued invoices come from their migration.</summary>
-    private static async Task AddInvoiceSafeguardsAsync(ControlPlaneDBContext db)
+    /// <summary>The model has no triggers, so the ones that protect issued invoices and payments come from their migrations.</summary>
+    private static async Task AddBillingSafeguardsAsync(ControlPlaneDBContext db)
     {
         var migrations = db.GetService<IMigrationsAssembly>();
-        var migration = migrations.Migrations.Single(item => item.Key.EndsWith("_AddInvoices", StringComparison.Ordinal));
+        var billing = migrations.Migrations.Where(item => item.Key.EndsWith("_AddInvoices", StringComparison.Ordinal) || item.Key.EndsWith("_AddBillingPayments", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, billing.Count);
 
-        foreach (var operation in migrations.CreateMigration(migration.Value, db.Database.ProviderName!).UpOperations.OfType<SqlOperation>())
+        foreach (var operation in billing.SelectMany(item => migrations.CreateMigration(item.Value, db.Database.ProviderName!).UpOperations.OfType<SqlOperation>()))
         {
             await db.Database.ExecuteSqlRawAsync(operation.Sql);
         }

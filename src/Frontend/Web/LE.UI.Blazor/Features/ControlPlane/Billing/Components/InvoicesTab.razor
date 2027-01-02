@@ -14,7 +14,7 @@
             @foreach (var state in BillingChoices.InvoiceStates)
             {
                 <MudSelectItem T="string"
-                               Value="state">@state</MudSelectItem>
+                               Value="state">@BillingText.InvoiceState(state)</MudSelectItem>
             }
         </MudSelect>
     </BillingToolbar>
@@ -35,6 +35,7 @@
                 }
                 <MudTh>Period</MudTh>
                 <MudTh>Total</MudTh>
+                <MudTh>Left To Pay</MudTh>
                 <MudTh>Due</MudTh>
                 <MudTh>Status</MudTh>
                 <MudTh>Email</MudTh>
@@ -55,12 +56,13 @@
                 }
                 <MudTd DataLabel="Period">@Presentation.FormatDate(context.StartsOn) to @Presentation.FormatDate(context.EndsOn)</MudTd>
                 <MudTd DataLabel="Total">@context.Currency @Presentation.Number(context.Total)</MudTd>
+                <MudTd DataLabel="Left To Pay">@(context.LeftToPay is { } left ? Presentation.Number(left) : "—")</MudTd>
                 <MudTd DataLabel="Due">@(context.DueOn is { } due ? Presentation.FormatDate(due) : "—")</MudTd>
                 <MudTd DataLabel="Status">
                     <MudChip T="string"
                              Variant="Variant.Text"
                              Size="Size.Small"
-                             Color="@BillingText.StateColor(context.State)">@context.State</MudChip>
+                             Color="@BillingText.StateColor(context.State)">@BillingText.InvoiceState(context.State)</MudChip>
                     @if (context.NeedsCheck)
                     {
                         <MudText Typo="Typo.caption"

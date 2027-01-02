@@ -1,0 +1,58 @@
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Warning"
+              Dense="true"
+              Class="mb-3">@_error</MudAlert>
+}
+@if (_balance is { } balance)
+{
+    <MudGrid Spacing="2">
+        @foreach (var(label, value)in Facts(balance))
+        {
+            <MudItem xs="12"
+                     sm="4">
+                <MudText Typo="Typo.caption">@label</MudText>
+                <MudText Typo="Typo.body1">@balance.Currency @Presentation.Number(value)</MudText>
+            </MudItem>
+        }
+    </MudGrid>
+    @if (balance.Statements.Count > 0)
+    {
+        <div class="st-table-scroll mt-3">
+            <MudSimpleTable Dense="true"
+                            Elevation="0"
+                            Bordered="true">
+                <thead>
+                    <tr>
+                        <th>Statement</th>
+                        <th>Sent</th>
+                        <th>Email</th>
+                        <th class="table-actions-heading">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var statement in balance.Statements)
+                    {
+                        <tr>
+                            <td>@Presentation.FormatDate(statement.StartsOn) to @Presentation.FormatDate(statement.EndsOn)</td>
+                            <td>@Presentation.Format(statement.SentAt)</td>
+                            <td>@(statement.EmailState is { } email ? BillingText.EmailState(email) : "—")</td>
+                            <td>
+                                <MudTooltip Text="Download PDF">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Download"
+                                                   Size="Size.Small"
+                                                   aria-label="Download statement PDF"
+                                                   OnClick="@(() => DownloadAsync(statement))" />
+                                </MudTooltip>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </div>
+    }
+}
+else if (_error is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
